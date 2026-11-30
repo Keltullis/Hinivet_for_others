@@ -1,0 +1,337 @@
+{% extends 'students/sidebar_student.html' %}
+{% load static %}
+
+{% block title %}{{ lesson.title }} - Обучение{% endblock %}
+
+{% block content %}
+<style>
+    .lesson-content {
+        background: white;
+        border-radius: 16px;
+        padding: 32px;
+        margin-bottom: 24px;
+        border: 0.5px solid #e8edf2;
+        box-shadow: 0 1px 4px rgba(0,0,0,.06);
+    }
+    
+    .lesson-content h1 {
+        font-size: 28px;
+        font-weight: 800;
+        color: #1a1a2e;
+        margin: 24px 0 16px;
+        padding-bottom: 8px;
+        border-bottom: 2px solid #7c6aff;
+    }
+    .lesson-content h2 {
+        font-size: 24px;
+        font-weight: 700;
+        color: #1a1a2e;
+        margin: 20px 0 12px;
+    }
+    .lesson-content h3 {
+        font-size: 20px;
+        font-weight: 700;
+        color: #1a1a2e;
+        margin: 16px 0 10px;
+    }
+    .lesson-content h4 {
+        font-size: 18px;
+        font-weight: 600;
+        color: #1a1a2e;
+        margin: 14px 0 8px;
+    }
+    .lesson-content p {
+        font-size: 16px;
+        line-height: 1.7;
+        color: #2d3a4a;
+        margin: 12px 0;
+    }
+    .lesson-content ul, .lesson-content ol {
+        margin: 12px 0 12px 24px;
+        padding-left: 8px;
+    }
+    .lesson-content li {
+        font-size: 16px;
+        line-height: 1.6;
+        color: #2d3a4a;
+        margin: 6px 0;
+    }
+    .lesson-content ul { list-style-type: disc; }
+    .lesson-content ol { list-style-type: decimal; }
+    .lesson-content img {
+        max-width: 100%;
+        border-radius: 12px;
+        margin: 16px 0;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    .lesson-content table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 16px 0;
+    }
+    .lesson-content th, .lesson-content td {
+        border: 1px solid #e8edf2;
+        padding: 10px 12px;
+        text-align: left;
+    }
+    .lesson-content th {
+        background: #f0edff;
+        font-weight: 700;
+        color: #1a1a2e;
+    }
+    .lesson-content td {
+        color: #2d3a4a;
+    }
+    .lesson-content a {
+        color: #7c6aff;
+        text-decoration: none;
+        border-bottom: 1px dashed #7c6aff;
+    }
+    .lesson-content a:hover {
+        color: #5a4acc;
+        border-bottom-color: #5a4acc;
+    }
+    .lesson-content blockquote {
+        border-left: 4px solid #7c6aff;
+        margin: 16px 0;
+        padding: 12px 20px;
+        background: #f9f9fb;
+        border-radius: 8px;
+        font-style: italic;
+        color: #4a5568;
+    }
+    .lesson-content pre {
+        background: #1a1a2e;
+        color: #e8edf2;
+        padding: 16px;
+        border-radius: 8px;
+        overflow-x: auto;
+        font-family: 'Courier New', monospace;
+        font-size: 14px;
+        margin: 16px 0;
+    }
+    .lesson-content code {
+        background: #f0edff;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-family: monospace;
+        font-size: 14px;
+        color: #7c6aff;
+    }
+    .lesson-content pre code {
+        background: transparent;
+        padding: 0;
+        color: #e8edf2;
+    }
+    
+    .files-section {
+        background: #f9f9fb;
+        border-radius: 16px;
+        padding: 24px;
+        margin-bottom: 24px;
+        border: 0.5px solid #e8edf2;
+    }
+    .file-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px;
+        background: white;
+        border-radius: 10px;
+        border: 1px solid #e8edf2;
+        transition: all .15s;
+        text-decoration: none;
+        cursor: pointer;
+    }
+    .file-item:hover {
+        border-color: #7c6aff;
+        transform: translateX(4px);
+    }
+    .file-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    .file-icon svg {
+        width: 20px;
+        height: 20px;
+    }
+    .file-icon.pdf { background: #fee2e2; }
+    .file-icon.ppt { background: #fff3e0; }
+    .file-icon.doc { background: #e0f2fe; }
+    .file-icon.unknown { background: #f0f0f5; }
+    
+    .file-name {
+        flex: 1;
+        font-weight: 700;
+        color: #1a1a2e;
+        font-size: 14px;
+    }
+    
+    .download-icon {
+        color: #b0bec8;
+        transition: color .15s;
+    }
+    
+    .file-item:hover .download-icon {
+        color: #7c6aff;
+    }
+    
+    .complete-btn {
+        background: #7c6aff;
+        color: white;
+        padding: 14px 32px;
+        border-radius: 12px;
+        font-weight: 800;
+        font-size: 14px;
+        border: none;
+        cursor: pointer;
+        transition: all .15s;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .complete-btn:hover {
+        background: #5a4acc;
+        transform: translateY(-2px);
+    }
+    
+    .already-completed {
+        background: #eaf8e6;
+        color: #3a8c00;
+        padding: 14px 24px;
+        border-radius: 12px;
+        text-align: center;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+</style>
+
+<div class="max-w-3xl mx-auto">
+    
+    <div class="mb-6">
+        <a href="{% url 'students:course_learn' item.module.course.pk %}" class="inline-flex items-center gap-2 text-duo-gray hover:text-primary-500 mb-4 transition" style="color:#8a9bb0;font-size:13px;font-weight:700;text-decoration:none" onmouseover="this.style.color='#7c6aff'" onmouseout="this.style.color='#8a9bb0'">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+            <span>Назад к курсу</span>
+        </a>
+        <h1 class="text-2xl font-black" style="color:#1a1a2e;margin:0 0 8px">{{ lesson.title }}</h1>
+        {% if lesson.summary %}
+        <p class="text-sm" style="color:#8a9bb0;font-weight:600">{{ lesson.summary }}</p>
+        {% endif %}
+    </div>
+
+    
+    <div class="lesson-content">
+        {% if lesson.content %}
+            {{ lesson.content|safe }}
+        {% else %}
+            <p style="color:#8a9bb0;text-align:center;padding:40px">Содержание урока не добавлено</p>
+        {% endif %}
+    </div>
+
+    
+    {% if lesson.pdf_file or lesson.presentation_file or lesson.document_file %}
+    <div class="files-section">
+        <h3 style="font-size:16px;font-weight:900;color:#1a1a2e;margin:0 0 16px;display:flex;align-items:center;gap:8px">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7c6aff" stroke-width="2">
+                <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/>
+                <polyline points="13 2 13 9 20 9"/>
+            </svg>
+            Прикреплённые файлы
+        </h3>
+        <div style="display:grid;gap:10px">
+            {% if lesson.pdf_file %}
+            <a href="{{ lesson.pdf_file.url }}" class="file-item" target="_blank">
+                <div class="file-icon pdf">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                        <path d="M12 18v-4"/>
+                        <path d="M8 18v-4"/>
+                        <path d="M16 18v-4"/>
+                    </svg>
+                </div>
+                <div class="file-name">{{ lesson.pdf_file.name|cut:"lessons/pdf/"|cut:"lessons/files/" }}</div>
+                <svg class="download-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+            </a>
+            {% endif %}
+            
+            {% if lesson.presentation_file %}
+            <a href="{{ lesson.presentation_file.url }}" class="file-item" target="_blank">
+                <div class="file-icon ppt">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="#e67e22" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                        <rect x="8" y="12" width="8" height="6" rx="1"/>
+                        <line x1="10" y1="12" x2="10" y2="18"/>
+                        <line x1="12" y1="12" x2="12" y2="18"/>
+                        <line x1="14" y1="12" x2="14" y2="18"/>
+                    </svg>
+                </div>
+                <div class="file-name">{{ lesson.presentation_file.name|cut:"lessons/presentations/"|cut:"lessons/files/" }}</div>
+                <svg class="download-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+            </a>
+            {% endif %}
+            
+            {% if lesson.document_file %}
+            <a href="{{ lesson.document_file.url }}" class="file-item" target="_blank">
+                <div class="file-icon doc">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="#2b5797" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                        <path d="M16 13H8"/>
+                        <path d="M16 17H8"/>
+                        <path d="M10 9H8"/>
+                    </svg>
+                </div>
+                <div class="file-name">{{ lesson.document_file.name|cut:"lessons/documents/"|cut:"lessons/files/" }}</div>
+                <svg class="download-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+            </a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+   
+    <div style="display:flex;justify-content:flex-end;margin-top:16px">
+        {% if progress.is_completed %}
+            <div class="already-completed">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3a8c00" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                Урок завершён
+            </div>
+        {% else %}
+            <form method="post" action="{% url 'students:lesson_complete' item.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="complete-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="20 6 9 17 4 12"/>
+                    </svg>
+                    Завершить урок
+                </button>
+            </form>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

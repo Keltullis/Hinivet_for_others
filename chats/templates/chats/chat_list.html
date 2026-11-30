@@ -1,0 +1,396 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+{% load static %}
+
+{% block title %}Чаты{% endblock %}
+
+{% block content %}
+<style>
+.cl-page { max-width:900px; margin:0 auto; }
+.cl-header { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:22px; }
+.cl-title { font-size:24px; font-weight:900; color:var(--text-main); margin:0; letter-spacing:-.01em; }
+.cl-sub { font-size:13.5px; color:var(--text-muted); font-weight:600; margin:4px 0 0; }
+
+.cl-btn-primary {
+    display:inline-flex; align-items:center; gap:8px;
+    background:var(--accent); color:#fff;
+    font-size:13px; font-weight:800;
+    padding:10px 18px; border-radius:14px;
+    border:none; cursor:pointer; text-decoration:none;
+    box-shadow:0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent);
+    transition:filter .15s, transform .1s;
+    font-family:inherit;
+}
+.cl-btn-primary:hover { filter:brightness(1.08); transform:translateY(-1px); color:#fff; }
+.cl-btn-primary svg { stroke:currentColor; fill:none; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; }
+
+.cl-card {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:16px;
+    overflow:hidden;
+    margin-bottom:22px;
+    box-shadow:0 1px 3px rgba(25,25,39,.04);
+}
+html.dark .cl-card { box-shadow:0 1px 3px rgba(0,0,0,.25); }
+
+.cl-card__head { padding:14px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:12px; }
+.cl-card__icon { width:32px; height:32px; border-radius:9px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.cl-card__icon svg { stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.cl-card__title { font-size:14px; font-weight:800; color:var(--text-main); }
+
+.cl-row {
+    display:flex; align-items:center; gap:12px;
+    padding:14px 20px; border-bottom:1px solid var(--border);
+    text-decoration:none; color:inherit;
+    transition:background .15s;
+}
+.cl-row:last-child { border-bottom:none; }
+.cl-row:hover { background:var(--accent-softer); }
+
+.cl-avatar-wrap { position:relative; flex-shrink:0; }
+.cl-avatar { width:44px; height:44px; border-radius:14px; display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0; }
+.cl-avatar img { width:100%; height:100%; object-fit:cover; display:block; }
+.cl-avatar-placeholder { width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-weight:800; color:#fff; font-size:16px; }
+.cl-avatar--accent { background:linear-gradient(135deg, var(--accent), var(--accent-2, #5a4acc)); }
+.cl-avatar--support { background:linear-gradient(135deg, var(--accent), #5b8cff); }
+.cl-avatar--group { background:linear-gradient(135deg, var(--accent-soft), var(--accent-softer)); color:var(--accent); }
+
+.cl-status-dot { position:absolute; right:-2px; bottom:-2px; width:13px; height:13px; border-radius:50%; border:2.5px solid var(--surface); }
+.cl-status-dot.online { background:#3ac569; }
+.cl-status-dot.offline { background:var(--text-faint); }
+
+.cl-info { flex:1; min-width:0; }
+.cl-name-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.cl-name { font-size:14px; font-weight:800; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cl-badge-group { font-size:10px; font-weight:800; color:var(--accent); background:var(--accent-soft); padding:2px 8px; border-radius:20px; flex-shrink:0; }
+.cl-badge-online { font-size:10px; font-weight:800; color:var(--ok-text); background:var(--ok-soft); padding:2px 8px; border-radius:20px; }
+
+.cl-preview { font-size:12px; color:var(--text-muted); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:3px; }
+.cl-preview.typing { color:var(--accent); font-style:italic; }
+
+.cl-right { display:flex; align-items:center; gap:10px; flex-shrink:0; }
+.cl-right-col { display:flex; flex-direction:column; align-items:flex-end; gap:4px; }
+.cl-time { font-size:11px; color:var(--text-faint); font-weight:700; }
+.cl-unread { background:var(--accent); color:#fff; font-size:10px; font-weight:800; padding:2px 8px; border-radius:20px; box-shadow:0 2px 6px color-mix(in srgb, var(--accent) 40%, transparent); }
+.cl-arrow { opacity:.35; transition:opacity .15s, transform .15s; }
+.cl-row:hover .cl-arrow { opacity:1; transform:translateX(2px); }
+
+.cl-empty { padding:32px 20px; text-align:center; }
+.cl-empty p { font-size:13.5px; color:var(--text-muted); font-weight:700; margin:0; }
+.cl-empty small { display:block; font-size:12px; color:var(--text-faint); font-weight:600; margin-top:4px; }
+
+.cl-search { display:flex; align-items:center; gap:8px; }
+.cl-search-input {
+    font-size:13px; font-weight:600;
+    border:1px solid var(--border); border-radius:12px;
+    padding:9px 12px 9px 34px; width:200px; outline:none;
+    background:var(--surface-2); color:var(--text-main);
+    transition:border-color .15s, background .15s, box-shadow .15s;
+    font-family:inherit;
+}
+.cl-search-input:focus { border-color:var(--accent); background:var(--surface); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent); }
+.cl-search-wrap { position:relative; }
+.cl-search-wrap svg { position:absolute; left:12px; top:50%; transform:translateY(-50%); pointer-events:none; }
+.cl-search-btn { width:36px; height:36px; border-radius:12px; background:var(--accent-soft); border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:background .15s; }
+.cl-search-btn:hover { background:color-mix(in srgb, var(--accent) 22%, transparent); }
+.cl-search-btn svg { stroke:var(--accent); fill:none; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
+
+.cl-btn-write {
+    display:inline-flex; align-items:center; gap:7px;
+    background:var(--accent-soft); color:var(--accent);
+    font-size:12.5px; font-weight:800;
+    padding:8px 14px; border-radius:12px;
+    border:none; cursor:pointer;
+    transition:background .15s, color .15s, transform .1s, box-shadow .15s;
+    font-family:inherit;
+}
+.cl-btn-write:hover { background:var(--accent); color:#fff; transform:translateY(-1px); box-shadow:0 4px 12px color-mix(in srgb, var(--accent) 35%, transparent); }
+.cl-btn-write svg { stroke:currentColor; fill:none; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+
+.cl-alert { margin-bottom:16px; padding:10px 16px; border-radius:12px; font-size:13px; font-weight:700; background:var(--ok-soft); color:var(--ok-text); }
+.cl-alert.error { background:var(--danger-soft); color:var(--danger-text); }
+</style>
+
+<div class="cl-page">
+
+    <div class="cl-header">
+        <div>
+            <h1 class="cl-title">Чаты</h1>
+            <p class="cl-sub">Общение с коллегами-преподавателями</p>
+        </div>
+        <a href="{% url 'chats:group_create' %}" class="cl-btn-primary">
+            <svg width="15" height="15" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+            Создать группу
+        </a>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+        <div class="cl-alert {% if message.tags == 'error' %}error{% endif %}">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="cl-card" id="roomsCard">
+        <div class="cl-card__head">
+            <div class="cl-card__icon" style="background:var(--accent-soft);color:var(--accent)">
+                <svg width="16" height="16" viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+            </div>
+            <div class="cl-card__title">Мои чаты</div>
+        </div>
+
+        <a href="{% url 'chats:chat_room' support_room.pk %}" class="cl-row" data-room-id="{{ support_room.pk }}">
+            <div class="cl-avatar-wrap">
+                <div class="cl-avatar cl-avatar--support">
+                    {% if support_avatar %}
+                    <img src="{{ support_avatar }}" alt="">
+                    {% else %}
+                    <div class="cl-avatar-placeholder" style="background:transparent">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0118 0v6"/><path d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z"/></svg>
+                    </div>
+                    {% endif %}
+                </div>
+                <span class="cl-status-dot {% if support_online %}online{% else %}offline{% endif %}"></span>
+            </div>
+            <div class="cl-info">
+                <div class="cl-name-row">
+                    <span class="cl-name">Тех. поддержка</span>
+                    {% if support_online %}<span class="cl-badge-online">онлайн</span>{% endif %}
+                </div>
+                <p class="cl-preview" data-preview>
+                    {% if support_last_message %}
+                        {% if support_last_message.sender_id == request.user.id %}Вы: {% endif %}
+                        {% if support_last_message.content %}{{ support_last_message.content|truncatechars:60 }}
+                        {% elif support_last_message.message_type == 'image' %}📷 Изображение
+                        {% elif support_last_message.message_type == 'file' %}📎 Файл
+                        {% else %}—{% endif %}
+                    {% else %}
+                        Вопрос по платформе? Напишите нам
+                    {% endif %}
+                </p>
+            </div>
+            <div class="cl-right">
+                <div class="cl-right-col">
+                    {% if support_last_message %}<span class="cl-time" data-time>{{ support_last_message.created_at|date:"d.m H:i" }}</span>{% else %}<span class="cl-time" data-time></span>{% endif %}
+                    <span class="cl-unread" data-unread {% if not support_unread %}style="display:none"{% endif %}>{{ support_unread|default:0 }}</span>
+                </div>
+                <svg class="cl-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </div>
+        </a>
+
+        {% for item in rooms_data %}
+        <a href="{% url 'chats:chat_room' item.room.pk %}" class="cl-row" data-room-id="{{ item.room.pk }}" data-is-group="{{ item.room.is_group|yesno:'1,0' }}">
+            {% if item.room.is_group %}
+            <div class="cl-avatar cl-avatar--group">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+            </div>
+            {% else %}
+            <div class="cl-avatar-wrap">
+                <div class="cl-avatar cl-avatar--accent">
+                    {% if item.other.avatar %}
+                    <img src="{{ item.other.avatar.url }}" alt="{{ item.display_name }}">
+                    {% else %}
+                    <div class="cl-avatar-placeholder">{{ item.display_name|slice:":1"|upper }}</div>
+                    {% endif %}
+                </div>
+                <span class="cl-status-dot {% if item.other.pk in online_ids %}online{% else %}offline{% endif %}"></span>
+            </div>
+            {% endif %}
+            <div class="cl-info">
+                <div class="cl-name-row">
+                    <span class="cl-name">{{ item.display_name }}</span>
+                    {% if item.room.is_group %}<span class="cl-badge-group">группа</span>{% endif %}
+                </div>
+                <p class="cl-preview" data-preview>
+                    {% if item.last_message %}
+                        {% if item.last_message.sender_id == request.user.id %}Вы: {% elif item.room.is_group %}{{ item.last_message.sender.first_name|default:item.last_message.sender.username }}: {% endif %}
+                        {% if item.last_message.content %}{{ item.last_message.content|truncatechars:60 }}
+                        {% elif item.last_message.message_type == 'image' %}📷 Изображение
+                        {% elif item.last_message.message_type == 'file' %}📎 Файл
+                        {% else %}—{% endif %}
+                    {% else %}
+                        Нет сообщений
+                    {% endif %}
+                </p>
+            </div>
+            <div class="cl-right">
+                <div class="cl-right-col">
+                    {% if item.last_message %}<span class="cl-time" data-time>{{ item.last_message.created_at|date:"d.m H:i" }}</span>{% else %}<span class="cl-time" data-time></span>{% endif %}
+                    <span class="cl-unread" data-unread {% if not item.unread %}style="display:none"{% endif %}>{{ item.unread|default:0 }}</span>
+                </div>
+                <svg class="cl-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </div>
+        </a>
+        {% empty %}
+        <div class="cl-empty">
+            <p>Других чатов пока нет</p>
+            <small>Выберите преподавателя ниже, чтобы начать диалог</small>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="cl-card">
+        <div class="cl-card__head" style="justify-content:space-between;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:12px">
+                <div class="cl-card__icon" style="background:var(--accent-soft);color:var(--accent)">
+                    <svg width="16" height="16" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+                </div>
+                <div class="cl-card__title">Преподаватели</div>
+            </div>
+            <form method="get" class="cl-search">
+                <div class="cl-search-wrap">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-faint)" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" name="q" value="{{ search }}" placeholder="Поиск по имени..." class="cl-search-input">
+                </div>
+                <button type="submit" class="cl-search-btn" title="Найти">
+                    <svg width="15" height="15" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                </button>
+            </form>
+        </div>
+
+        {% for teacher in teachers %}
+        <div class="cl-row" style="cursor:default">
+            <div class="cl-avatar-wrap">
+                <div class="cl-avatar cl-avatar--accent">
+                    {% if teacher.avatar %}
+                    <img src="{{ teacher.avatar.url }}" alt="{{ teacher }}">
+                    {% else %}
+                    <div class="cl-avatar-placeholder">{{ teacher.first_name|default:teacher.username|slice:":1"|upper }}</div>
+                    {% endif %}
+                </div>
+                <span class="cl-status-dot {% if teacher.pk in online_ids %}online{% else %}offline{% endif %}"></span>
+            </div>
+            <div class="cl-info">
+                <p class="cl-name">{{ teacher.get_full_name|default:teacher.username }}</p>
+                {% if teacher.specialization %}<p class="cl-preview">{{ teacher.specialization }}</p>{% endif %}
+            </div>
+            <form method="post" action="{% url 'chats:start_direct' teacher.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="cl-btn-write">
+                    <svg width="14" height="14" viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/><line x1="9" y1="9" x2="15" y2="9"/><line x1="9" y1="13" x2="13" y2="13"/></svg>
+                    Написать
+                </button>
+            </form>
+        </div>
+        {% empty %}
+        <div class="cl-empty"><p>Преподаватели не найдены</p></div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+
+(function () {
+    'use strict';
+
+    var me = {{ request.user.id }};
+    var ROOM_IDS = [{{ support_room.pk }}]
+        .concat([{% for item in rooms_data %}{{ item.room.pk }},{% endfor %}].slice(0, 10));
+
+    var roomsCard = document.getElementById('roomsCard');
+    var header = roomsCard ? roomsCard.querySelector('.cl-card__head') : null;
+    var proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
+    var baseUrl = proto + '://' + window.location.host + '/ws/chats/';
+
+    function escapeHtml(s) {
+        var d = document.createElement('div');
+        d.textContent = s == null ? '' : String(s);
+        return d.innerHTML;
+    }
+
+    function findRow(rid) {
+        return document.querySelector('.cl-row[data-room-id="' + rid + '"]');
+    }
+
+    function moveToTop(row) {
+        if (!roomsCard || !header || !row) return;
+        if (row.previousElementSibling === header) return;
+        roomsCard.insertBefore(row, header.nextSibling);
+    }
+
+    function previewText(data) {
+        var prefix = (data.sender_id === me) ? 'Вы: ' : '';
+        var text;
+        if (data.content) {
+            text = data.content.length > 60 ? data.content.slice(0, 60) + '…' : data.content;
+        } else if (data.message_type === 'image') {
+            text = '📷 Изображение';
+        } else if (data.message_type === 'file') {
+            text = '📎 Файл';
+        } else {
+            text = '—';
+        }
+     
+        text = text.replace(/\s+/g, ' ').trim();
+        return prefix + text;
+    }
+
+    function incrementUnread(row) {
+        var badge = row.querySelector('[data-unread]');
+        if (!badge) return;
+        var cur = parseInt(badge.textContent, 10) || 0;
+        badge.textContent = String(cur + 1);
+        badge.style.display = '';
+    }
+
+    function updateOnMessage(rid, data) {
+        var row = findRow(rid);
+        if (!row) return;
+
+        var preview = row.querySelector('[data-preview]');
+        if (preview) {
+            preview.textContent = previewText(data);
+            preview.classList.remove('typing');
+            delete preview.dataset.savedText;
+        }
+
+        var time = row.querySelector('[data-time]');
+        if (time && data.created_at) time.textContent = data.created_at;
+
+        if (data.sender_id !== me) incrementUnread(row);
+        moveToTop(row);
+    }
+
+    function updateOnTyping(rid, data) {
+        var row = findRow(rid);
+        if (!row) return;
+        var preview = row.querySelector('[data-preview]');
+        if (!preview) return;
+
+        if (data.is_typing) {
+            if (!preview.dataset.savedText) {
+                preview.dataset.savedText = preview.textContent.trim();
+            }
+            preview.textContent = 'печатает...';
+            preview.classList.add('typing');
+        } else {
+            if (preview.dataset.savedText) {
+                preview.textContent = preview.dataset.savedText;
+                delete preview.dataset.savedText;
+            }
+            preview.classList.remove('typing');
+        }
+    }
+
+    ROOM_IDS.forEach(function (rid) {
+        if (!rid) return;
+        try {
+            var ws = new WebSocket(baseUrl + rid + '/');
+
+            ws.onmessage = function (e) {
+                var data;
+                try { data = JSON.parse(e.data); } catch (err) { return; }
+                if (data.type === 'message') {
+                    updateOnMessage(rid, data);
+                } else if (data.type === 'typing') {
+                    if (data.sender_id === me) return;
+                    updateOnTyping(rid, data);
+                }
+            };
+
+         
+            ws.onerror = ws.onclose = function () {};
+        } catch (err) { /* ignore */ }
+    });
+})();
+</script>
+{% endblock %}

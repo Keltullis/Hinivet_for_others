@@ -1,0 +1,37 @@
+{% extends 'moderator/base.html' %}
+
+{% block title %}{% if event %}Изменить ивент{% else %}Новый ивент{% endif %}{% endblock %}
+
+{% block content %}
+<a href="{% url 'events:manage' %}" class="muted" style="font-size:13px;font-weight:700;">&larr; Все ивенты</a>
+
+<h1 class="mod-page-title" style="margin:14px 0 18px;">{% if event %}Изменить ивент{% else %}Новый ивент{% endif %}</h1>
+
+<form method="post" class="mod-card" style="max-width:640px;display:flex;flex-direction:column;gap:16px;">
+  {% csrf_token %}
+  <div>
+    <label style="display:block;font-size:12px;font-weight:800;margin-bottom:6px;" for="fTitle">Название *</label>
+    <input id="fTitle" name="title" class="mod-input" style="width:100%;" required maxlength="200"
+           placeholder="Например: Большой квиз Hinivet — весна 2026" value="{{ event.title|default:'' }}">
+  </div>
+  <div>
+    <label style="display:block;font-size:12px;font-weight:800;margin-bottom:6px;" for="fDesc">Описание</label>
+    <textarea id="fDesc" name="description" class="mod-input" style="width:100%;min-height:90px;resize:vertical;"
+              placeholder="Что ждёт участников, правила, темы вопросов…">{{ event.description|default:'' }}</textarea>
+  </div>
+  <div>
+    <label style="display:block;font-size:12px;font-weight:800;margin-bottom:6px;" for="fPrize">Приз / что на кону</label>
+    <input id="fPrize" name="prize_note" class="mod-input" style="width:100%;" maxlength="250"
+           placeholder="Например: месяц премиума топ-3 участникам" value="{{ event.prize_note|default:'' }}">
+  </div>
+  <div>
+    <label style="display:block;font-size:12px;font-weight:800;margin-bottom:6px;" for="fWhen">Начало *</label>
+    <input id="fWhen" name="scheduled_at" type="datetime-local" class="mod-input" required
+           value="{{ event.scheduled_at|date:'Y-m-d\TH:i' }}">
+  </div>
+  <div style="display:flex;gap:10px;">
+    <button type="submit" class="mod-btn">Сохранить и перейти к вопросам</button>
+    <a href="{% url 'events:manage' %}" class="mod-btn mod-btn-outline">Отмена</a>
+  </div>
+</form>
+{% endblock %}

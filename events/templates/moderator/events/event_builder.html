@@ -1,0 +1,371 @@
+{% extends 'moderator/base.html' %}
+
+{% block title %}Вопросы — {{ event.title }}{% endblock %}
+
+{% block content %}
+<div class="evb">
+  <style>
+  
+    .evb { --gold:#f2a91e; --gold-dark:#d98f0a; --ink:#eef0f5; --muted:#9aa2b1;
+           --panel:#1b1e27; --panel-2:#232734; --line:#2e3342;
+           --qa:#e21b3c; --qb-c:#1368ce; --qc:#d89e00; --qd:#26890c;
+           --ok:#2ecc71; --bad:#ff5c5c;
+           max-width:820px; margin:0 auto; color:var(--ink); font-family:'Nunito',sans-serif; }
+    .evb * { box-sizing:border-box; font-family:inherit; }
+    .evb .card { background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:22px; }
+    .evb input[type=text], .evb input[type=number] {
+      width:100%; padding:11px 14px; border:1.5px solid var(--line); border-radius:11px;
+      font-size:14px; font-weight:600; color:var(--ink); background:var(--panel-2); outline:none;
+      transition:border-color .15s; }
+    .evb input:focus { border-color:var(--gold); }
+    .evb .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px;
+                font-size:13px; font-weight:800; padding:10px 18px; border-radius:11px;
+                border:none; cursor:pointer; text-decoration:none; transition:all .15s ease; }
+    .evb .btn-gold { background:var(--gold); color:#181203; box-shadow:0 3px 12px rgba(242,169,30,.3); }
+    .evb .btn-gold:hover { background:var(--gold-dark); transform:translateY(-1px); }
+    .evb .btn-ghost { background:var(--panel-2); border:1px solid var(--line); color:var(--ink); }
+    .evb .btn-ghost:hover { border-color:var(--gold); color:var(--gold); }
+    .evb .btn-danger { background:transparent; border:1px solid transparent; color:var(--bad); }
+    .evb .btn-danger:hover { background:rgba(255,92,92,.1); }
+    .evb .btn-icon { background:transparent; border:1px solid transparent; color:var(--muted); padding:6px; border-radius:8px; }
+    .evb .btn-icon:hover { background:rgba(242,169,30,.12); color:var(--gold); }
+    .evb .btn-icon:disabled { opacity:.3; cursor:not-allowed; }
+    .evb .btn-sm { padding:7px 12px; font-size:12px; border-radius:9px; }
+
+    
+    .evb-hero { position:relative; overflow:hidden; border-radius:20px; padding:24px 26px;
+      background:linear-gradient(135deg,#221703,#4a3305 55%,#6b4a06); color:#ffe9c2;
+      border:1px solid #57430f; margin-bottom:14px; }
+    .evb-hero::after { content:''; position:absolute; top:-70px; right:-40px; width:220px; height:220px;
+      border-radius:50%; background:radial-gradient(circle, rgba(255,200,60,.22), transparent 70%); pointer-events:none; }
+    .evb-hero h1 { font-size:21px; font-weight:800; margin:0 0 4px; color:#fff; }
+    .evb-hero p { font-size:12.5px; font-weight:700; opacity:.8; margin:0; }
+    .evb-hero .hero-icon { width:46px; height:46px; border-radius:14px; background:rgba(255,200,60,.18);
+      display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+
+    .evb-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px; }
+    @media (max-width:560px){ .evb-stats { grid-template-columns:1fr; } }
+    .evb-stat { display:flex; align-items:center; gap:11px; background:var(--panel);
+      border:1px solid var(--line); border-radius:14px; padding:12px 15px; }
+    .evb-stat .tile { flex-shrink:0; width:36px; height:36px; border-radius:10px;
+      background:rgba(242,169,30,.14); display:flex; align-items:center; justify-content:center; }
+    .evb-stat .num { font-size:17px; font-weight:900; line-height:1.1; }
+    .evb-stat .lbl { font-size:10.5px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
+
+    .evb .q-card { position:relative; border:1.5px solid var(--line); border-radius:16px;
+      padding:18px 18px 14px 22px; margin-bottom:14px; background:var(--panel);
+      transition:border-color .15s; animation:evb-in .28s cubic-bezier(.34,1.4,.64,1); }
+    @keyframes evb-in { from { opacity:0; transform:translateY(10px) scale(.98); } to { opacity:1; transform:none; } }
+    .evb .q-card::before { content:''; position:absolute; left:0; top:14px; bottom:14px; width:4px;
+      border-radius:0 4px 4px 0; background:var(--gold); opacity:.85; }
+    .evb .q-card:hover { border-color:#57430f; }
+    .evb .q-num { display:inline-flex; align-items:center; justify-content:center; min-width:26px; height:26px;
+      border-radius:8px; background:rgba(242,169,30,.16); color:var(--gold);
+      font-size:12.5px; font-weight:900; padding:0 6px; }
+    .evb .q-meta { display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:800; color:var(--muted); }
+    .evb .q-meta input { width:64px; padding:7px 8px; font-size:12.5px; text-align:center; }
+
+    .evb .opt-row { display:flex; align-items:center; gap:9px; margin-bottom:8px; }
+    .evb .opt-mark { flex-shrink:0; width:32px; height:32px; border-radius:9px; color:#fff;
+      display:flex; align-items:center; justify-content:center; box-shadow:0 2px 0 rgba(0,0,0,.3); }
+    .evb .opt-row:nth-child(1) .opt-mark { background:var(--qa); }
+    .evb .opt-row:nth-child(2) .opt-mark { background:var(--qb-c); }
+    .evb .opt-row:nth-child(3) .opt-mark { background:var(--qc); }
+    .evb .opt-row:nth-child(4) .opt-mark { background:var(--qd); }
+
+    .evb .ok-toggle { position:relative; flex-shrink:0; width:32px; height:32px; border-radius:50%;
+      border:2px solid var(--line); background:var(--panel-2); cursor:pointer;
+      display:flex; align-items:center; justify-content:center; padding:0;
+      transition:border-color .15s, background .15s, transform .1s; }
+    .evb .ok-toggle:hover { border-color:var(--ok); transform:scale(1.06); }
+    .evb .ok-toggle svg { opacity:0; transition:opacity .12s; }
+    .evb .ok-toggle.on { background:var(--ok); border-color:var(--ok); }
+    .evb .ok-toggle.on svg { opacity:1; }
+    .evb .opt-row:has(.ok-toggle.on) input[type=text] { border-color:var(--ok); background:rgba(46,204,113,.08); }
+
+    .evb .save-dot { width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:6px; }
+    .evb .hint-strip { display:flex; align-items:center; gap:10px; padding:12px 16px; border-radius:12px;
+      background:rgba(242,169,30,.08); border:1px solid rgba(242,169,30,.25);
+      font-size:12px; font-weight:700; color:#d8c9a3; margin-bottom:16px; }
+  </style>
+
+  <a href="{% url 'events:manage' %}"
+     style="display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:800;color:var(--muted);text-decoration:none;margin-bottom:12px;">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    Ко всем ивентам
+  </a>
+
+  <div class="evb-hero">
+    <div style="display:flex;align-items:center;gap:16px;">
+      <span class="hero-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffd76e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+      </span>
+      <div style="flex:1;min-width:0;">
+        <h1>Вопросы чемпионата</h1>
+        <p>«{{ event.title }}» · всё сохраняется автоматически</p>
+      </div>
+      <span id="saveStatus" style="flex-shrink:0;font-size:12px;font-weight:800;background:rgba(255,200,60,.14);padding:7px 13px;border-radius:999px;">
+        <span class="save-dot" style="background:#8a7b55;"></span>Автосохранение
+      </span>
+    </div>
+  </div>
+
+  <div class="evb-stats" aria-label="Сводка по чемпионату">
+    <div class="evb-stat">
+      <span class="tile">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+      </span>
+      <div><div class="num" id="statQuestions">0</div><div class="lbl">Вопросов</div></div>
+    </div>
+    <div class="evb-stat">
+      <span class="tile">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      </span>
+      <div><div class="num" id="statTime">0 мин</div><div class="lbl">Время на ответы</div></div>
+    </div>
+    <div class="evb-stat">
+      <span class="tile">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="var(--gold)" stroke="var(--gold)" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      </span>
+      <div><div class="num" id="statPoints">0</div><div class="lbl">Максимум баллов</div></div>
+    </div>
+  </div>
+
+  <div class="hint-strip">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+    Чемпионат рассчитан на сотни участников одновременно. Держите вопросы короткими, а таймер — 15–25 секунд, чтобы темп не проседал.
+  </div>
+
+  <div class="card">
+    <div id="questionsList"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+      <button id="addQuestionBtn" class="btn btn-ghost">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Добавить вопрос
+      </button>
+      <button id="saveQuizBtn" class="btn btn-gold">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        Сохранить сейчас
+      </button>
+      {% if event.status == 'draft' %}
+      <form method="post" action="{% url 'events:announce' event.pk %}" style="display:inline;margin-left:auto;">{% csrf_token %}
+        <button class="btn btn-ghost" style="border-color:rgba(242,169,30,.4);color:var(--gold);">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+          Анонсировать ивент
+        </button>
+      </form>
+      {% endif %}
+    </div>
+    <p id="builderMsg" style="font-size:12px;font-weight:700;margin:10px 0 0;"></p>
+  </div>
+</div>
+
+{{ questions_json|json_script:"event-questions" }}
+
+<script>
+(function () {
+  'use strict';
+  const CSRF = '{{ csrf_token }}';
+  const SAVE_URL = "{% url 'events:save_questions' event.pk %}";
+  let savedQuestions = [];
+  try {
+    savedQuestions = JSON.parse(document.getElementById('event-questions').textContent);
+    if (typeof savedQuestions === 'string') savedQuestions = JSON.parse(savedQuestions);
+    if (!Array.isArray(savedQuestions)) savedQuestions = [];
+  } catch (err) { savedQuestions = []; }
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  const SHAPES = [
+    '<svg width="15" height="15" viewBox="0 0 24 24" fill="#fff"><polygon points="12 3 22 21 2 21"/></svg>',
+    '<svg width="15" height="15" viewBox="0 0 24 24" fill="#fff"><polygon points="12 2 22 12 12 22 2 12"/></svg>',
+    '<svg width="15" height="15" viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="12" r="9"/></svg>',
+    '<svg width="15" height="15" viewBox="0 0 24 24" fill="#fff"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>',
+  ];
+
+  function optionRow(o = {}, idx = 0) {
+    return `
+      <div class="opt-row">
+        <button type="button" class="ok-toggle ${o.is_correct ? 'on' : ''}" title="Отметить правильный ответ" aria-pressed="${o.is_correct ? 'true' : 'false'}">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </button>
+        <span class="opt-mark" aria-hidden="true">${SHAPES[idx] || SHAPES[0]}</span>
+        <input type="text" placeholder="Вариант ответа" value="${esc(o.text || '')}">
+        <button type="button" class="btn btn-danger btn-sm rm-opt" title="Убрать вариант">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>`;
+  }
+  function relabel(card) {
+    [...card.querySelectorAll('.opt-mark')].forEach((m, i) => { m.innerHTML = SHAPES[i] || SHAPES[0]; });
+  }
+  function renumber() {
+    const cards = [...document.querySelectorAll('#questionsList .q-card')];
+    cards.forEach((c, i) => {
+      c.querySelector('.q-num').textContent = i + 1;
+      c.querySelector('.mv-up').disabled = i === 0;
+      c.querySelector('.mv-down').disabled = i === cards.length - 1;
+    });
+    updateStats();
+  }
+  function updateStats() {
+    const cards = [...document.querySelectorAll('#questionsList .q-card')];
+    let time = 0, points = 0;
+    cards.forEach((c) => {
+      time += parseInt(c.querySelector('.q-time').value, 10) || 0;
+      points += parseInt(c.querySelector('.q-points').value, 10) || 0;
+    });
+    $('statQuestions').textContent = cards.length;
+    $('statTime').textContent = time >= 60 ? `${Math.round(time / 60 * 10) / 10} мин` : `${time} с`;
+    $('statPoints').textContent = points.toLocaleString('ru-RU');
+  }
+  function questionCard(q = {}) {
+    const el = document.createElement('div');
+    el.className = 'q-card';
+    const options = q.options && q.options.length ? q.options : [{}, {}];
+    el.innerHTML = `
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;">
+        <span class="q-num">1</span>
+        <span class="q-meta" title="Секунд на ответ">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <input type="number" class="q-time" value="${q.time_limit || 20}" min="5" max="120"> сек
+        </span>
+        <span class="q-meta" title="Максимум баллов">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <input type="number" class="q-points" value="${q.points || 1000}" min="100" max="5000" step="100"> баллов
+        </span>
+        <span style="margin-left:auto;display:inline-flex;gap:2px;">
+          <button type="button" class="btn btn-icon mv-up" title="Выше">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+          </button>
+          <button type="button" class="btn btn-icon mv-down" title="Ниже">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <button type="button" class="btn btn-icon dup-q" title="Дублировать вопрос">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+          <button type="button" class="btn btn-danger btn-sm rm-q" title="Удалить вопрос">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+          </button>
+        </span>
+      </div>
+      <input type="text" class="q-text" placeholder="Текст вопроса" value="${esc(q.text || '')}" style="margin-bottom:12px;font-weight:700;">
+      <div class="opts">${options.map((o, i) => optionRow(o, i)).join('')}</div>
+      <button type="button" class="btn btn-ghost btn-sm add-opt" style="margin-top:4px;">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Вариант
+      </button>`;
+    return el;
+  }
+
+  function readQuestion(card) {
+    return {
+      text: card.querySelector('.q-text').value,
+      time_limit: parseInt(card.querySelector('.q-time').value, 10) || 20,
+      points: parseInt(card.querySelector('.q-points').value, 10) || 1000,
+      options: [...card.querySelectorAll('.opt-row')].map((row) => ({
+        text: row.querySelector('input[type=text]').value,
+        is_correct: row.querySelector('.ok-toggle').classList.contains('on'),
+      })),
+    };
+  }
+
+  $('questionsList').addEventListener('click', (e) => {
+    const card = e.target.closest('.q-card');
+    if (!card) return;
+    if (e.target.closest('.ok-toggle')) {
+      const t = e.target.closest('.ok-toggle');
+      t.classList.toggle('on');
+      t.setAttribute('aria-pressed', t.classList.contains('on') ? 'true' : 'false');
+      scheduleSave();
+    } else if (e.target.closest('.add-opt')) {
+      const opts = card.querySelector('.opts');
+      if (opts.children.length < 4) {
+        opts.insertAdjacentHTML('beforeend', optionRow({}, opts.children.length));
+        relabel(card);
+      }
+      scheduleSave();
+    } else if (e.target.closest('.rm-opt')) {
+      const opts = card.querySelector('.opts');
+      if (opts.children.length > 2) {
+        e.target.closest('.opt-row').remove();
+        relabel(card);
+        scheduleSave();
+      }
+    } else if (e.target.closest('.rm-q')) {
+      card.remove();
+      renumber();
+      scheduleSave();
+    } else if (e.target.closest('.dup-q')) {
+      const clone = questionCard(readQuestion(card));
+      card.after(clone);
+      renumber();
+      scheduleSave();
+    } else if (e.target.closest('.mv-up')) {
+      const prev = card.previousElementSibling;
+      if (prev) { card.after(prev); renumber(); scheduleSave(); }
+    } else if (e.target.closest('.mv-down')) {
+      const next = card.nextElementSibling;
+      if (next) { card.before(next); renumber(); scheduleSave(); }
+    }
+  });
+  $('questionsList').addEventListener('input', () => { updateStats(); scheduleSave(); });
+
+  $('addQuestionBtn').addEventListener('click', () => {
+    $('questionsList').appendChild(questionCard());
+    renumber();
+  });
+
+  
+  let saveTimer = null;
+  let saving = false;
+  function setStatus(color, text) {
+    $('saveStatus').innerHTML = `<span class="save-dot" style="background:${color};"></span>${text}`;
+  }
+  function scheduleSave() {
+    setStatus('#e8a13c', 'Есть изменения…');
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveNow, 1400);
+  }
+  async function saveNow() {
+    if (saving) { scheduleSave(); return; }
+    saving = true;
+    setStatus('#e8a13c', 'Сохраняем…');
+    const questions = [...document.querySelectorAll('#questionsList .q-card')].map(readQuestion);
+    try {
+      const res = await fetch(SAVE_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+        body: JSON.stringify({ questions }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setStatus('#2ecc71', 'Сохранено');
+        $('builderMsg').textContent = '';
+      } else {
+        setStatus('#ff5c5c', 'Ошибка');
+        $('builderMsg').textContent = data.error || 'Не удалось сохранить.';
+        $('builderMsg').style.color = 'var(--bad)';
+      }
+    } catch (err) {
+      setStatus('#ff5c5c', 'Нет связи');
+    }
+    saving = false;
+  }
+  $('saveQuizBtn').addEventListener('click', () => { clearTimeout(saveTimer); saveNow(); });
+  window.addEventListener('beforeunload', () => {
+    if (saveTimer) { clearTimeout(saveTimer); navigator.sendBeacon && saveNow(); }
+  });
+
+  
+  if (savedQuestions.length) {
+    savedQuestions.forEach((q) => $('questionsList').appendChild(questionCard(q)));
+  } else {
+    $('questionsList').appendChild(questionCard());
+  }
+  renumber();
+})();
+</script>
+{% endblock %}

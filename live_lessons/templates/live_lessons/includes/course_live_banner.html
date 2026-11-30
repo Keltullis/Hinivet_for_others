@@ -1,0 +1,97 @@
+<div id="llBanner" data-status-url="{% url 'live_lessons:course_lesson_status' course.pk %}" style="display:none;">
+  <style>
+    #llBanner .llb { border-radius:16px; padding:18px 22px; margin-bottom:18px;
+      display:flex; align-items:center; gap:16px; flex-wrap:wrap;
+      font-family:'Nunito',sans-serif; }
+    #llBanner .llb.sched { background:linear-gradient(135deg,#241d52,#4f3ec4); color:#fff; }
+    #llBanner .llb.live { background:linear-gradient(135deg,#7a1f1f,#c0392b); color:#fff; }
+    #llBanner .llb-icon { flex-shrink:0; width:46px; height:46px; border-radius:13px;
+      background:rgba(255,255,255,.14); display:flex; align-items:center; justify-content:center; }
+    #llBanner .llb-btn { display:inline-flex; align-items:center; gap:8px; font-size:13px;
+      font-weight:800; padding:11px 20px; border-radius:11px; text-decoration:none;
+      background:#ffffff; color:#241d52; transition:transform .15s; }
+    #llBanner .llb-btn:hover { transform:translateY(-1px); }
+    #llBanner .llb-pulse { width:8px; height:8px; border-radius:50%; background:#ffffff;
+      animation:llb-p 1.1s infinite; display:inline-block; }
+    @keyframes llb-p { 0%,100%{opacity:1} 50%{opacity:.25} }
+  </style>
+  <div id="llbInner" class="llb sched">
+    <div class="llb-icon">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+    </div>
+    <div style="flex:1;min-width:200px;">
+      <p id="llbLabel" style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;opacity:.75;margin:0 0 3px;"></p>
+      <p id="llbTitle" style="font-size:16px;font-weight:800;margin:0 0 2px;"></p>
+      <p id="llbWhen" style="font-size:12.5px;font-weight:700;opacity:.8;margin:0;"></p>
+    </div>
+    <div style="text-align:center;">
+      <p id="llbTimer" style="font-size:24px;font-weight:800;margin:0 0 6px;font-variant-numeric:tabular-nums;"></p>
+      <a id="llbJoin" href="#" class="llb-btn" style="display:none;">Войти в комнату</a>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const root = document.getElementById('llBanner');
+  if (!root) return;
+  const statusUrl = root.dataset.statusUrl;
+  const $ = (id) => document.getElementById(id);
+
+  let secondsToStart = null;
+  let state = null;
+
+  function render(d) {
+    if (!d.has_lesson || d.status === 'finished' || d.status === 'cancelled') {
+      root.style.display = 'none';
+      return;
+    }
+    root.style.display = 'block';
+    state = d.state;
+    secondsToStart = d.seconds_to_start;
+
+    $('llbTitle').textContent = d.title;
+    $('llbWhen').textContent = new Date(d.scheduled_ts).toLocaleString('ru-RU',
+      { weekday: 'short', day: '2-digit', month: 'long', hour: '2-digit', minute: '2-digit' })
+      + ` · ${d.duration_minutes} мин`;
+
+    const inner = $('llbInner'), join = $('llbJoin');
+    join.href = d.join_url;
+
+    if (state === 'live') {
+      inner.className = 'llb live';
+      $('llbLabel').innerHTML = '<span class="llb-pulse"></span>&nbsp;Идёт прямо сейчас';
+      $('llbTimer').textContent = 'LIVE';
+      join.style.display = 'inline-flex';
+      join.textContent = 'Присоединиться';
+    } else {
+      inner.className = 'llb sched';
+      $('llbLabel').textContent = 'Живой урок с преподавателем';
+      join.style.display = d.can_enter ? 'inline-flex' : 'none';
+      join.textContent = 'Войти в комнату ожидания';
+      tick();
+    }
+  }
+
+  function tick() {
+    if (state === 'live' || secondsToStart === null) return;
+    const s = Math.max(0, secondsToStart);
+    const dd = Math.floor(s / 86400), hh = Math.floor((s % 86400) / 3600),
+          mm = Math.floor((s % 3600) / 60), ss = Math.floor(s % 60);
+    $('llbTimer').textContent = s <= 0 ? 'Вот-вот начнётся…'
+      : dd > 0 ? `${dd} д ${hh} ч ${mm} мин`
+      : `${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')}`;
+  }
+  setInterval(() => { if (secondsToStart !== null && secondsToStart > 0) { secondsToStart -= 1; tick(); } }, 1000);
+
+  async function poll() {
+    try {
+      const r = await fetch(statusUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+      if (r.ok) render(await r.json());
+    } catch (e) {}
+  }
+  poll();
+  setInterval(poll, 30000);
+})();
+</script>

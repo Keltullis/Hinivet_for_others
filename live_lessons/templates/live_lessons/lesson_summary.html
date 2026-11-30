@@ -1,0 +1,266 @@
+{% extends base_template|default:"teachers/sidebar_teacher.html" %}
+{% block title %}Итоги урока — {{ lesson.title }}{% endblock %}
+
+{% block content %}
+<style>
+  .lsum { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px;
+    --ink: var(--text-main, #16213a);
+    --mut: var(--text-muted, #8a94a6);
+    --ln: var(--border, #e8ecf3);
+    --sf: var(--surface, #ffffff);
+    --sf2: var(--surface-2, #f9fafc);
+    --brand: var(--accent, #7c6aff);
+    color: var(--ink);
+  }
+  .lsum-back { display:inline-flex; align-items:center; gap:6px; color:var(--mut); text-decoration:none; font-size:13px; font-weight:700; margin-bottom:18px; transition:color .15s; }
+  .lsum-back:hover { color:var(--brand); }
+
+  .lsum-hero { position:relative; overflow:hidden; border-radius:20px; padding:28px;
+    background:linear-gradient(135deg, #241d52, #4f3ec4); color:#fff; margin-bottom:22px; }
+  .lsum-hero::after { content:''; position:absolute; top:-60px; right:-60px; width:220px; height:220px;
+    border-radius:50%; background:radial-gradient(circle, rgba(255,255,255,.14), transparent 70%); pointer-events:none; }
+  .lsum-hero h1 { font-size:25px; font-weight:800; margin:0 0 6px; text-wrap:balance; }
+  .lsum-hero .sub { font-size:13.5px; font-weight:700; opacity:.75; }
+  .lsum-badge { display:inline-flex; align-items:center; gap:7px; padding:6px 14px; border-radius:999px;
+    font-size:12px; font-weight:800; background:rgba(255,255,255,.16); backdrop-filter:blur(4px); margin-bottom:14px; }
+
+  .lsum-stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:12px; margin-bottom:24px; }
+  .lsum-stat { background:var(--sf); border:1px solid var(--ln); border-radius:16px; padding:18px;
+    display:flex; align-items:center; gap:14px; transition:transform .15s, box-shadow .15s; }
+  .lsum-stat:hover { transform:translateY(-2px); box-shadow:0 8px 22px rgba(0,0,0,.07); }
+  .lsum-stat .tile { width:42px; height:42px; border-radius:12px; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center; }
+  .lsum-stat .num { font-size:22px; font-weight:900; line-height:1.15; }
+  .lsum-stat .lbl { font-size:11.5px; color:var(--mut); font-weight:700; margin-top:1px; }
+
+  .lsum-card { background:var(--sf); border:1px solid var(--ln); border-radius:18px; padding:22px; margin-bottom:18px; }
+  .lsum-card h2 { display:flex; align-items:center; gap:10px; font-size:16px; font-weight:800; margin:0 0 16px; }
+  .lsum-card h2 .tile { width:32px; height:32px; border-radius:10px; display:flex; align-items:center; justify-content:center; }
+
+  .lsum-table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  .lsum-table th { text-align:left; padding:8px 12px; color:var(--mut); font-weight:800; font-size:11px;
+    text-transform:uppercase; letter-spacing:.05em; border-bottom:2px solid var(--ln); }
+  .lsum-table td { padding:11px 12px; border-bottom:1px solid var(--ln); font-weight:600; }
+  .lsum-table tr:last-child td { border-bottom:none; }
+  .lsum-table tbody tr { transition:background .12s; }
+  .lsum-table tbody tr:hover { background:var(--sf2); }
+  .lsum-muted { color:var(--mut); }
+
+  .lsum-rank { display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px;
+    border-radius:9px; font-weight:900; font-size:12.5px; background:var(--sf2); color:var(--mut); }
+  .lsum-rank.r1 { background:linear-gradient(135deg,#ffd233,#ffb800); color:#7a4800; }
+  .lsum-rank.r2 { background:linear-gradient(135deg,#e3e8ef,#c4cdd9); color:#4a5568; }
+  .lsum-rank.r3 { background:linear-gradient(135deg,#f3c8a4,#d99a62); color:#6b3c12; }
+
+  .lsum-review { display:flex; gap:12px; border-bottom:1px solid var(--ln); padding:14px 0; }
+  .lsum-review:last-child { border-bottom:none; padding-bottom:0; }
+  .lsum-review .ava { width:36px; height:36px; border-radius:50%; flex-shrink:0;
+    background:rgba(124,106,255,.15); color:var(--brand);
+    display:flex; align-items:center; justify-content:center; font-weight:800; font-size:13px; }
+  .lsum-review .who { font-weight:800; font-size:13.5px; }
+  .lsum-review .stars { color:#f5a623; font-size:13px; letter-spacing:2px; }
+  .lsum-review .txt { font-size:13.5px; color:var(--mut); margin-top:4px; line-height:1.55; }
+
+  .lsum-empty { display:flex; flex-direction:column; align-items:center; gap:8px;
+    color:var(--mut); font-size:13.5px; font-weight:700; padding:26px 0; text-align:center; }
+  .lsum-empty svg { opacity:.45; }
+</style>
+
+<div class="lsum">
+  <a class="lsum-back" href="{% url 'live_lessons:lesson_list' course_id=lesson.course_id %}">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+    К списку уроков
+  </a>
+
+  <header class="lsum-hero">
+    <span class="lsum-badge">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      Урок завершён
+    </span>
+    <h1>{{ lesson.title }}</h1>
+    <div class="sub">
+      {{ lesson.course.title }} &middot;
+      {% if lesson.started_at %}<span class="lsum-ts" data-ts="{{ lesson.started_at|date:'U' }}">{{ lesson.started_at|date:"d.m.Y H:i" }}</span>{% else %}<span class="lsum-ts" data-ts="{{ lesson.scheduled_at|date:'U' }}">{{ lesson.scheduled_at|date:"d.m.Y H:i" }}</span>{% endif %}
+    </div>
+  </header>
+
+  {% if not lesson.started_at %}
+  <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--sf);border:1px solid rgba(232,161,60,.45);border-left:4px solid #e8a13c;border-radius:14px;padding:16px 18px;margin-bottom:22px;">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e8a13c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    <div style="flex:1;min-width:220px;">
+      <p style="font-size:13.5px;font-weight:800;margin:0 0 2px;">Этот урок помечен завершённым, но ни разу не проводился</p>
+      <p style="font-size:12.5px;color:var(--mut);font-weight:600;margin:0;">Скорее всего, он был завершён по ошибке. Вы можете вернуть его в запланированные — дата, материалы и викторина сохранятся.</p>
+    </div>
+    <form method="post" action="{% url 'live_lessons:lesson_reopen' lesson.room_code %}" style="margin:0;">
+      {% csrf_token %}
+      <button type="submit" style="display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;padding:10px 18px;border-radius:10px;border:none;cursor:pointer;background:#e8a13c;color:#fff;font-family:inherit;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+        Вернуть урок
+      </button>
+    </form>
+  </div>
+  {% endif %}
+
+  <section class="lsum-stats" aria-label="Ключевые показатели">
+    <div class="lsum-stat">
+      <div class="tile" style="background:rgba(42,159,216,.14);">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#2a9fd8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      </div>
+      <div>
+        <div class="num">{{ participants|length }}</div>
+        <div class="lbl">Участников</div>
+      </div>
+    </div>
+    <div class="lsum-stat">
+      <div class="tile" style="background:rgba(124,106,255,.15);">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#7c6aff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      </div>
+      <div>
+        <div class="num">{% if duration_minutes_fact is not None %}{{ duration_minutes_fact }} мин{% else %}&mdash;{% endif %}</div>
+        <div class="lbl">Длительность</div>
+      </div>
+    </div>
+    <div class="lsum-stat">
+      <div class="tile" style="background:rgba(58,158,58,.15);">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#4caf50" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      </div>
+      <div>
+        <div class="num">{% if quiz %}{{ quiz_rows|length }}{% else %}&mdash;{% endif %}</div>
+        <div class="lbl">Прошли викторину</div>
+      </div>
+    </div>
+    <div class="lsum-stat">
+      <div class="tile" style="background:rgba(245,166,35,.16);">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="#f5a623" stroke="#f5a623" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      </div>
+      <div>
+        <div class="num">{% if avg_rating %}{{ avg_rating|floatformat:1 }} / 5{% else %}&mdash;{% endif %}</div>
+        <div class="lbl">Средняя оценка</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="lsum-card">
+    <h2>
+      <span class="tile" style="background:rgba(42,159,216,.14);">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2a9fd8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+      </span>
+      Посещаемость
+    </h2>
+    {% if participants %}
+      <table class="lsum-table">
+        <thead>
+          <tr>
+            <th scope="col">Студент</th>
+            <th scope="col">Вошёл</th>
+            <th scope="col">Время на уроке</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in participants %}
+            <tr>
+              <td>{{ p.display_name }}</td>
+              <td><span class="lsum-ts-time" data-ts="{{ p.joined_at|date:'U' }}">{{ p.joined_at|date:"H:i" }}</span></td>
+              <td>
+                {% with mins=p.minutes_in_lesson %}
+                  {% if mins is not None %}{{ mins }} мин{% else %}<span class="lsum-muted">&mdash;</span>{% endif %}
+                {% endwith %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="lsum-empty">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="18" y1="8" x2="23" y2="13"/><line x1="23" y1="8" x2="18" y2="13"/></svg>
+        Никто из студентов не заходил в комнату урока.
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="lsum-card">
+    <h2>
+      <span class="tile" style="background:rgba(58,158,58,.15);">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4caf50" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      </span>
+      {% if quiz %}Викторина: {{ quiz.title }}{% else %}Викторина{% endif %}
+    </h2>
+    {% if quiz and quiz_rows %}
+      <table class="lsum-table">
+        <thead>
+          <tr>
+            <th scope="col">Место</th>
+            <th scope="col">Студент</th>
+            <th scope="col">Правильных ответов</th>
+            <th scope="col">Баллы</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in quiz_rows %}
+            <tr>
+              <td><span class="lsum-rank {% if forloop.counter == 1 %}r1{% elif forloop.counter == 2 %}r2{% elif forloop.counter == 3 %}r3{% endif %}">{{ forloop.counter }}</span></td>
+              <td>{{ row.display_name }}</td>
+              <td>{{ row.correct_count }} из {{ quiz_question_count }}</td>
+              <td><strong>{{ row.score }}</strong></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% elif quiz %}
+      <div class="lsum-empty">Викторина была запущена, но никто не участвовал.</div>
+    {% else %}
+      <div class="lsum-empty">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        На этом уроке викторина не проводилась.
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="lsum-card">
+    <h2>
+      <span class="tile" style="background:rgba(245,166,35,.16);">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f5a623" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      </span>
+      Отзывы студентов
+    </h2>
+    {% if reviews %}
+      {% for r in reviews %}
+        <div class="lsum-review">
+          <div class="ava">{{ r.display_name|slice:":1"|upper }}</div>
+          <div>
+            <div class="who">
+              {{ r.display_name }}
+              <span class="stars" aria-label="Оценка {{ r.rating }} из 5">
+                {% for _ in "12345"|make_list %}{% if forloop.counter <= r.rating %}&#9733;{% else %}&#9734;{% endif %}{% endfor %}
+              </span>
+            </div>
+            {% if r.comment %}<div class="txt">{{ r.comment }}</div>{% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <div class="lsum-empty">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        Отзывов пока нет.
+      </div>
+    {% endif %}
+  </section>
+</div>
+
+<script>
+
+  (function () {
+    document.querySelectorAll('.lsum-ts[data-ts]').forEach((el) => {
+      const ts = parseInt(el.dataset.ts, 10);
+      if (!ts) return;
+      el.textContent = new Date(ts * 1000).toLocaleString('ru-RU',
+        { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', '');
+    });
+    document.querySelectorAll('.lsum-ts-time[data-ts]').forEach((el) => {
+      const ts = parseInt(el.dataset.ts, 10);
+      if (!ts) return;
+      el.textContent = new Date(ts * 1000).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    });
+  })();
+</script>
+{% endblock %}

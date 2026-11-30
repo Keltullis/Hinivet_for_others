@@ -1,0 +1,474 @@
+{% extends 'students/sidebar_student.html' %}
+
+{% block title %}Дорожная карта{% endblock %}
+{% block page_title %}Дорожная карта{% endblock %}
+
+{% block extra_css %}
+<style>
+    .rm-wrap { max-width: 1400px; margin: 0 auto; padding: 26px 22px 60px; }
+
+    .rm-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+    .rm-title { font-size: 24px; font-weight: 900; color: var(--text-main); margin: 0; display: flex; align-items: center; gap: 8px; }
+    .rm-sub { font-size: 13.5px; color: var(--text-muted); font-weight: 600; margin: 6px 0 0; max-width: 560px; }
+
+    .rm-btn {
+        border: none; cursor: pointer; font-weight: 800; font-size: 13.5px;
+        padding: 11px 18px; border-radius: 10px; background: #7c6aff; color: #fff;
+        display: inline-flex; align-items: center; gap: 6px; transition: filter .15s;
+    }
+    .rm-btn:hover { filter: brightness(1.08); }
+
+    .rm-cols { 
+        display: grid; 
+        grid-template-columns: 1fr; 
+        gap: 20px; 
+    }
+    @media (min-width: 900px) { 
+        .rm-cols { 
+            grid-template-columns: repeat(3, 1fr); 
+        } 
+    }
+
+    .rm-col { 
+        background: var(--surface); 
+        border: 1px solid var(--border); 
+        border-radius: 14px; 
+        padding: 16px; 
+        min-height: 200px;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .rm-col-head { 
+        display: flex; 
+        align-items: center; 
+        gap: 8px; 
+        margin-bottom: 12px; 
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--border);
+        flex-shrink: 0;
+    }
+    .rm-dot { 
+        width: 9px; 
+        height: 9px; 
+        border-radius: 50%; 
+        flex-shrink: 0; 
+    }
+    .rm-col-title { 
+        font-size: 14px; 
+        font-weight: 800; 
+        color: var(--text-main); 
+    }
+    .rm-col-count { 
+        margin-left: auto; 
+        font-size: 13px; 
+        font-weight: 700; 
+        color: var(--text-muted);
+        background: transparent;
+        padding: 0;
+        border-radius: 0;
+        line-height: 1;
+        min-width: auto;
+        text-align: right;
+    }
+
+    .rm-col-body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .rm-card {
+        display: flex; 
+        gap: 12px; 
+        background: var(--surface-2); 
+        border: 1px solid var(--border);
+        border-radius: 14px; 
+        padding: 14px; 
+        margin-bottom: 12px;
+        align-items: stretch;
+    }
+    .rm-vote {
+        flex-shrink: 0; 
+        width: 46px; 
+        min-width: 46px;
+        max-width: 46px;
+        height: 46px;
+        display: flex; 
+        flex-direction: column; 
+        align-items: center;
+        justify-content: center; 
+        gap: 0px; 
+        border: 1px solid var(--border); 
+        border-radius: 10px;
+        background: var(--surface); 
+        cursor: pointer; 
+        padding: 0; 
+        transition: all .15s ease;
+        color: var(--text-secondary);
+        align-self: center;
+    }
+    .rm-vote:hover { border-color: #7c6aff; color: #7c6aff; }
+    .rm-vote.voted { background: #f0edff; border-color: #7c6aff; color: #7c6aff; }
+    html.dark .rm-vote.voted { background: rgba(124,106,255,.22); color: #b3a6ff; }
+    .rm-vote svg { 
+        width: 15px; 
+        height: 15px; 
+        flex-shrink: 0; 
+        margin-bottom: 1px;
+    }
+    .rm-vote .num { 
+        font-size: 14px; 
+        font-weight: 900; 
+        line-height: 1;
+    }
+
+    .rm-card-body { 
+        min-width: 0; 
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+    .rm-card-title { 
+        font-size: 14px; 
+        font-weight: 800; 
+        color: var(--text-main); 
+        margin: 0 0 4px; 
+    }
+    .rm-card-desc {
+        font-size: 12.5px; 
+        color: var(--text-muted); 
+        font-weight: 500; 
+        line-height: 1.5; 
+        margin: 0;
+        overflow: hidden; 
+        display: -webkit-box; 
+        -webkit-box-orient: vertical; 
+        -webkit-line-clamp: 3;
+    }
+    .rm-card-desc.expanded { -webkit-line-clamp: unset; }
+    .rm-more { 
+        background: none; 
+        border: none; 
+        color: #7c6aff; 
+        font-size: 12px; 
+        font-weight: 800; 
+        cursor: pointer; 
+        padding: 6px 0 0; 
+        align-self: flex-start;
+    }
+
+    .rm-empty { 
+        font-size: 12.5px; 
+        color: var(--text-faint); 
+        font-weight: 600; 
+        padding: 20px 2px; 
+        text-align: center; 
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .rm-shipped { 
+        margin-top: 34px; 
+        padding-top: 22px; 
+        border-top: 1px solid var(--border); 
+    }
+    .rm-shipped .rm-col {
+        min-height: auto;
+    }
+    .rm-shipped .rm-col-head {
+        border-bottom: 1px solid var(--border);
+    }
+    .rm-shipped .rm-card { 
+        align-items: stretch; 
+    }
+    .rm-shipped .rm-card-desc { 
+        -webkit-line-clamp: unset; 
+    }
+
+    @media (max-width: 768px) {
+        .rm-wrap { padding: 16px 12px 40px; }
+        .rm-title { font-size: 20px; }
+        .rm-head { flex-direction: column; align-items: stretch; }
+        .rm-btn { justify-content: center; width: 100%; }
+        .rm-cols { grid-template-columns: 1fr; gap: 16px; }
+        .rm-card { padding: 12px; }
+        .rm-vote { width: 40px; min-width: 40px; max-width: 40px; height: 40px; }
+        .rm-vote .num { font-size: 12px; }
+        .rm-card-title { font-size: 13px; }
+        .rm-card-desc { font-size: 12px; }
+        .rm-shipped { margin-top: 24px; padding-top: 16px; }
+    }
+
+    @media (max-width: 480px) {
+        .rm-wrap { padding: 12px 8px 32px; }
+        .rm-title { font-size: 18px; }
+        .rm-sub { font-size: 12px; }
+        .rm-btn { font-size: 12px; padding: 10px 14px; }
+        .rm-card { 
+            flex-direction: column; 
+            align-items: stretch; 
+            gap: 8px; 
+        }
+        .rm-vote { 
+            width: 100% !important; 
+            min-width: unset !important; 
+            max-width: unset !important; 
+            height: 36px !important;
+            flex-direction: row; 
+            padding: 0 12px; 
+            gap: 6px; 
+            align-self: stretch;
+        }
+        .rm-vote .num { font-size: 14px; }
+        .rm-vote svg { width: 13px; height: 13px; margin-bottom: 0; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="rm-wrap">
+
+    <div class="rm-head">
+        <div>
+            <h1 class="rm-title">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f0a500" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 00-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0012 2z"/></svg>
+                Дорожная карта
+            </h1>
+            <p class="rm-sub">Посмотрите, над чем мы работаем, голосуйте за понравившиеся идеи и предлагайте свои.</p>
+        </div>
+        <button type="button" class="rm-btn" id="roadmap-idea-open">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Запросить функцию
+        </button>
+    </div>
+
+    <div class="rm-cols">
+        {% for col in columns %}
+        <div class="rm-col">
+            <div class="rm-col-head">
+                <span class="rm-dot" style="background:{{ col.dot }}"></span>
+                <span class="rm-col-title">{{ col.title }}</span>
+                <span class="rm-col-count">{{ col.ideas|length }}</span>
+            </div>
+            <div class="rm-col-body">
+                {% for idea in col.ideas %}
+                <div class="rm-card">
+                    <button type="button" class="rm-vote {% if idea.id in voted_ids %}voted{% endif %}"
+                            data-vote-url="{% url 'feedback:vote' idea.id %}" aria-label="Проголосовать">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+                        <span class="num">{{ idea.num_votes }}</span>
+                    </button>
+                    <div class="rm-card-body">
+                        <h3 class="rm-card-title">{{ idea.title }}</h3>
+                        {% if idea.description %}
+                        <p class="rm-card-desc">{{ idea.description }}</p>
+                        <button type="button" class="rm-more" hidden>Показать ещё</button>
+                        {% endif %}
+                    </div>
+                </div>
+                {% empty %}
+                <div class="rm-empty">Пока пусто.</div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if shipped %}
+    <div class="rm-shipped">
+        <div class="rm-col">
+            <div class="rm-col-head">
+                <span class="rm-dot" style="background:#8b8d98"></span>
+                <span class="rm-col-title">Отправлено</span>
+                <span class="rm-col-count">{{ shipped|length }}</span>
+            </div>
+            <div class="rm-col-body">
+                {% for idea in shipped %}
+                <div class="rm-card">
+                    <button type="button" class="rm-vote {% if idea.id in voted_ids %}voted{% endif %}"
+                            data-vote-url="{% url 'feedback:vote' idea.id %}" aria-label="Проголосовать">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+                        <span class="num">{{ idea.num_votes }}</span>
+                    </button>
+                    <div class="rm-card-body">
+                        <h3 class="rm-card-title">{{ idea.title }}</h3>
+                        {% if idea.description %}
+                        <p class="rm-card-desc">{{ idea.description }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+
+<div id="fb-idea-modal" style="display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:460px;max-width:calc(100vw - 32px);max-height:90vh;overflow-y:auto;background:var(--surface);color:var(--text-main);border:1px solid var(--border);border-radius:16px;z-index:10000;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,.2);">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px;">
+        <h3 style="margin:0;font-size:18px;font-weight:700;color:var(--text-main);">Запросить функцию</h3>
+        <button type="button" id="fb-idea-close" style="background:none;border:none;color:var(--text-muted);cursor:pointer;padding:4px;font-size:20px;line-height:1;">✕</button>
+    </div>
+    <p style="margin:0 0 16px;font-size:13px;line-height:1.5;color:var(--text-muted);">Сообщите нам, что вы хотели бы видеть. Сообщество может проголосовать за вашу идею.</p>
+
+    <form id="fb-idea-form">
+        <label style="display:block;margin:0 0 6px;font-size:13px;font-weight:600;color:var(--text-main);">Название</label>
+        <input type="text" name="idea-title" id="fb-idea-title" style="width:100%;box-sizing:border-box;background:var(--surface-2);color:var(--text-main);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:13px;font-family:inherit;margin-bottom:14px;" maxlength="150" placeholder="Краткое, описательное название">
+
+        <label style="display:block;margin:0 0 6px;font-size:13px;font-weight:600;color:var(--text-main);">Подробности</label>
+        <textarea name="idea-description" id="fb-idea-desc" style="width:100%;box-sizing:border-box;resize:none;background:var(--surface-2);color:var(--text-main);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:13px;font-family:inherit;line-height:1.5;min-height:100px;" rows="4" placeholder="Любые дополнительные сведения..."></textarea>
+
+        <div id="fb-idea-error" style="display:none;margin:8px 0 0;font-size:12px;color:#ff4b4b;"></div>
+
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px;">
+            <button type="button" id="fb-idea-cancel" style="padding:8px 16px;font-size:13px;font-weight:600;border-radius:8px;cursor:pointer;border:1px solid var(--border);background:var(--surface-2);color:var(--text-main);font-family:inherit;">Отмена</button>
+            <button type="submit" style="padding:8px 16px;font-size:13px;font-weight:600;border-radius:8px;cursor:pointer;border:none;background:#7c6aff;color:#fff;font-family:inherit;">Отправить</button>
+        </div>
+    </form>
+</div>
+
+<div id="fb-idea-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;"></div>
+
+{% include "feedback/_widget.html" %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    function getCsrf() {
+        var el = document.querySelector('input[name=csrfmiddlewaretoken]');
+        return el ? el.value : '';
+    }
+
+    function showToast(msg, isError) {
+        var toast = document.getElementById('fb-toast');
+        if (!toast) return;
+        toast.textContent = msg;
+        toast.style.display = 'block';
+        toast.style.background = isError ? '#ffeaea' : '#eaf8e6';
+        toast.style.color = isError ? '#b0302a' : '#2d6a1e';
+        toast.style.borderColor = isError ? '#f5c8c8' : '#b8d9a8';
+        clearTimeout(toast._timer);
+        toast._timer = setTimeout(function() { toast.style.display = 'none'; }, 3500);
+    }
+
+    document.querySelectorAll('.rm-vote').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            if (btn.dataset.loading) return;
+            btn.dataset.loading = '1';
+            fetch(btn.dataset.voteUrl, {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': getCsrf() },
+            }).then(function (r) { return r.ok ? r.json() : null; })
+              .then(function (data) {
+                  if (data && data.ok) {
+                      btn.querySelector('.num').textContent = data.count;
+                      btn.classList.toggle('voted', data.voted);
+                  }
+              }).finally(function () { delete btn.dataset.loading; });
+        });
+    });
+
+    document.querySelectorAll('.rm-card-desc').forEach(function (desc) {
+        var more = desc.parentElement.querySelector('.rm-more');
+        if (!more) return;
+        if (desc.scrollHeight > desc.clientHeight + 2) {
+            more.hidden = false;
+            more.addEventListener('click', function () {
+                var expanded = desc.classList.toggle('expanded');
+                more.textContent = expanded ? 'Свернуть' : 'Показать ещё';
+            });
+        }
+    });
+
+    var ideaModal = document.getElementById('fb-idea-modal');
+    var ideaOverlay = document.getElementById('fb-idea-overlay');
+    var ideaOpenBtn = document.getElementById('roadmap-idea-open');
+    var ideaCloseBtn = document.getElementById('fb-idea-close');
+    var ideaCancelBtn = document.getElementById('fb-idea-cancel');
+
+    function openIdeaModal() {
+        if (ideaModal) ideaModal.style.display = 'block';
+        if (ideaOverlay) ideaOverlay.style.display = 'block';
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeIdeaModal() {
+        if (ideaModal) ideaModal.style.display = 'none';
+        if (ideaOverlay) ideaOverlay.style.display = 'none';
+        document.body.style.overflow = '';
+    }
+
+    if (ideaOpenBtn) {
+        ideaOpenBtn.addEventListener('click', openIdeaModal);
+    }
+
+    if (ideaCloseBtn) {
+        ideaCloseBtn.addEventListener('click', closeIdeaModal);
+    }
+
+    if (ideaCancelBtn) {
+        ideaCancelBtn.addEventListener('click', closeIdeaModal);
+    }
+
+    if (ideaOverlay) {
+        ideaOverlay.addEventListener('click', closeIdeaModal);
+    }
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') closeIdeaModal();
+    });
+
+    var ideaForm = document.getElementById('fb-idea-form');
+    if (ideaForm) {
+        ideaForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            var error = document.getElementById('fb-idea-error');
+            if (error) error.style.display = 'none';
+
+            var fd = new FormData();
+            fd.append('idea-title', document.getElementById('fb-idea-title').value);
+            fd.append('idea-description', document.getElementById('fb-idea-desc').value);
+
+            var submitUrl = "{% url 'feedback:submit_idea' %}";
+
+            fetch(submitUrl, {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': getCsrf() },
+                body: fd
+            })
+            .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, d: d }; }); })
+            .then(function(res) {
+                if (res.ok && res.d.ok) {
+                    document.getElementById('fb-idea-title').value = '';
+                    document.getElementById('fb-idea-desc').value = '';
+                    closeIdeaModal();
+                    showToast(res.d.message);
+                } else if (res.d.blocked) {
+                    if (error) {
+                        error.textContent = res.d.error;
+                        error.style.display = 'block';
+                    }
+                } else {
+                    if (error) {
+                        error.textContent = res.d.error || 'Не удалось отправить.';
+                        error.style.display = 'block';
+                    }
+                }
+            })
+            .catch(function() {
+                if (error) {
+                    error.textContent = 'Ошибка сети.';
+                    error.style.display = 'block';
+                }
+            });
+        });
+    }
+})();
+</script>
+{% endblock %}

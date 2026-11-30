@@ -1,0 +1,315 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+
+{% block title %}{% if form.instance.pk %}Редактировать материал{% else %}Добавить материал{% endif %}{% endblock %}
+
+{% block content %}
+<div class="content-header">
+    <h1>{% if form.instance.pk %}Редактировать материал{% else %}Добавить новый материал{% endif %}</h1>
+    <a href="{% url 'teachers:material_list' %}" class="btn btn-secondary">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+        </svg>
+        Назад к списку
+    </a>
+</div>
+
+<div class="form-container">
+    <form method="post" enctype="multipart/form-data" class="styled-form">
+        {% csrf_token %}
+
+        <div class="form-group">
+            <label for="id_title">Название материала *</label>
+            <input type="text" name="title" id="id_title"
+                   value="{{ form.instance.title|default:'' }}"
+                   placeholder="Введите название материала" required>
+            {% if form.title.errors %}
+                <span class="error-text">{{ form.title.errors.0 }}</span>
+            {% endif %}
+        </div>
+
+        <div class="form-group">
+            <label for="id_description">Описание</label>
+            <textarea name="description" id="id_description" rows="4"
+                      placeholder="Краткое описание материала">{{ form.instance.description|default:'' }}</textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="id_material_type">Тип материала *</label>
+            <select name="material_type" id="id_material_type" required>
+                <option value="">Выберите тип</option>
+                <option value="document" {% if form.instance.material_type == 'document' %}selected{% endif %}>Документ</option>
+                <option value="presentation" {% if form.instance.material_type == 'presentation' %}selected{% endif %}>Презентация</option>
+                <option value="pdf" {% if form.instance.material_type == 'pdf' %}selected{% endif %}>PDF</option>
+                <option value="link" {% if form.instance.material_type == 'link' %}selected{% endif %}>Ссылка</option>
+                <option value="archive" {% if form.instance.material_type == 'archive' %}selected{% endif %}>Архив</option>
+                <option value="other" {% if form.instance.material_type == 'other' %}selected{% endif %}>Другое</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="id_video_lesson">Привязать к видеоуроку</label>
+            <select name="video_lesson" id="id_video_lesson">
+                <option value="">Не привязывать</option>
+                {% for lesson in video_lessons %}
+                    <option value="{{ lesson.id }}" {% if form.instance.video_lesson_id == lesson.id %}selected{% endif %}>
+                        {{ lesson.title }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group" id="file-upload-group">
+            <label for="id_file">Файл материала</label>
+            <div class="file-upload-area">
+                <input type="file" name="file" id="id_file" class="file-input">
+                <div class="file-upload-placeholder">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                        <polyline points="17 8 12 3 7 8"/>
+                        <line x1="12" y1="3" x2="12" y2="15"/>
+                    </svg>
+                    <p>Перетащите файл сюда или нажмите для выбора</p>
+                    <span class="file-formats">PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, ZIP, RAR</span>
+                </div>
+                {% if form.instance.file %}
+                    <div class="current-file">
+                        <span>Текущий файл: {{ form.instance.file.name }}</span>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="form-group" id="link-group" style="display: none;">
+            <label for="id_external_link">Внешняя ссылка</label>
+            <input type="url" name="external_link" id="id_external_link"
+                   value="{{ form.instance.external_link|default:'' }}"
+                   placeholder="https://example.com/material">
+        </div>
+
+        <div class="form-group">
+            <label for="id_order">Порядок отображения</label>
+            <input type="number" name="order" id="id_order"
+                   value="{{ form.instance.order|default:0 }}" min="0">
+        </div>
+
+        <div class="form-group checkbox-group">
+            <label class="checkbox-label">
+                <input type="checkbox" name="is_downloadable"
+                       {% if form.instance.is_downloadable %}checked{% endif %}>
+                <span>Разрешить скачивание</span>
+            </label>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/>
+                    <polyline points="17 21 17 13 7 13 7 21"/>
+                    <polyline points="7 3 7 8 15 8"/>
+                </svg>
+                {% if form.instance.pk %}Сохранить изменения{% else %}Добавить материал{% endif %}
+            </button>
+            <a href="{% url 'teachers:material_list' %}" class="btn btn-secondary">Отмена</a>
+        </div>
+    </form>
+</div>
+
+<style>
+.form-container {
+    max-width: 700px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    transition: background .15s ease, border-color .15s ease;
+}
+
+.styled-form .form-group {
+    margin-bottom: 24px;
+}
+
+.styled-form label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: var(--text-main);
+}
+
+.styled-form input[type="text"],
+.styled-form input[type="url"],
+.styled-form input[type="number"],
+.styled-form textarea,
+.styled-form select {
+    width: 100%;
+    padding: 12px 16px;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    font-size: 15px;
+    transition: border-color .2s ease, box-shadow .2s ease, background .15s ease;
+    background: var(--surface);
+    color: var(--text-main);
+    font-family: inherit;
+    outline: none;
+}
+
+.styled-form input::placeholder,
+.styled-form textarea::placeholder {
+    color: var(--text-faint);
+}
+
+.styled-form input:focus,
+.styled-form textarea:focus,
+.styled-form select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-softer);
+}
+
+.file-upload-area {
+    position: relative;
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 40px;
+    text-align: center;
+    transition: border-color .2s ease, background .2s ease;
+    cursor: pointer;
+    background: var(--surface-2);
+}
+
+.file-upload-area:hover {
+    border-color: var(--accent);
+    background: var(--accent-softer);
+}
+
+.file-input {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.file-upload-placeholder svg {
+    color: var(--text-faint);
+    margin-bottom: 16px;
+}
+
+.file-upload-placeholder p {
+    margin: 0 0 8px;
+    color: var(--text-secondary);
+}
+
+.file-formats {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.current-file {
+    margin-top: 12px;
+    padding: 12px;
+    background: var(--track);
+    border-radius: 8px;
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+
+.checkbox-group {
+    padding: 16px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    font-weight: normal !important;
+    margin-bottom: 0 !important;
+    color: var(--text-main);
+}
+
+.checkbox-label input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--accent);
+}
+
+.form-actions {
+    display: flex;
+    gap: 16px;
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+}
+
+.error-text {
+    color: var(--danger-text);
+    font-size: 13px;
+    margin-top: 4px;
+    display: block;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const typeSelect = document.getElementById('id_material_type');
+    const fileGroup = document.getElementById('file-upload-group');
+    const linkGroup = document.getElementById('link-group');
+
+    function toggleFields() {
+        if (typeSelect.value === 'link') {
+            fileGroup.style.display = 'none';
+            linkGroup.style.display = 'block';
+        } else {
+            fileGroup.style.display = 'block';
+            linkGroup.style.display = 'none';
+        }
+    }
+
+    typeSelect.addEventListener('change', toggleFields);
+    toggleFields();
+
+    const uploadArea = document.querySelector('.file-upload-area');
+    const fileInput = document.getElementById('id_file');
+
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+        uploadArea.addEventListener(eventName, preventDefaults, false);
+    });
+
+    function preventDefaults(e) {
+        e.preventDefault();
+        e.stopPropagation();
+    }
+
+    ['dragenter', 'dragover'].forEach(eventName => {
+        uploadArea.addEventListener(eventName, highlight, false);
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+        uploadArea.addEventListener(eventName, unhighlight, false);
+    });
+
+    function highlight() {
+        uploadArea.style.borderColor = 'var(--accent)';
+        uploadArea.style.background = 'var(--accent-softer)';
+    }
+
+    function unhighlight() {
+        uploadArea.style.borderColor = '';
+        uploadArea.style.background = '';
+    }
+
+    fileInput.addEventListener('change', function() {
+        if (this.files.length > 0) {
+            const placeholder = uploadArea.querySelector('.file-upload-placeholder p');
+            placeholder.textContent = 'Выбран файл: ' + this.files[0].name;
+        }
+    });
+});
+</script>
+{% endblock %}

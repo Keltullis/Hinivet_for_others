@@ -1,0 +1,642 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+
+{% block title %}Моя библиотека{% endblock %}
+{% block page_title %}Моя библиотека{% endblock %}
+
+{% block extra_css %}
+<style>
+    .lib-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
+    .lib-title { font-size: 22px; font-weight: 900; color: var(--text-main); margin: 0; }
+    .lib-sub { font-size: 13px; font-weight: 600; color: var(--text-muted); margin: 4px 0 0; }
+
+    .lib-head__right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .lib-head__cta {
+        display: inline-flex; align-items: center; gap: 7px;
+        padding: 10px 16px; border-radius: 12px;
+        background: var(--accent); color: #fff;
+        font-size: 13px; font-weight: 800; text-decoration: none;
+        white-space: nowrap; flex-shrink: 0;
+        transition: opacity .15s ease, transform .1s ease;
+    }
+    .lib-head__cta:hover { opacity: .92; transform: translateY(-1px); color: #fff; }
+
+    .lib-search { position: relative; flex: 1; max-width: 320px; min-width: 200px; }
+    .lib-search input {
+        width: 100%; padding: 10px 14px 10px 38px; border-radius: 12px;
+        border: 1px solid var(--border); background: var(--surface);
+        color: var(--text-main); font-size: 13px; font-weight: 600; outline: none;
+        transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .lib-search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-softer); }
+    .lib-search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+
+    .lib-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+    .lib-tab {
+        display: flex; align-items: center; gap: 7px;
+        padding: 8px 14px; border-radius: 11px; text-decoration: none;
+        font-size: 13px; font-weight: 800; color: var(--text-muted);
+        border: 1px solid transparent; transition: all .15s ease;
+    }
+    .lib-tab:hover { background: var(--surface-2); color: var(--text-main); }
+    .lib-tab.active { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+    .lib-tab__count {
+        font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 20px;
+        background: var(--surface-2); color: var(--text-muted);
+    }
+    .lib-tab.active .lib-tab__count { background: var(--surface); color: var(--accent); }
+
+    .lib-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 768px) { .lib-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1280px) { .lib-grid { grid-template-columns: repeat(3, 1fr); } }
+
+    .lib-card {
+        display: flex; flex-direction: column; gap: 10px;
+        background: var(--surface); border: 1px solid var(--border);
+        border-radius: 16px; padding: 16px;
+        transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+    }
+    .lib-card:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); box-shadow: 0 8px 22px rgba(0,0,0,.07); transform: translateY(-1px); }
+    .lib-card__top { display: flex; align-items: flex-start; gap: 10px; }
+    .lib-card__icon {
+        flex-shrink: 0; width: 36px; height: 36px; border-radius: 11px;
+        display: flex; align-items: center; justify-content: center;
+        background: var(--accent-softer); color: var(--accent);
+    }
+    .lib-card__title { font-size: 14px; font-weight: 800; color: var(--text-main); margin: 0; line-height: 1.35; word-break: break-word; }
+    .lib-card__meta { font-size: 11.5px; font-weight: 700; color: var(--text-muted); margin-top: 3px; }
+
+    .lib-badge {
+        display: inline-flex; align-items: center; gap: 5px;
+        font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 20px;
+    }
+    .lib-badge--used { background: rgba(58,140,0,.12); color: #3a8c00; }
+    html.dark .lib-badge--used { color: #7ec95a; }
+    .lib-badge--unused { background: var(--surface-2); color: var(--text-muted); }
+    .lib-badge--warn { background: rgba(197,112,0,.14); color: #c57000; }
+    html.dark .lib-badge--warn { color: #e6c35c; }
+    .lib-badge--danger { background: rgba(224,81,81,.14); color: #e05151; }
+    html.dark .lib-badge--danger { color: #f08585; }
+    .lib-badge--info { background: rgba(28,125,191,.14); color: #1c7dbf; }
+    html.dark .lib-badge--info { color: #6fbdf0; }
+    .lib-badge--muted { background: var(--surface-2); color: var(--text-muted); }
+
+    .lib-card__actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--border); }
+    .lib-btn {
+        display: inline-flex; align-items: center; gap: 5px;
+        padding: 6px 11px; border-radius: 9px; border: 1px solid var(--border);
+        background: transparent; color: var(--text-secondary);
+        font-size: 12px; font-weight: 800; text-decoration: none; cursor: pointer;
+        transition: all .13s ease;
+        font-family: inherit;
+    }
+    .lib-btn:hover { background: var(--surface-2); color: var(--text-main); }
+    .lib-btn--primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .lib-btn--primary:hover { background: var(--accent); opacity: .9; color: #fff; }
+    .lib-btn--danger { color: var(--danger-text); }
+    .lib-btn--danger:hover { background: var(--danger-soft); border-color: var(--danger-text); }
+    .lib-card--trash { opacity: .92; }
+    .lib-card__icon--muted { background: var(--surface-2); color: var(--text-faint); }
+    .lib-tab--trash { margin-left: auto; }
+    .lib-btn svg { width: 13px; height: 13px; }
+
+    .lib-empty {
+        grid-column: 1 / -1; text-align: center; padding: 60px 20px;
+        background: var(--surface); border: 1px dashed var(--border); border-radius: 16px;
+    }
+    .lib-empty__title { font-size: 15px; font-weight: 800; color: var(--text-main); margin: 12px 0 4px; }
+    .lib-empty__text { font-size: 13px; font-weight: 600; color: var(--text-muted); margin: 0 0 16px; }
+
+    .lib-pagination { display: flex; justify-content: center; gap: 8px; margin-top: 24px; }
+    .lib-page-btn {
+        padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border);
+        background: var(--surface); color: var(--text-main);
+        font-size: 13px; font-weight: 800; text-decoration: none;
+    }
+    .lib-page-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .lib-page-info { padding: 8px 12px; font-size: 13px; font-weight: 700; color: var(--text-muted); }
+
+    .lib-modal-overlay {
+        position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 100;
+        display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .lib-modal-overlay.open { display: flex; }
+    .lib-modal {
+        width: 100%; max-width: 420px; background: var(--surface);
+        border: 1px solid var(--border); border-radius: 18px; padding: 22px;
+        box-shadow: 0 24px 60px rgba(0,0,0,.25);
+    }
+    .lib-modal h3 { margin: 0 0 4px; font-size: 16px; font-weight: 900; color: var(--text-main); }
+    .lib-modal p { margin: 0 0 16px; font-size: 12.5px; font-weight: 600; color: var(--text-muted); }
+    .lib-modal label { display: block; font-size: 12px; font-weight: 800; color: var(--text-secondary); margin: 12px 0 5px; }
+    .lib-modal select {
+        width: 100%; padding: 10px 12px; border-radius: 11px;
+        border: 1px solid var(--border); background: var(--surface-2);
+        color: var(--text-main); font-size: 13px; font-weight: 600; outline: none;
+    }
+    .lib-modal select:focus { border-color: var(--accent); }
+    .lib-modal__actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+
+    .lib-toast {
+        position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(80px);
+        background: var(--text-main); color: var(--app-bg);
+        padding: 11px 20px; border-radius: 12px; font-size: 13px; font-weight: 800;
+        z-index: 200; opacity: 0; transition: all .25s ease; pointer-events: none;
+        max-width: 90vw; text-align: center;
+    }
+    .lib-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="lib-head">
+    <div>
+        <h1 class="lib-title text-balance">Моя библиотека</h1>
+        <p class="lib-sub">Весь ваш контент в одном месте — используйте его в любом курсе</p>
+    </div>
+    <div class="lib-head__right">
+        <form method="get" class="lib-search" role="search">
+            <input type="hidden" name="tab" value="{{ tab }}">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="search" name="q" value="{{ search }}" placeholder="Поиск по названию…" aria-label="Поиск по библиотеке">
+        </form>
+        {% if tab == 'materials' %}
+        <a href="{% url 'teachers:material_upload' %}" class="lib-head__cta">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Загрузить материал
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<nav class="lib-tabs" aria-label="Разделы библиотеки">
+    <a href="?tab=lessons{% if search %}&q={{ search|urlencode }}{% endif %}" class="lib-tab {% if tab == 'lessons' %}active{% endif %}">Уроки <span class="lib-tab__count">{{ counts.lessons }}</span></a>
+    <a href="?tab=exercises{% if search %}&q={{ search|urlencode }}{% endif %}" class="lib-tab {% if tab == 'exercises' %}active{% endif %}">Упражнения <span class="lib-tab__count">{{ counts.exercises }}</span></a>
+    <a href="?tab=tests{% if search %}&q={{ search|urlencode }}{% endif %}" class="lib-tab {% if tab == 'tests' %}active{% endif %}">Тесты <span class="lib-tab__count">{{ counts.tests }}</span></a>
+    <a href="?tab=videos{% if search %}&q={{ search|urlencode }}{% endif %}" class="lib-tab {% if tab == 'videos' %}active{% endif %}">Видео <span class="lib-tab__count">{{ counts.videos }}</span></a>
+    <a href="?tab=materials{% if search %}&q={{ search|urlencode }}{% endif %}" class="lib-tab {% if tab == 'materials' %}active{% endif %}">Материалы <span class="lib-tab__count">{{ counts.materials }}</span></a>
+    <a href="?tab=modules{% if search %}&q={{ search|urlencode }}{% endif %}" class="lib-tab {% if tab == 'modules' %}active{% endif %}">Модули <span class="lib-tab__count">{{ counts.modules }}</span></a>
+    <a href="?tab=trash{% if search %}&q={{ search|urlencode }}{% endif %}" class="lib-tab lib-tab--trash {% if tab == 'trash' %}active{% endif %}">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+        Корзина <span class="lib-tab__count">{{ counts.trash }}</span>
+    </a>
+</nav>
+
+{% if tab == 'trash' %}
+<p class="lib-sub" style="margin-bottom:16px">
+    Элементы хранятся в корзине {{ trash_retention_days }} дней, затем удаляются автоматически.
+    При удалении элемент убирается из всех курсов; восстановление возвращает его только в библиотеку.
+</p>
+<div class="lib-grid">
+    {% for e in trash_entries %}
+    <article class="lib-card lib-card--trash">
+        <div class="lib-card__top">
+            <div class="lib-card__icon lib-card__icon--muted">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+            </div>
+            <div style="flex:1;min-width:0">
+                <h2 class="lib-card__title">{{ e.title }}</h2>
+                <div class="lib-card__meta">{{ e.type_label }} · удалён {{ e.deleted_at|date:"d.m.Y H:i" }}</div>
+            </div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px">
+            <span class="lib-badge {% if e.days_left <= 5 %}lib-badge--unused{% else %}lib-badge--used{% endif %}">
+                {% if e.days_left > 0 %}Осталось дней: {{ e.days_left }}{% else %}Будет удалён при следующей очистке{% endif %}
+            </span>
+        </div>
+        <div class="lib-card__actions">
+            <button type="button" class="lib-btn lib-btn--primary js-trash-restore"
+                    data-url="{% url 'teachers:trash_restore' e.type e.id %}" data-title="{{ e.title }}">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg>
+                Восстановить
+            </button>
+            <button type="button" class="lib-btn lib-btn--danger js-trash-purge"
+                    data-url="{% url 'teachers:trash_hard_delete' e.type e.id %}" data-title="{{ e.title }}">
+                Удалить навсегда
+            </button>
+        </div>
+    </article>
+    {% empty %}
+    <div class="lib-empty" style="grid-column:1/-1">
+        <p><b>Корзина пуста.</b></p>
+        <p>Удалённые уроки, тесты, упражнения, видео, материалы и модули появятся здесь.</p>
+    </div>
+    {% endfor %}
+</div>
+
+{% else %}
+<div class="lib-grid">
+    {% for item in items %}
+    <article class="lib-card">
+        <div class="lib-card__top">
+            <div class="lib-card__icon">
+                {% if tab == 'lessons' %}
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                {% elif tab == 'exercises' %}
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                {% elif tab == 'tests' %}
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+                {% elif tab == 'videos' %}
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2.5"/><path d="M10 9l5 3-5 3V9z"/></svg>
+                {% elif tab == 'materials' %}
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>
+                {% else %}
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4.5v9L12 20l-8-4.5v-9L12 2z"/><path d="M12 11L4 6.5"/><path d="M12 11l8-4.5"/><path d="M12 11v9"/></svg>
+                {% endif %}
+            </div>
+            <div style="flex:1;min-width:0">
+                <h2 class="lib-card__title">{{ item.title }}</h2>
+                <div class="lib-card__meta">
+                    {% if tab == 'exercises' %}{{ item.get_exercise_type_display }} · {% endif %}
+                    {% if tab == 'modules' %}Курс: {{ item.course.title }} · {{ item.items_count }} элем.{% else %}{{ item.created_at|date:"d.m.Y" }}{% endif %}
+                </div>
+            </div>
+        </div>
+
+        {% if tab != 'modules' %}
+        <div style="display:flex;flex-wrap:wrap;gap:5px">
+
+            {% if tab == 'videos' %}
+                {% if item.video_type == 'upload' and not item.is_processed and not item.processing_error %}
+                <span class="lib-badge lib-badge--warn">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    Обработка видео…
+                </span>
+                {% elif item.processing_error %}
+                <span class="lib-badge lib-badge--danger">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    Ошибка обработки
+                </span>
+                {% elif item.is_processed and item.lesson_kind == 'language' and item.subtitle_status == 'pending' %}
+                <span class="lib-badge lib-badge--warn">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    Генерация субтитров…
+                </span>
+                {% elif item.is_processed and item.lesson_kind == 'language' and item.subtitle_status == 'error' %}
+                <span class="lib-badge lib-badge--danger">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    Ошибка субтитров
+                </span>
+                {% elif item.is_processed %}
+                <span class="lib-badge lib-badge--used">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    Готово
+                </span>
+                {% endif %}
+
+                {% if item.lesson_kind == 'language' and item.is_processed %}
+                <span class="lib-badge lib-badge--info">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 12h4M6 16h2M14 12h4M12 16h6"/></svg>
+                    Языковое видео
+                </span>
+                {% endif %}
+            {% endif %}
+
+            {% if item.usage_courses %}
+            {% for course_title in item.usage_courses %}
+            <span class="lib-badge lib-badge--used" title="Используется в курсе «{{ course_title }}»">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                {{ course_title|truncatechars:32 }}
+            </span>
+            {% endfor %}
+            {% else %}
+            <span class="lib-badge lib-badge--unused">Нигде не используется</span>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <div class="lib-card__actions">
+            {% if tab == 'lessons' %}
+            <a href="{% url 'teachers:lesson_edit' item.pk %}" class="lib-btn">Изменить</a>
+            {% elif tab == 'exercises' %}
+            <a href="{% url 'teachers:exercise_edit' item.pk %}" class="lib-btn">Изменить</a>
+            {% elif tab == 'tests' %}
+            <a href="{% url 'teachers:test_edit' item.pk %}" class="lib-btn">Изменить</a>
+            {% elif tab == 'videos' %}
+            <a href="{% url 'teachers:video_edit' item.pk %}" class="lib-btn">Изменить</a>
+            {% if item.lesson_kind == 'language' and item.is_processed %}
+            <a href="{% url 'teachers:video_subtitles_edit' item.pk %}" class="lib-btn">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 12h4M6 16h2M14 12h4M12 16h6"/></svg>
+                Субтитры
+            </a>
+            {% endif %}
+            {% elif tab == 'materials' %}
+            <a href="{% url 'teachers:material_category_detail' item.category.slug %}" class="lib-btn">Открыть</a>
+            <a href="{% url 'teachers:material_edit' item.pk %}" class="lib-btn">Изменить</a>
+            {% else %}
+            <a href="{% url 'teachers:course_builder' item.course.pk %}" class="lib-btn">Конструктор</a>
+            {% endif %}
+
+            {% if tab == 'lessons' %}
+            <button type="button" class="lib-btn js-duplicate" data-type="lesson" data-id="{{ item.pk }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                Дублировать
+            </button>
+            {% elif tab == 'exercises' %}
+            <button type="button" class="lib-btn js-duplicate" data-type="exercise" data-id="{{ item.pk }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                Дублировать
+            </button>
+            {% elif tab == 'tests' %}
+            <button type="button" class="lib-btn js-duplicate" data-type="test" data-id="{{ item.pk }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                Дублировать
+            </button>
+            {% elif tab == 'modules' %}
+            <button type="button" class="lib-btn js-duplicate" data-type="module" data-id="{{ item.pk }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                Дублировать
+            </button>
+            {% endif %}
+
+            {% if tab == 'lessons' or tab == 'exercises' or tab == 'tests' or tab == 'videos' %}
+            <button type="button" class="lib-btn lib-btn--primary js-add-to-course"
+                    data-type="{% if tab == 'lessons' %}lesson{% elif tab == 'exercises' %}exercise{% elif tab == 'tests' %}test{% else %}video{% endif %}"
+                    data-id="{{ item.pk }}" data-title="{{ item.title }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                В курс
+            </button>
+            {% elif tab == 'modules' %}
+            <button type="button" class="lib-btn lib-btn--primary js-copy-module"
+                    data-id="{{ item.pk }}" data-title="{{ item.title }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                В курс
+            </button>
+            {% endif %}
+
+            <button type="button" class="lib-btn lib-btn--danger js-delete"
+                    data-url="{{ item.delete_url }}" data-title="{{ item.title }}"
+                    {% if tab != 'modules' and item.usage_courses %}data-used="1"{% endif %}
+                    aria-label="Удалить «{{ item.title }}»">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+                Удалить
+            </button>
+        </div>
+    </article>
+    {% empty %}
+    <div class="lib-empty">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--text-faint)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto"><path d="M4 19.5v-15A2.5 2.5 0 016.5 2H19a1 1 0 011 1v18a1 1 0 01-1 1H6.5a2.5 2.5 0 010-5H20"/></svg>
+        <div class="lib-empty__title">{% if search %}Ничего не найдено{% else %}Здесь пока пусто{% endif %}</div>
+        <p class="lib-empty__text">
+            {% if search %}
+                Попробуйте изменить поисковый запрос
+            {% elif tab == 'modules' %}
+                Модули создаются внутри курса. Создайте новый курс или откройте существующий, чтобы добавить модуль
+            {% elif tab == 'materials' %}
+                Загрузите первый материал — он появится в библиотеке и станет доступен в любом курсе
+            {% else %}
+                Создайте первый элемент — он появится в библиотеке и его можно будет использовать в любом курсе
+            {% endif %}
+        </p>
+        {% if not search %}
+            {% if tab == 'lessons' %}<a href="{% url 'teachers:lesson_create' %}" class="lib-btn lib-btn--primary">Создать урок</a>
+            {% elif tab == 'exercises' %}<a href="{% url 'teachers:exercise_type_select' %}" class="lib-btn lib-btn--primary">Создать упражнение</a>
+            {% elif tab == 'tests' %}<a href="{% url 'teachers:test_create' %}" class="lib-btn lib-btn--primary">Создать тест</a>
+            {% elif tab == 'videos' %}<a href="{% url 'teachers:video_create' %}" class="lib-btn lib-btn--primary">Добавить видео</a>
+            {% elif tab == 'materials' %}<a href="{% url 'teachers:material_upload' %}" class="lib-btn lib-btn--primary">Загрузить материал</a>
+            {% else %}<a href="{% url 'teachers:course_create' %}" class="lib-btn lib-btn--primary">Создать курс</a>
+            {% endif %}
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+
+{% if page_obj.has_other_pages %}
+<nav class="lib-pagination" aria-label="Пагинация">
+    {% if page_obj.has_previous %}
+    <a href="?tab={{ tab }}&page={{ page_obj.previous_page_number }}{% if search %}&q={{ search|urlencode }}{% endif %}" class="lib-page-btn">← Назад</a>
+    {% endif %}
+    <span class="lib-page-info">{{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+    <a href="?tab={{ tab }}&page={{ page_obj.next_page_number }}{% if search %}&q={{ search|urlencode }}{% endif %}" class="lib-page-btn">Вперёд →</a>
+    {% endif %}
+</nav>
+{% endif %}
+{% endif %}
+
+<div id="addToCourseOverlay" class="lib-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
+    <div class="lib-modal">
+        <h3 id="addModalTitle">Добавить в курс</h3>
+        <p id="addModalSubtitle"></p>
+
+        <label for="modalCourseSelect">Курс</label>
+        <select id="modalCourseSelect">
+            <option value="">— Выберите курс —</option>
+            {% for course in courses %}
+            <option value="{{ course.pk }}">{{ course.title }}{% if not course.is_published %} (черновик){% endif %}</option>
+            {% endfor %}
+        </select>
+
+        <div id="modalModuleWrap" style="display:none">
+            <label for="modalModuleSelect">Модуль</label>
+            <select id="modalModuleSelect">
+                <option value="">— Выберите модуль —</option>
+            </select>
+        </div>
+
+        <div class="lib-modal__actions">
+            <button type="button" class="lib-btn" id="modalCancelBtn">Отмена</button>
+            <button type="button" class="lib-btn lib-btn--primary" id="modalConfirmBtn" disabled>Добавить</button>
+        </div>
+    </div>
+</div>
+
+<div id="libToast" class="lib-toast" role="status" aria-live="polite"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    function getCookie(name) {
+        const m = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+        return m ? decodeURIComponent(m.pop()) : '';
+    }
+    const csrftoken = getCookie('csrftoken');
+
+    const URLS = {
+        duplicate:     "{% url 'teachers:duplicate_content' 'xtype' 0 %}",
+        courseModules: "{% url 'teachers:api_course_modules' 0 %}",
+        moduleCopy:    "{% url 'teachers:api_module_copy_to_course' 0 %}",
+        moduleAddItem: "{% url 'teachers:api_module_add_item' 0 %}"
+    };
+    function buildUrl(tpl, id, type) {
+        let u = tpl.replace('/0/', '/' + id + '/');
+        if (type) u = u.replace('xtype', type);
+        return u;
+    }
+
+    const toast = document.getElementById('libToast');
+    let toastTimer = null;
+    function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
+    }
+
+    document.querySelectorAll('.js-duplicate').forEach(btn => {
+        btn.addEventListener('click', () => {
+            btn.disabled = true;
+            fetch(buildUrl(URLS.duplicate, btn.dataset.id, btn.dataset.type), {
+                method: 'POST',
+                headers: { 'X-CSRFToken': csrftoken, 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    showToast(data.message);
+                    setTimeout(() => window.location.reload(), 900);
+                } else {
+                    showToast(data.error || 'Ошибка дублирования');
+                    btn.disabled = false;
+                }
+            })
+            .catch(() => { showToast('Ошибка сети'); btn.disabled = false; });
+        });
+    });
+
+    function postAction(btn, confirmMsg, successMsg) {
+        if (confirmMsg && !confirm(confirmMsg)) return;
+        btn.disabled = true;
+        fetch(btn.dataset.url, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': csrftoken, 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(r => r.json().catch(() => ({})).then(data => ({ ok: r.ok, data })))
+        .then(({ ok, data }) => {
+            if (ok && data.success !== false) {
+                showToast(data.message || successMsg);
+                setTimeout(() => window.location.reload(), 700);
+            } else {
+                showToast(data.message || data.error || 'Операция не выполнена');
+                btn.disabled = false;
+            }
+        })
+        .catch(() => { showToast('Ошибка сети'); btn.disabled = false; });
+    }
+
+    document.querySelectorAll('.js-delete').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const title = btn.dataset.title;
+            let msg = 'Переместить «' + title + '» в корзину?\n\nВосстановить можно в течение 30 дней.';
+            if (btn.dataset.used) {
+                msg = '«' + title + '» используется в курсах — он будет убран из них и перемещён в корзину.\n\n'
+                    + 'При восстановлении вернётся только в библиотеку. Продолжить?';
+            }
+            postAction(btn, msg, 'Перемещено в корзину');
+        });
+    });
+
+    document.querySelectorAll('.js-trash-restore').forEach(btn => {
+        btn.addEventListener('click', () => {
+            postAction(btn, null, 'Восстановлено');
+        });
+    });
+    document.querySelectorAll('.js-trash-purge').forEach(btn => {
+        btn.addEventListener('click', () => {
+            postAction(btn, 'Удалить «' + btn.dataset.title + '» НАВСЕГДА?\n\nЭто действие нельзя отменить.', 'Удалено навсегда');
+        });
+    });
+
+    const overlay = document.getElementById('addToCourseOverlay');
+    const subtitle = document.getElementById('addModalSubtitle');
+    const courseSelect = document.getElementById('modalCourseSelect');
+    const moduleWrap = document.getElementById('modalModuleWrap');
+    const moduleSelect = document.getElementById('modalModuleSelect');
+    const confirmBtn = document.getElementById('modalConfirmBtn');
+    const cancelBtn = document.getElementById('modalCancelBtn');
+
+    let mode = null, itemType = null, itemId = null;
+
+    function openModal(m, type, id, title) {
+        mode = m; itemType = type; itemId = id;
+        subtitle.textContent = '«' + title + '»';
+        courseSelect.value = '';
+        moduleSelect.innerHTML = '<option value="">— Выберите модуль —</option>';
+        moduleWrap.style.display = 'none';
+        confirmBtn.disabled = false;
+        overlay.classList.add('open');
+    }
+    function closeModal() { overlay.classList.remove('open'); }
+
+    document.querySelectorAll('.js-add-to-course').forEach(btn => {
+        btn.addEventListener('click', () => openModal('item', btn.dataset.type, btn.dataset.id, btn.dataset.title));
+    });
+    document.querySelectorAll('.js-copy-module').forEach(btn => {
+        btn.addEventListener('click', () => openModal('module', null, btn.dataset.id, btn.dataset.title));
+    });
+
+    cancelBtn.addEventListener('click', closeModal);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) closeModal(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+    courseSelect.addEventListener('change', () => {
+        if (!courseSelect.value) { moduleWrap.style.display = 'none'; return; }
+        if (mode === 'module') {
+            moduleWrap.style.display = 'none';
+            return;
+        }
+        moduleSelect.innerHTML = '<option value="">Загрузка модулей…</option>';
+        moduleWrap.style.display = 'block';
+        fetch(buildUrl(URLS.courseModules, courseSelect.value), {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(r => {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+        })
+        .then(data => {
+            moduleSelect.innerHTML = '<option value="">— Выберите модуль —</option>';
+            (data.modules || []).forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m.id;
+                opt.textContent = m.title;
+                moduleSelect.appendChild(opt);
+            });
+            if ((data.modules || []).length === 0) {
+                moduleSelect.innerHTML = '<option value="">В курсе нет модулей — создайте модуль в конструкторе</option>';
+            }
+        })
+        .catch(() => {
+            moduleSelect.innerHTML = '<option value="">Не удалось загрузить модули</option>';
+            showToast('Не удалось загрузить модули курса');
+        });
+    });
+
+    confirmBtn.addEventListener('click', () => {
+        if (!courseSelect.value) { showToast('Сначала выберите курс'); return; }
+        if (mode !== 'module' && !moduleSelect.value) { showToast('Выберите модуль, в который добавить элемент'); return; }
+        confirmBtn.disabled = true;
+        if (mode === 'module') {
+            const fd = new FormData();
+            fd.append('course_id', courseSelect.value);
+            fetch(buildUrl(URLS.moduleCopy, itemId), {
+                method: 'POST',
+                headers: { 'X-CSRFToken': csrftoken, 'X-Requested-With': 'XMLHttpRequest' },
+                body: fd
+            })
+            .then(r => r.json())
+            .then(data => {
+                closeModal();
+                showToast(data.success ? data.message : (data.error || 'Ошибка'));
+            })
+            .catch(() => { closeModal(); showToast('Ошибка сети'); });
+        } else {
+            const fd = new FormData();
+            fd.append('item_type', itemType);
+            fd.append('content_id', itemId);
+            fetch(buildUrl(URLS.moduleAddItem, moduleSelect.value), {
+                method: 'POST',
+                headers: { 'X-CSRFToken': csrftoken, 'X-Requested-With': 'XMLHttpRequest' },
+                body: fd
+            })
+            .then(r => r.json())
+            .then(data => {
+                closeModal();
+                showToast(data.success ? 'Добавлено в курс' : (data.error === 'This item already exists in the module' ? 'Этот элемент уже есть в выбранном модуле' : (data.error || 'Ошибка')));
+            })
+            .catch(() => { closeModal(); showToast('Ошибка сети'); });
+        }
+    });
+})();
+</script>
+{% endblock %}

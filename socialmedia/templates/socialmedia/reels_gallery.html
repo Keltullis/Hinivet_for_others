@@ -1,0 +1,153 @@
+{% extends 'main/base.html' %}
+{% load static %}
+
+{% block title %}Рилсы — Hinivet{% endblock %}
+
+{% block extra_styles %}
+
+.rg-page{padding:clamp(96px,14vh,140px) 0 clamp(60px,8vh,100px)}
+.rg-container{max-width:1160px;margin:0 auto;padding:0 20px}
+.rg-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:clamp(26px,4vh,42px)}
+.rg-head h1{font-family:var(--font-display);font-size:clamp(26px,3.6vw,42px);color:var(--heading);margin:0 0 6px}
+.rg-head p{color:var(--muted);font-size:15px;margin:0;max-width:520px}
+.rg-cta{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:999px;background:var(--primary);color:#fff;font-weight:700;font-size:14px;text-decoration:none;box-shadow:var(--shadow-soft);transition:transform .2s var(--ease-spring),box-shadow .2s;white-space:nowrap}
+.rg-cta:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 14px 34px -10px var(--glow)}
+
+
+.rg-processing{display:flex;flex-direction:column;gap:10px;margin-bottom:26px}
+.rg-proc-card{display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:16px;background:var(--card);border:1px solid var(--border);box-shadow:var(--shadow-soft)}
+.rg-proc-spin{width:22px;height:22px;flex-shrink:0;border-radius:50%;border:3px solid var(--border-strong);border-top-color:var(--primary);animation:rgSpin .8s linear infinite}
+@keyframes rgSpin{to{transform:rotate(360deg)}}
+.rg-proc-card b{color:var(--heading);font-size:14px}
+.rg-proc-card span{color:var(--muted);font-size:13px}
+.rg-proc-failed{color:#DC2626!important;font-weight:700}
+.rg-proc-link{margin-left:auto;color:var(--accent-text);font-weight:700;font-size:13px;text-decoration:none;white-space:nowrap}
+.rg-proc-link:hover{text-decoration:underline}
+
+
+.rg-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+@media(min-width:640px){.rg-grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1024px){.rg-grid{grid-template-columns:repeat(4,1fr);gap:18px}}
+
+.rg-card{position:relative;display:block;aspect-ratio:9/16;border-radius:18px;overflow:hidden;background:#17102B;text-decoration:none;box-shadow:var(--shadow-soft);transition:transform .25s var(--ease-spring),box-shadow .25s}
+.rg-card:hover{transform:translateY(-4px);box-shadow:var(--shadow-card)}
+.rg-thumb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .4s var(--ease-out)}
+.rg-card:hover .rg-thumb{transform:scale(1.05)}
+.rg-card video.rg-thumb{background:#17102B}
+.rg-overlay{position:absolute;inset:0;background:linear-gradient(0deg,rgba(10,6,20,.82),transparent 55%);display:flex;flex-direction:column;justify-content:flex-end;padding:14px}
+.rg-play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(.9);width:52px;height:52px;border-radius:50%;background:rgba(124,58,237,.85);display:flex;align-items:center;justify-content:center;color:#fff;opacity:0;transition:opacity .25s,transform .25s var(--ease-spring)}
+.rg-card:hover .rg-play{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.rg-card-desc{color:#fff;font-size:13px;font-weight:600;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:8px;word-break:break-word}
+.rg-card-stats{display:flex;align-items:center;gap:12px;color:rgba(255,255,255,.85);font-size:12px;font-weight:700}
+.rg-card-stats svg{width:14px;height:14px;margin-right:3px;vertical-align:-2px}
+.rg-card-author{position:absolute;top:12px;left:12px;display:flex;align-items:center;gap:8px;padding:5px 10px 5px 5px;border-radius:999px;background:rgba(10,6,20,.55);backdrop-filter:blur(6px)}
+.rg-card-author img,.rg-card-author .rg-av-fb{width:24px;height:24px;border-radius:50%;object-fit:cover}
+.rg-av-fb{background:linear-gradient(135deg,var(--primary),#B197F5);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#fff}
+.rg-card-author span{color:#fff;font-size:12px;font-weight:700;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+
+.rg-empty{padding:70px 20px;text-align:center;border:2px dashed var(--border-strong);border-radius:var(--radius);color:var(--muted)}
+.rg-empty h2{font-family:var(--font-display);color:var(--heading);font-size:22px;margin:14px 0 8px}
+.rg-empty svg{color:var(--primary)}
+
+
+.rg-pagination{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:36px}
+.rg-page-link{display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:40px;padding:0 12px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--text);font-weight:700;font-size:14px;text-decoration:none;transition:all .2s}
+.rg-page-link:hover{border-color:var(--primary);color:var(--accent-text)}
+.rg-page-link.rg-current{background:var(--primary);border-color:var(--primary);color:#fff}
+.rg-page-dots{color:var(--muted)}
+{% endblock %}
+
+{% block content %}
+<div class="rg-page">
+  <div class="rg-container">
+    <div class="rg-head">
+      <div>
+        <h1>Рилсы</h1>
+        <p>Короткие видео от наших специалистов: советы по уходу, здоровью и воспитанию питомцев.</p>
+      </div>
+      {% if is_editor %}
+      <a class="rg-cta" href="{% url 'socialmedia:create_reel' %}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+        Создать рилс
+      </a>
+      {% endif %}
+    </div>
+
+    {% if my_processing %}
+    <div class="rg-processing">
+      {% for reel in my_processing %}
+      <div class="rg-proc-card">
+        <div class="rg-proc-spin"></div>
+        <div>
+          <b>Ваш рилс обрабатывается</b><br>
+          <span>{{ reel.description|truncatechars:60|default:"Без описания" }} · {{ reel.created_at|date:"j E, H:i" }}</span>
+        </div>
+        <a class="rg-proc-link" href="{% url 'socialmedia:reel_detail' reel_id=reel.id %}">Статус →</a>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if reels %}
+    <div class="rg-grid">
+      {% for reel in reels %}
+      <a class="rg-card" href="{% url 'socialmedia:reels_feed' %}?start={{ reel.id }}" aria-label="Смотреть рилс">
+        {% if reel.thumbnail %}
+          <img class="rg-thumb" src="{{ reel.thumbnail.url }}" alt="{{ reel.description|truncatechars:60|default:'Рилс' }}" loading="lazy">
+        {% else %}
+          <video class="rg-thumb" src="{{ reel.playback_url }}#t=0.1" preload="metadata" muted playsinline></video>
+        {% endif %}
+        <div class="rg-overlay">
+          <div class="rg-play">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          </div>
+          {% if reel.description %}<p class="rg-card-desc">{{ reel.description }}</p>{% endif %}
+          <div class="rg-card-stats">
+            <span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>{{ reel.likes_count }}</span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>{{ reel.views_count }}</span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>{{ reel.comments_count }}</span>
+          </div>
+        </div>
+        <div class="rg-card-author">
+          {% if reel.author.avatar %}
+            <img src="{{ reel.author.avatar.url }}" alt="">
+          {% else %}
+            <div class="rg-av-fb">{{ reel.author.username|slice:":2"|upper }}</div>
+          {% endif %}
+          <span>{{ reel.author.get_full_name|default:reel.author.username }}</span>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+
+    {% if reels.paginator.num_pages > 1 %}
+    <nav class="rg-pagination" aria-label="Пагинация">
+      {% if reels.has_previous %}
+        <a class="rg-page-link" href="?page={{ reels.previous_page_number }}" aria-label="Предыдущая страница">←</a>
+      {% endif %}
+      {% for num in reels.paginator.get_elided_page_range %}
+        {% if num == reels.paginator.ELLIPSIS %}
+          <span class="rg-page-dots">…</span>
+        {% elif num == reels.number %}
+          <span class="rg-page-link rg-current" aria-current="page">{{ num }}</span>
+        {% else %}
+          <a class="rg-page-link" href="?page={{ num }}">{{ num }}</a>
+        {% endif %}
+      {% endfor %}
+      {% if reels.has_next %}
+        <a class="rg-page-link" href="?page={{ reels.next_page_number }}" aria-label="Следующая страница">→</a>
+      {% endif %}
+    </nav>
+    {% endif %}
+
+    {% else %}
+    <div class="rg-empty">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="20" height="20" rx="4"/><path d="M10 8.5l6 3.5-6 3.5z" fill="currentColor"/></svg>
+      <h2>Пока нет рилсов</h2>
+      <p>{% if is_editor %}Создайте первый рилс — он появится здесь после обработки.{% else %}Скоро здесь появятся короткие видео от наших специалистов.{% endif %}</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

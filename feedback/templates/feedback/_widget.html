@@ -1,0 +1,307 @@
+{% csrf_token %}
+
+<script>
+  
+    window.FB_BLOCKED_CATEGORIES = [
+        {% for c in feedback_open_categories|default_if_none:"" %}"{{ c }}"{% if not forloop.last %},{% endif %}{% endfor %}
+    ];
+</script>
+
+<div id="fb-popover" style="display:none;position:fixed;bottom:80px;width:380px;max-width:calc(100vw - 40px);max-height:80vh;overflow-y:auto;background:var(--surface);color:var(--text-main);border:1px solid var(--border);border-radius:16px;z-index:9999;box-shadow:0 8px 30px rgba(0,0,0,.12);">
+
+    <div style="display:flex;gap:10px;align-items:center;padding:14px 16px;background:var(--surface-2);border-bottom:1px solid var(--border);border-radius:16px 16px 0 0;">
+        <div style="width:34px;height:34px;border-radius:9px;flex:none;display:grid;place-items:center;background:rgba(124,106,255,.12);color:#7c6aff;">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        </div>
+        <div style="display:flex;flex-direction:column;line-height:1.35;">
+            <strong style="font-size:14px;color:var(--text-main);">Нужна помощь прямо сейчас?</strong>
+            <span style="font-size:12px;color:var(--text-muted);">Мы всегда на связи и готовы помочь.</span>
+        </div>
+    </div>
+
+    <div style="padding:16px;">
+        <h3 style="margin:0 0 4px;font-size:15px;font-weight:700;color:var(--text-main);">Отправить отзыв</h3>
+        <p style="margin:0 0 14px;font-size:12.5px;line-height:1.5;color:var(--text-muted);">Мы будем рады услышать ваши мысли, предложения или любые проблемы.</p>
+
+        <div id="fb-tabs" style="display:flex;gap:6px;margin-bottom:12px;">
+            <button type="button" class="fb-tab" data-cat="question" style="flex:1;display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 6px;font-size:12px;font-weight:600;cursor:pointer;background:var(--surface-2);color:var(--text-muted);border:1px solid var(--border);border-radius:8px;transition:.15s;font-family:inherit;white-space:nowrap;">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                Вопрос
+            </button>
+            <button type="button" class="fb-tab active" data-cat="feedback" style="flex:1;display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 6px;font-size:12px;font-weight:600;cursor:pointer;background:rgba(124,106,255,.12);color:#7c6aff;border:1px solid rgba(124,106,255,.3);border-radius:8px;transition:.15s;font-family:inherit;white-space:nowrap;">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                Обратная связь
+            </button>
+            <button type="button" class="fb-tab" data-cat="bug" style="flex:1;display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 6px;font-size:12px;font-weight:600;cursor:pointer;background:var(--surface-2);color:var(--text-muted);border:1px solid var(--border);border-radius:8px;transition:.15s;font-family:inherit;white-space:nowrap;">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="6" width="8" height="14" rx="4"/><path d="M19 7l-3 2M5 7l3 2M19 13h-3M8 13H5M19 19l-3-2M5 19l3-2M12 6V3"/></svg>
+                Ошибка
+            </button>
+        </div>
+
+        <div id="fb-all-blocked" style="display:none;margin:0 0 12px;padding:10px 12px;background:rgba(124,106,255,.08);border:1px solid rgba(124,106,255,.25);border-radius:10px;font-size:12.5px;font-weight:600;color:var(--text-muted);line-height:1.5;">
+            У вас уже есть необработанные обращения во всех категориях. Дождитесь ответа — как только мы закроем обращение, здесь снова можно будет написать.
+        </div>
+
+        <form id="fb-feedback-form" enctype="multipart/form-data">
+            <input type="hidden" name="fb-category" id="fb-category" value="feedback">
+            <textarea name="fb-message" id="fb-message" style="width:100%;box-sizing:border-box;resize:none;background:var(--surface-2);color:var(--text-main);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:13px;font-family:inherit;line-height:1.5;min-height:100px;" placeholder="Расскажите нам, что вы думаете..."></textarea>
+
+            <input type="file" id="fb-files" name="fb-images" accept="image/*" multiple style="display:none;">
+            <div id="fb-thumbs" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;"></div>
+            <div id="fb-error" style="display:none;margin:6px 0 0;font-size:12px;color:#ff4b4b;"></div>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;">
+                <button type="button" id="fb-attach" style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;background:none;border:none;color:var(--text-muted);cursor:pointer;padding:0;font-family:inherit;white-space:nowrap;">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+                    Прикрепить снимок экрана
+                </button>
+                <div style="display:flex;gap:6px;">
+                    <button type="button" class="fb-close" style="padding:6px 14px;font-size:13px;font-weight:600;border-radius:8px;cursor:pointer;border:1px solid var(--border);background:var(--surface-2);color:var(--text-main);font-family:inherit;white-space:nowrap;">Отмена</button>
+                    <button type="submit" id="fb-submit" style="padding:6px 14px;font-size:13px;font-weight:600;border-radius:8px;cursor:pointer;border:none;background:#7c6aff;color:#fff;font-family:inherit;white-space:nowrap;">Отправить</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <a href="{% url 'feedback:roadmap' %}" id="fb-idea-open" style="display:flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:10px;font-size:12px;font-weight:500;cursor:pointer;background:var(--surface-2);color:var(--text-muted);border:none;border-top:1px solid var(--border);font-family:inherit;border-radius:0 0 16px 16px;text-decoration:none;">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>
+        Есть идея? Запросить функцию
+    </a>
+</div>
+
+<div id="fb-toast" style="display:none;position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#eaf8e6;color:#2d6a1e;border:1px solid #b8d9a8;padding:12px 20px;border-radius:10px;font-size:13px;z-index:10001;box-shadow:0 8px 30px rgba(0,0,0,.1);"></div>
+
+<script>
+(function() {
+    var popover = document.getElementById('fb-popover');
+    var toast = document.getElementById('fb-toast');
+    var BLOCKED = Array.isArray(window.FB_BLOCKED_CATEGORIES)
+        ? window.FB_BLOCKED_CATEGORIES.slice()
+        : [];
+
+    function updatePosition() {
+        if (!popover) return;
+        var isMobile = window.innerWidth < 1024;
+        if (isMobile) {
+            popover.style.left = '50%';
+            popover.style.transform = 'translateX(-50%)';
+            popover.style.width = 'calc(100vw - 32px)';
+            popover.style.maxWidth = 'calc(100vw - 32px)';
+        } else {
+            popover.style.left = '260px';
+            popover.style.transform = 'none';
+            popover.style.width = '380px';
+            popover.style.maxWidth = 'calc(100vw - 40px)';
+        }
+    }
+
+    function showToast(msg, isError) {
+        if (!toast) return;
+        toast.textContent = msg;
+        toast.style.display = 'block';
+        toast.style.background = isError ? '#ffeaea' : '#eaf8e6';
+        toast.style.color = isError ? '#b0302a' : '#2d6a1e';
+        toast.style.borderColor = isError ? '#f5c8c8' : '#b8d9a8';
+        clearTimeout(toast._timer);
+        toast._timer = setTimeout(function() { toast.style.display = 'none'; }, 3500);
+    }
+
+    function getCsrf() {
+        var el = document.querySelector('input[name=csrfmiddlewaretoken]');
+        return el ? el.value : '';
+    }
+
+    var placeholders = {
+        'question': 'Что бы вы хотели спросить?',
+        'feedback': 'Расскажите нам, что вы думаете...',
+        'bug': 'Что пошло не так? Шаги для воспроизведения помогут нам быстрее исправить это.'
+    };
+
+    
+    function applyBlockedState() {
+        var tabs = document.querySelectorAll('.fb-tab');
+        var firstEnabled = null;
+
+        tabs.forEach(function(tab) {
+            var blocked = BLOCKED.indexOf(tab.dataset.cat) !== -1;
+            tab.disabled = blocked;
+            tab.style.opacity = blocked ? '0.42' : '';
+            tab.style.cursor = blocked ? 'not-allowed' : '';
+            tab.style.filter = blocked ? 'grayscale(0.6)' : '';
+            tab.title = blocked
+                ? 'У вас уже есть необработанное обращение в этой категории'
+                : '';
+            if (!blocked && !firstEnabled) firstEnabled = tab;
+        });
+
+        var active = document.querySelector('.fb-tab.active');
+        if (active && active.disabled && firstEnabled) {
+            firstEnabled.click();
+        }
+
+        var allBlocked = document.getElementById('fb-all-blocked');
+        var submitBtn = document.getElementById('fb-submit');
+        var textarea = document.getElementById('fb-message');
+        var attachBtn = document.getElementById('fb-attach');
+
+        if (!firstEnabled) {
+            if (allBlocked) allBlocked.style.display = 'block';
+            if (submitBtn) submitBtn.disabled = true;
+            if (textarea) textarea.disabled = true;
+            if (attachBtn) attachBtn.disabled = true;
+        } else {
+            if (allBlocked) allBlocked.style.display = 'none';
+            if (submitBtn) submitBtn.disabled = false;
+            if (textarea) textarea.disabled = false;
+            if (attachBtn) attachBtn.disabled = false;
+        }
+    }
+
+    document.querySelectorAll('.fb-tab').forEach(function(tab) {
+        tab.addEventListener('click', function() {
+            if (tab.disabled) return;
+            document.querySelectorAll('.fb-tab').forEach(function(t) {
+                t.style.background = 'var(--surface-2)';
+                t.style.color = 'var(--text-muted)';
+                t.style.borderColor = 'var(--border)';
+            });
+            tab.style.background = 'rgba(124,106,255,.12)';
+            tab.style.color = '#7c6aff';
+            tab.style.borderColor = 'rgba(124,106,255,.3)';
+            document.getElementById('fb-category').value = tab.dataset.cat;
+
+            var textarea = document.getElementById('fb-message');
+            if (textarea && placeholders[tab.dataset.cat]) {
+                textarea.placeholder = placeholders[tab.dataset.cat];
+            }
+        });
+    });
+
+    var fileInput = document.getElementById('fb-files');
+    var attachBtn = document.getElementById('fb-attach');
+    var thumbs = document.getElementById('fb-thumbs');
+    var chosen = [];
+
+    if (attachBtn && fileInput) {
+        attachBtn.addEventListener('click', function() { fileInput.click(); });
+        fileInput.addEventListener('change', function() {
+            Array.prototype.forEach.call(fileInput.files, function(f) {
+                if (chosen.length < 4 && f.type.indexOf('image/') === 0) {
+                    chosen.push(f);
+                }
+            });
+            renderThumbs();
+            fileInput.value = '';
+        });
+    }
+
+    function renderThumbs() {
+        if (!thumbs) return;
+        thumbs.innerHTML = '';
+        chosen.forEach(function(f, i) {
+            var wrap = document.createElement('div');
+            wrap.style.cssText = 'position:relative;width:56px;height:56px;border-radius:8px;overflow:hidden;border:1px solid var(--border);';
+            var img = document.createElement('img');
+            img.src = URL.createObjectURL(f);
+            img.style.cssText = 'width:100%;height:100%;object-fit:cover;';
+            var rm = document.createElement('button');
+            rm.type = 'button';
+            rm.textContent = '×';
+            rm.style.cssText = 'position:absolute;top:2px;right:2px;width:18px;height:18px;border:none;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;cursor:pointer;font-size:12px;line-height:1;display:grid;place-items:center;';
+            rm.addEventListener('click', function() {
+                chosen.splice(i, 1);
+                renderThumbs();
+            });
+            wrap.appendChild(img);
+            wrap.appendChild(rm);
+            thumbs.appendChild(wrap);
+        });
+    }
+
+    var fbForm = document.getElementById('fb-feedback-form');
+    if (fbForm) {
+        fbForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            var error = document.getElementById('fb-error');
+            if (error) error.style.display = 'none';
+
+            var currentCat = document.getElementById('fb-category').value;
+            if (BLOCKED.indexOf(currentCat) !== -1) {
+                if (error) {
+                    error.textContent = 'У вас уже есть необработанное обращение в этой категории.';
+                    error.style.display = 'block';
+                }
+                return;
+            }
+
+            var fd = new FormData();
+            fd.append('fb-category', currentCat);
+            fd.append('fb-message', document.getElementById('fb-message').value);
+            chosen.forEach(function(f) { fd.append('fb-images', f); });
+
+            var submitUrl = "{% url 'feedback:submit_feedback' %}";
+
+            fetch(submitUrl, {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': getCsrf() },
+                body: fd
+            })
+            .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, d: d }; }); })
+            .then(function(res) {
+                if (res.ok && res.d.ok) {
+                    chosen = [];
+                    renderThumbs();
+                    document.getElementById('fb-message').value = '';
+
+                    var cat = res.d.category || currentCat;
+                    if (BLOCKED.indexOf(cat) === -1) BLOCKED.push(cat);
+                    applyBlockedState();
+
+                    popover.style.display = 'none';
+                    document.body.style.overflow = '';
+                    showToast(res.d.message);
+                } else if (res.d && res.d.blocked) {
+                    if (BLOCKED.indexOf(currentCat) === -1) BLOCKED.push(currentCat);
+                    applyBlockedState();
+                    if (error) {
+                        error.textContent = res.d.error;
+                        error.style.display = 'block';
+                    }
+                } else {
+                    if (error) {
+                        error.textContent = (res.d && res.d.error) || 'Не удалось отправить.';
+                        error.style.display = 'block';
+                    }
+                }
+            })
+            .catch(function() {
+                if (error) {
+                    error.textContent = 'Ошибка сети.';
+                    error.style.display = 'block';
+                }
+            });
+        });
+    }
+
+    document.querySelectorAll('.fb-close').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            popover.style.display = 'none';
+            document.body.style.overflow = '';
+        });
+    });
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            popover.style.display = 'none';
+            document.body.style.overflow = '';
+        }
+    });
+
+    window.addEventListener('resize', updatePosition);
+    setTimeout(function() {
+        updatePosition();
+        applyBlockedState();
+    }, 100);
+})();
+</script>

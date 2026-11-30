@@ -1,0 +1,815 @@
+{% extends 'main/base.html' %}
+{% load static %}
+
+{% block title %}Рилсы — Hinivet{% endblock %}
+
+{% block extra_styles %}
+
+.rf-viewport{position:fixed;inset:0;z-index:1200;background:#08060D;overflow:hidden}
+.rf-scroller{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}
+.rf-scroller::-webkit-scrollbar{display:none}
+
+.rf-item{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center}
+.rf-stage{position:relative;height:100%;width:100%;max-width:min(56.25vh,520px);margin:0 auto;display:flex;align-items:center;justify-content:center;background:#000}
+@media(min-width:768px){
+  .rf-stage{height:calc(100% - 48px);border-radius:20px;overflow:hidden;box-shadow:0 30px 80px -30px rgba(124,58,237,.45)}
+}
+.rf-video{width:100%;height:100%;object-fit:cover;display:block;cursor:pointer}
+.rf-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;transition:opacity .3s}
+.rf-poster.rf-hidden{opacity:0}
+
+
+.rf-top{position:absolute;top:0;left:0;right:0;z-index:30;display:flex;align-items:center;justify-content:space-between;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;background:linear-gradient(180deg,rgba(0,0,0,.55),transparent);pointer-events:none}
+.rf-top>*{pointer-events:auto}
+.rf-back,.rf-mute{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.42);color:#fff;cursor:pointer;backdrop-filter:blur(8px);transition:background .2s,transform .2s var(--ease-spring)}
+.rf-back:hover,.rf-mute:hover{background:rgba(124,58,237,.55);transform:scale(1.06)}
+.rf-top-title{font-family:var(--font-display);font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.85)}
+
+
+.rf-progress{position:absolute;left:0;right:0;bottom:0;height:22px;z-index:32;display:flex;align-items:flex-end;cursor:pointer;touch-action:none}
+.rf-progress-track{width:100%;height:3px;background:rgba(255,255,255,.22);transition:height .15s}
+.rf-progress:hover .rf-progress-track,.rf-progress.rf-drag .rf-progress-track{height:6px}
+.rf-progress-fill{height:100%;width:0;background:var(--primary,#7C3AED);border-radius:0 3px 3px 0}
+
+
+.rf-pause-badge{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:25;opacity:0;transition:opacity .18s}
+.rf-item.rf-paused .rf-pause-badge{opacity:1}
+.rf-pause-badge span{display:flex;width:76px;height:76px;border-radius:50%;background:rgba(0,0,0,.5);align-items:center;justify-content:center;color:#fff;backdrop-filter:blur(6px)}
+.rf-heart-burst{position:absolute;z-index:26;pointer-events:none;color:#ff3b6b;filter:drop-shadow(0 6px 18px rgba(255,59,107,.5));animation:rfHeart .8s var(--ease-spring) forwards}
+@keyframes rfHeart{0%{transform:scale(.3);opacity:0}25%{transform:scale(1.15);opacity:1}60%{transform:scale(1);opacity:1}100%{transform:scale(1.25) translateY(-30px);opacity:0}}
+
+
+.rf-meta{position:absolute;left:0;right:76px;bottom:0;z-index:28;padding:18px 16px 34px;background:linear-gradient(0deg,rgba(0,0,0,.72),rgba(0,0,0,.25) 65%,transparent);color:#fff}
+.rf-author{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.rf-avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid rgba(255,255,255,.65);flex-shrink:0}
+.rf-avatar-fallback{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--primary,#7C3AED),#B197F5);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:#fff;border:2px solid rgba(255,255,255,.65);flex-shrink:0}
+.rf-author-name{font-weight:700;font-size:15px}
+.rf-date{font-size:12px;color:rgba(255,255,255,.62)}
+.rf-desc{font-size:14px;line-height:1.5;color:rgba(255,255,255,.92);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer;word-break:break-word}
+.rf-desc.rf-open{-webkit-line-clamp:unset;max-height:38vh;overflow-y:auto}
+
+
+.rf-actions{position:absolute;right:8px;bottom:44px;z-index:29;display:flex;flex-direction:column;align-items:center;gap:18px}
+.rf-act{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:none;color:#fff;cursor:pointer;padding:4px}
+.rf-act svg{width:30px;height:30px;filter:drop-shadow(0 2px 8px rgba(0,0,0,.55));transition:transform .2s var(--ease-spring)}
+.rf-act:hover svg{transform:scale(1.15)}
+.rf-act-count{font-size:12px;font-weight:700;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+.rf-act.rf-liked svg{color:#ff3b6b;fill:#ff3b6b}
+.rf-act.rf-like-pop svg{animation:rfPop .35s var(--ease-spring)}
+@keyframes rfPop{0%{transform:scale(1)}45%{transform:scale(1.45)}100%{transform:scale(1)}}
+
+
+.rf-create{position:absolute;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:31;display:inline-flex;align-items:center;gap:8px;padding:9px 18px;border-radius:999px;background:var(--primary,#7C3AED);color:#fff;font-weight:700;font-size:13px;text-decoration:none;box-shadow:0 8px 24px -8px rgba(124,58,237,.7);transition:transform .2s var(--ease-spring)}
+.rf-create:hover{transform:translateX(-50%) scale(1.05)}
+
+
+.rf-sheet-backdrop{position:fixed;inset:0;z-index:1300;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s}
+.rf-sheet-backdrop.rf-show{opacity:1;pointer-events:auto}
+.rf-sheet{position:fixed;left:50%;transform:translate(-50%,105%);bottom:0;z-index:1310;width:100%;max-width:560px;max-height:72vh;display:flex;flex-direction:column;background:#14101F;color:#fff;border-radius:22px 22px 0 0;border:1px solid rgba(255,255,255,.09);border-bottom:none;transition:transform .3s var(--ease-out)}
+.rf-sheet.rf-show{transform:translate(-50%,0)}
+.rf-sheet-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 12px;border-bottom:1px solid rgba(255,255,255,.08);flex-shrink:0}
+.rf-sheet-head h3{font-size:15px;font-weight:800;margin:0}
+.rf-sheet-close{background:none;border:none;color:rgba(255,255,255,.6);cursor:pointer;padding:6px;display:flex}
+.rf-sheet-body{flex:1;overflow-y:auto;padding:8px 20px;min-height:120px}
+.rf-comment{display:flex;gap:10px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.rf-comment:last-child{border-bottom:none}
+.rf-c-av{width:34px;height:34px;border-radius:50%;object-fit:cover;flex-shrink:0}
+.rf-c-av-fb{width:34px;height:34px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,#7C3AED,#B197F5);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
+.rf-c-main{flex:1;min-width:0}
+.rf-c-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.rf-c-name{font-size:13px;font-weight:700}
+.rf-c-date{font-size:11px;color:rgba(255,255,255,.45)}
+.rf-c-text{font-size:14px;line-height:1.45;color:rgba(255,255,255,.9);margin:3px 0 4px;word-break:break-word}
+.rf-c-actions{display:flex;gap:14px}
+.rf-c-btn{background:none;border:none;color:rgba(255,255,255,.55);font-size:12px;font-weight:600;cursor:pointer;padding:2px 0;display:inline-flex;align-items:center;gap:4px}
+.rf-c-btn:hover{color:#fff}
+.rf-c-btn.rf-liked{color:#ff3b6b}
+.rf-c-replies{margin-top:8px;padding-left:14px;border-left:2px solid rgba(255,255,255,.1)}
+.rf-sheet-empty{padding:36px 0;text-align:center;color:rgba(255,255,255,.45);font-size:14px}
+.rf-sheet-foot{flex-shrink:0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.08)}
+.rf-reply-hint{display:none;align-items:center;justify-content:space-between;font-size:12px;color:rgba(255,255,255,.6);padding:0 4px 8px}
+.rf-reply-hint.rf-show{display:flex}
+.rf-input-row{display:flex;gap:10px;align-items:flex-end}
+.rf-input{flex:1;resize:none;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:14px;color:#fff;font-family:var(--font-body);font-size:14px;line-height:1.4;padding:11px 14px;max-height:110px;outline:none}
+.rf-input:focus{border-color:var(--primary,#7C3AED)}
+.rf-send{width:42px;height:42px;flex-shrink:0;border-radius:50%;border:none;background:var(--primary,#7C3AED);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:opacity .2s}
+.rf-send:disabled{opacity:.4;cursor:default}
+.rf-limit-note{font-size:11px;color:rgba(255,255,255,.4);padding:6px 4px 0}
+
+
+.rf-menu{position:absolute;right:60px;bottom:60px;z-index:40;background:#1A1526;border:1px solid rgba(255,255,255,.12);border-radius:14px;overflow:hidden;display:none;min-width:180px;box-shadow:0 18px 40px -12px rgba(0,0,0,.7)}
+.rf-menu.rf-show{display:block}
+.rf-menu button,.rf-menu a{display:flex;align-items:center;gap:10px;width:100%;padding:12px 16px;background:none;border:none;color:#fff;font-size:14px;font-weight:600;cursor:pointer;text-decoration:none;text-align:left}
+.rf-menu button:hover,.rf-menu a:hover{background:rgba(124,58,237,.25)}
+.rf-menu .rf-danger{color:#ff5f7a}
+
+
+.rf-empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:rgba(255,255,255,.7);text-align:center;padding:24px}
+.rf-empty h2{font-family:var(--font-display);color:#fff;font-size:22px}
+
+
+.rf-loader{display:flex;justify-content:center;padding:20px;scroll-snap-align:none}
+.rf-spinner{width:30px;height:30px;border-radius:50%;border:3px solid rgba(255,255,255,.15);border-top-color:var(--primary,#7C3AED);animation:rfSpin .8s linear infinite}
+@keyframes rfSpin{to{transform:rotate(360deg)}}
+
+
+.rf-toast{position:fixed;bottom:32px;left:50%;transform:translate(-50%,20px);z-index:1400;background:#1A1526;color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:11px 20px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:all .25s var(--ease-out)}
+.rf-toast.rf-show{opacity:1;transform:translate(-50%,0)}
+{% endblock %}
+
+{% block content %}
+<div class="rf-viewport" id="rfViewport"
+     data-api-url="{% url 'socialmedia:api_reels_list' %}"
+     data-before="{{ feed_before }}"
+     data-authenticated="{{ user.is_authenticated|yesno:'1,0' }}"
+     data-login-url="/accounts/login/?next={{ request.path }}"
+     data-max-comments="{{ max_comments }}">
+  {% csrf_token %}
+
+  <div class="rf-scroller" id="rfScroller">
+    {% for reel in reels %}
+    <section class="rf-item" data-reel-id="{{ reel.id }}"
+             data-liked="{{ reel.user_liked|yesno:'1,0' }}"
+             data-can-delete="{{ reel.can_delete|yesno:'1,0' }}"
+             data-detail-url="{% url 'socialmedia:reel_detail' reel_id=reel.id %}">
+      <div class="rf-stage">
+        <video class="rf-video" playsinline loop muted preload="metadata"
+               src="{{ reel.playback_url }}"
+               {% if reel.thumbnail %}poster="{{ reel.thumbnail.url }}"{% endif %}></video>
+
+        <div class="rf-pause-badge" aria-hidden="true">
+          <span><svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+        </div>
+
+        <div class="rf-meta">
+          <div class="rf-author">
+            {% if reel.author.avatar %}
+              <img class="rf-avatar" src="{{ reel.author.avatar.url }}" alt="">
+            {% else %}
+              <div class="rf-avatar-fallback">{{ reel.author.username|slice:":2"|upper }}</div>
+            {% endif %}
+            <div>
+              <div class="rf-author-name">{{ reel.author.get_full_name|default:reel.author.username }}</div>
+              <div class="rf-date">{{ reel.created_at|date:"j E Y" }}</div>
+            </div>
+          </div>
+          {% if reel.description %}
+          <p class="rf-desc">{{ reel.description }}</p>
+          {% endif %}
+        </div>
+
+        <div class="rf-actions">
+          <button class="rf-act rf-like {% if reel.user_liked %}rf-liked{% endif %}" type="button" aria-label="Нравится">
+            <svg viewBox="0 0 24 24" fill="{% if reel.user_liked %}currentColor{% else %}none{% endif %}" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            <span class="rf-act-count rf-likes-count">{{ reel.likes_count }}</span>
+          </button>
+          <button class="rf-act rf-comments-btn" type="button" aria-label="Комментарии">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span class="rf-act-count rf-comments-count">{{ reel.comments_count }}</span>
+          </button>
+          <button class="rf-act rf-share" type="button" aria-label="Поделиться">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+            <span class="rf-act-count">Ещё</span>
+          </button>
+          <div class="rf-act" aria-hidden="true" style="cursor:default">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span class="rf-act-count">{{ reel.views_count }}</span>
+          </div>
+          <button class="rf-act rf-more" type="button" aria-label="Ещё действия">
+            <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+          </button>
+        </div>
+
+        <div class="rf-menu">
+          <a class="rf-open-detail" href="{% url 'socialmedia:reel_detail' reel_id=reel.id %}">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6M10 14L21 3"/></svg>
+            Открыть страницу
+          </a>
+          <button class="rf-copy-link" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            Скопировать ссылку
+          </button>
+          {% if reel.can_delete %}
+          <button class="rf-delete rf-danger" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+            Удалить рилс
+          </button>
+          {% endif %}
+        </div>
+
+        <div class="rf-progress" aria-label="Перемотка">
+          <div class="rf-progress-track"><div class="rf-progress-fill"></div></div>
+        </div>
+      </div>
+    </section>
+    {% empty %}
+    <div class="rf-empty">
+      <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="20" height="20" rx="4"/><path d="M10 8.5l6 3.5-6 3.5z" fill="currentColor"/></svg>
+      <h2>Пока нет рилсов</h2>
+      <p>{% if is_editor %}Станьте первым — создайте свой рилс!{% else %}Скоро здесь появятся видео.{% endif %}</p>
+      {% if is_editor %}<a class="rf-create" style="position:static;transform:none" href="{% url 'socialmedia:create_reel' %}">+ Создать рилс</a>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="rf-top">
+    <a class="rf-back" href="{% url 'socialmedia:reels_gallery' %}" aria-label="Назад к галерее">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+    </a>
+    <span class="rf-top-title">Рилсы</span>
+    <button class="rf-mute" id="rfMute" type="button" aria-label="Включить звук">
+      <svg id="rfMuteOff" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+      <svg id="rfMuteOn" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+    </button>
+  </div>
+
+  {% if is_editor and reels %}
+  <a class="rf-create" href="{% url 'socialmedia:create_reel' %}">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+    Создать
+  </a>
+  {% endif %}
+</div>
+
+
+<div class="rf-sheet-backdrop" id="rfSheetBackdrop"></div>
+<div class="rf-sheet" id="rfSheet" role="dialog" aria-modal="true" aria-label="Комментарии">
+  <div class="rf-sheet-head">
+    <h3 id="rfSheetTitle">Комментарии</h3>
+    <button class="rf-sheet-close" id="rfSheetClose" type="button" aria-label="Закрыть">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="rf-sheet-body" id="rfSheetBody"></div>
+  <div class="rf-sheet-foot" id="rfSheetFoot">
+    <div class="rf-reply-hint" id="rfReplyHint">
+      <span id="rfReplyName"></span>
+      <button class="rf-c-btn" id="rfReplyCancel" type="button">Отмена</button>
+    </div>
+    <div class="rf-input-row">
+      <textarea class="rf-input" id="rfInput" rows="1" maxlength="500" placeholder="Написать комментарий..."></textarea>
+      <button class="rf-send" id="rfSend" type="button" disabled aria-label="Отправить">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg>
+      </button>
+    </div>
+    <div class="rf-limit-note" id="rfLimitNote"></div>
+  </div>
+</div>
+
+<div class="rf-toast" id="rfToast"></div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+  'use strict';
+
+  var viewport = document.getElementById('rfViewport');
+  if (!viewport) return;
+  var scroller = document.getElementById('rfScroller');
+  var isAuth = viewport.dataset.authenticated === '1';
+  var loginUrl = viewport.dataset.loginUrl;
+  var apiUrl = viewport.dataset.apiUrl;
+  var feedBefore = viewport.dataset.before || '';
+  var csrf = (viewport.querySelector('input[name=csrfmiddlewaretoken]') || {}).value || '';
+
+  
+  var Z = '00000000-0000-0000-0000-000000000000';
+  var URLS = {
+    like: "{% url 'socialmedia:toggle_like' reel_id='00000000-0000-0000-0000-000000000000' %}",
+    comment: "{% url 'socialmedia:add_comment' reel_id='00000000-0000-0000-0000-000000000000' %}",
+    del: "{% url 'socialmedia:delete_reel' reel_id='00000000-0000-0000-0000-000000000000' %}",
+    viewTime: "{% url 'socialmedia:record_view_time' reel_id='00000000-0000-0000-0000-000000000000' %}",
+    comments: "{% url 'socialmedia:api_reel_comments' reel_id='00000000-0000-0000-0000-000000000000' %}",
+    cLike: "{% url 'socialmedia:toggle_comment_like' comment_id='00000000-0000-0000-0000-000000000000' %}",
+    cDel: "{% url 'socialmedia:delete_comment' comment_id='00000000-0000-0000-0000-000000000000' %}"
+  };
+  function u(tpl, id) { return tpl.replace(Z, id); }
+
+  function post(url, data) {
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': csrf, 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: data ? new URLSearchParams(data).toString() : ''
+    }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, data: j }; }); });
+  }
+
+  function toast(msg) {
+    var t = document.getElementById('rfToast');
+    t.textContent = msg;
+    t.classList.add('rf-show');
+    clearTimeout(t._h);
+    t._h = setTimeout(function () { t.classList.remove('rf-show'); }, 2200);
+  }
+
+  function requireAuth() {
+    if (isAuth) return true;
+    window.location.href = loginUrl;
+    return false;
+  }
+
+  function esc(s) {
+    var d = document.createElement('div');
+    d.textContent = s == null ? '' : String(s);
+    return d.innerHTML;
+  }
+
+  var globalMuted = true;
+  var currentItem = null;
+  var watchStart = 0;
+
+  
+  function flushWatch(item, completed) {
+    if (!item || !watchStart) return;
+    var secs = (Date.now() - watchStart) / 1000;
+    watchStart = 0;
+    if (secs < 1) return;
+    var video = item.querySelector('.rf-video');
+    var dur = video && isFinite(video.duration) ? video.duration : 0;
+    var body = new URLSearchParams({
+      duration: secs.toFixed(1),
+      completed: (completed || (dur > 0 && secs >= dur * 0.9)) ? 'true' : 'false'
+    }).toString();
+    var url = u(URLS.viewTime, item.dataset.reelId);
+    if (navigator.sendBeacon) {
+      navigator.sendBeacon(url, new Blob([body + '&csrfmiddlewaretoken=' + encodeURIComponent(csrf)], { type: 'application/x-www-form-urlencoded' }));
+    } else {
+      post(url, { duration: secs.toFixed(1) });
+    }
+  }
+  window.addEventListener('pagehide', function () { flushWatch(currentItem, false); });
+
+ 
+  var observer = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      var item = entry.target;
+      var video = item.querySelector('.rf-video');
+      if (!video) return;
+      if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
+        if (currentItem && currentItem !== item) {
+          flushWatch(currentItem, false);
+          var pv = currentItem.querySelector('.rf-video');
+          if (pv) { pv.pause(); pv.currentTime = 0; }
+          currentItem.classList.remove('rf-paused');
+        }
+        currentItem = item;
+        watchStart = Date.now();
+        video.muted = globalMuted;
+        item.classList.remove('rf-paused');
+        var p = video.play();
+        if (p) p.catch(function () { video.muted = true; globalMuted = true; syncMuteIcon(); video.play().catch(function () {}); });
+      } else if (!entry.isIntersecting && currentItem === item) {
+        video.pause();
+      }
+    });
+  }, { threshold: [0, 0.6] });
+
+  
+  function wireItem(item) {
+    var video = item.querySelector('.rf-video');
+    var stage = item.querySelector('.rf-stage');
+    var likeBtn = item.querySelector('.rf-like');
+    var fill = item.querySelector('.rf-progress-fill');
+    var progress = item.querySelector('.rf-progress');
+    var poster = item.querySelector('.rf-poster');
+
+    observer.observe(item);
+
+    video.addEventListener('playing', function () {
+      if (poster) poster.classList.add('rf-hidden');
+    });
+
+   
+    var lastTap = 0;
+    video.addEventListener('click', function (e) {
+      var now = Date.now();
+      if (now - lastTap < 300) {
+        lastTap = 0;
+        heartBurst(stage, e);
+        if (!likeBtn.classList.contains('rf-liked')) doLike(item);
+        return;
+      }
+      lastTap = now;
+      setTimeout(function () {
+        if (lastTap && Date.now() - lastTap >= 300) {
+          lastTap = 0;
+          if (video.paused) { video.play(); item.classList.remove('rf-paused'); }
+          else { video.pause(); item.classList.add('rf-paused'); }
+        }
+      }, 310);
+    });
+
+    
+    video.addEventListener('timeupdate', function () {
+      if (video.duration) fill.style.width = (video.currentTime / video.duration * 100) + '%';
+    });
+    function seekTo(clientX) {
+      var rect = progress.getBoundingClientRect();
+      var ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+      if (video.duration) video.currentTime = ratio * video.duration;
+    }
+    progress.addEventListener('pointerdown', function (e) {
+      progress.classList.add('rf-drag');
+      progress.setPointerCapture(e.pointerId);
+      seekTo(e.clientX);
+    });
+    progress.addEventListener('pointermove', function (e) {
+      if (progress.classList.contains('rf-drag')) seekTo(e.clientX);
+    });
+    progress.addEventListener('pointerup', function () { progress.classList.remove('rf-drag'); });
+
+   
+    likeBtn.addEventListener('click', function () { doLike(item); });
+
+    
+    item.querySelector('.rf-comments-btn').addEventListener('click', function () {
+      openComments(item);
+    });
+
+    
+    item.querySelector('.rf-share').addEventListener('click', function () {
+      var link = new URL(item.dataset.detailUrl, window.location.origin).href;
+      if (navigator.share) {
+        navigator.share({ title: 'Рилс — Hinivet', url: link }).catch(function () {});
+      } else {
+        copyText(link);
+      }
+    });
+
+  
+    var menu = item.querySelector('.rf-menu');
+    item.querySelector('.rf-more').addEventListener('click', function (e) {
+      e.stopPropagation();
+      closeAllMenus();
+      menu.classList.toggle('rf-show');
+    });
+    var copyBtn = item.querySelector('.rf-copy-link');
+    if (copyBtn) copyBtn.addEventListener('click', function () {
+      copyText(new URL(item.dataset.detailUrl, window.location.origin).href);
+      menu.classList.remove('rf-show');
+    });
+    var delBtn = item.querySelector('.rf-delete');
+    if (delBtn) delBtn.addEventListener('click', function () {
+      menu.classList.remove('rf-show');
+      if (!confirm('Удалить этот рилс безвозвратно?')) return;
+      post(u(URLS.del, item.dataset.reelId)).then(function (res) {
+        if (res.ok && res.data.success) {
+          toast('Рилс удалён');
+          observer.unobserve(item);
+          if (currentItem === item) { currentItem = null; watchStart = 0; }
+          item.remove();
+        } else {
+          toast(res.data.error || 'Не удалось удалить');
+        }
+      }).catch(function () { toast('Ошибка сети'); });
+    });
+
+    
+    var desc = item.querySelector('.rf-desc');
+    if (desc) desc.addEventListener('click', function () { desc.classList.toggle('rf-open'); });
+  }
+
+  function closeAllMenus() {
+    document.querySelectorAll('.rf-menu.rf-show').forEach(function (m) { m.classList.remove('rf-show'); });
+  }
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('.rf-menu') && !e.target.closest('.rf-more')) closeAllMenus();
+  });
+
+  function heartBurst(stage, e) {
+    var rect = stage.getBoundingClientRect();
+    var h = document.createElement('div');
+    h.className = 'rf-heart-burst';
+    h.style.left = (e.clientX - rect.left - 40) + 'px';
+    h.style.top = (e.clientY - rect.top - 40) + 'px';
+    h.innerHTML = '<svg width="80" height="80" viewBox="0 0 24 24" fill="currentColor"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';
+    stage.appendChild(h);
+    setTimeout(function () { h.remove(); }, 850);
+  }
+
+  function doLike(item) {
+    if (!requireAuth()) return;
+    var btn = item.querySelector('.rf-like');
+    var count = item.querySelector('.rf-likes-count');
+    post(u(URLS.like, item.dataset.reelId)).then(function (res) {
+      if (!res.ok) { toast(res.data.error || 'Ошибка'); return; }
+      btn.classList.toggle('rf-liked', res.data.liked);
+      btn.querySelector('svg').setAttribute('fill', res.data.liked ? 'currentColor' : 'none');
+      count.textContent = res.data.likes_count;
+      if (res.data.liked) {
+        btn.classList.remove('rf-like-pop');
+        void btn.offsetWidth;
+        btn.classList.add('rf-like-pop');
+      }
+    }).catch(function () { toast('Ошибка сети'); });
+  }
+
+  function copyText(text) {
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(
+      function () { toast('Ссылка скопирована'); },
+      function () {
+        var ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); toast('Ссылка скопирована'); } catch (e) { toast('Не удалось скопировать'); }
+        ta.remove();
+      }
+    );
+  }
+
+  
+  var muteBtn = document.getElementById('rfMute');
+  function syncMuteIcon() {
+    document.getElementById('rfMuteOff').style.display = globalMuted ? '' : 'none';
+    document.getElementById('rfMuteOn').style.display = globalMuted ? 'none' : '';
+    muteBtn.setAttribute('aria-label', globalMuted ? 'Включить звук' : 'Выключить звук');
+  }
+  muteBtn.addEventListener('click', function () {
+    globalMuted = !globalMuted;
+    document.querySelectorAll('.rf-video').forEach(function (v) { v.muted = globalMuted; });
+    syncMuteIcon();
+  });
+
+ 
+  document.addEventListener('keydown', function (e) {
+    if (e.target.matches('textarea, input')) return;
+    var items = Array.prototype.slice.call(scroller.querySelectorAll('.rf-item'));
+    var idx = items.indexOf(currentItem);
+    if (e.key === 'ArrowDown' && idx < items.length - 1) {
+      e.preventDefault(); items[idx + 1].scrollIntoView({ behavior: 'smooth' });
+    } else if (e.key === 'ArrowUp' && idx > 0) {
+      e.preventDefault(); items[idx - 1].scrollIntoView({ behavior: 'smooth' });
+    } else if (e.key === 'm' || e.key === 'M') {
+      muteBtn.click();
+    } else if (e.key === ' ' && currentItem) {
+      e.preventDefault();
+      var v = currentItem.querySelector('.rf-video');
+      if (v.paused) { v.play(); currentItem.classList.remove('rf-paused'); }
+      else { v.pause(); currentItem.classList.add('rf-paused'); }
+    }
+  });
+
+ 
+  var nextPage = 2;
+  var hasNext = {{ reels.has_next|yesno:'true,false' }};
+  var loading = false;
+
+  function loadMore() {
+    if (loading || !hasNext) return;
+    loading = true;
+    var loader = document.createElement('div');
+    loader.className = 'rf-loader';
+    loader.innerHTML = '<div class="rf-spinner"></div>';
+    scroller.appendChild(loader);
+
+    var qs = new URLSearchParams({ page: nextPage });
+    if (feedBefore) qs.set('before', feedBefore);
+    fetch(apiUrl + '?' + qs.toString())
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        (data.reels || []).forEach(function (r) {
+          var node = buildItem(r);
+          scroller.insertBefore(node, loader);
+          wireItem(node);
+        });
+        hasNext = !!data.has_next;
+        if (data.next_page) nextPage = data.next_page;
+      })
+      .catch(function () { toast('Не удалось загрузить рилсы'); })
+      .finally(function () { loader.remove(); loading = false; });
+  }
+
+  scroller.addEventListener('scroll', function () {
+    if (scroller.scrollTop + scroller.clientHeight * 2.5 >= scroller.scrollHeight) loadMore();
+  }, { passive: true });
+
+  function buildItem(r) {
+    var sec = document.createElement('section');
+    sec.className = 'rf-item';
+    sec.dataset.reelId = r.id;
+    sec.dataset.liked = r.user_liked ? '1' : '0';
+    sec.dataset.canDelete = r.can_delete ? '1' : '0';
+    sec.dataset.detailUrl = r.detail_url;
+
+    var avatar = r.author.avatar
+      ? '<img class="rf-avatar" src="' + esc(r.author.avatar) + '" alt="">'
+      : '<div class="rf-avatar-fallback">' + esc(r.author.initials) + '</div>';
+
+    var date = new Date(r.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+
+    sec.innerHTML =
+      '<div class="rf-stage">' +
+        '<video class="rf-video" playsinline loop muted preload="metadata" src="' + esc(r.video_url) + '"' +
+          (r.thumbnail_url ? ' poster="' + esc(r.thumbnail_url) + '"' : '') + '></video>' +
+        '<div class="rf-pause-badge" aria-hidden="true"><span><svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span></div>' +
+        '<div class="rf-meta">' +
+          '<div class="rf-author">' + avatar +
+            '<div><div class="rf-author-name">' + esc(r.author.name) + '</div>' +
+            '<div class="rf-date">' + esc(date) + '</div></div>' +
+          '</div>' +
+          (r.description ? '<p class="rf-desc">' + esc(r.description) + '</p>' : '') +
+        '</div>' +
+        '<div class="rf-actions">' +
+          '<button class="rf-act rf-like' + (r.user_liked ? ' rf-liked' : '') + '" type="button" aria-label="Нравится">' +
+            '<svg viewBox="0 0 24 24" fill="' + (r.user_liked ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>' +
+            '<span class="rf-act-count rf-likes-count">' + r.likes_count + '</span></button>' +
+          '<button class="rf-act rf-comments-btn" type="button" aria-label="Комментарии">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>' +
+            '<span class="rf-act-count rf-comments-count">' + r.comments_count + '</span></button>' +
+          '<button class="rf-act rf-share" type="button" aria-label="Поделиться">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>' +
+            '<span class="rf-act-count">Ещё</span></button>' +
+          '<div class="rf-act" aria-hidden="true" style="cursor:default">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>' +
+            '<span class="rf-act-count">' + r.views_count + '</span></div>' +
+          '<button class="rf-act rf-more" type="button" aria-label="Ещё действия">' +
+            '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>' +
+        '</div>' +
+        '<div class="rf-menu">' +
+          '<a class="rf-open-detail" href="' + esc(r.detail_url) + '">Открыть страницу</a>' +
+          '<button class="rf-copy-link" type="button">Скопировать ссылку</button>' +
+          (r.can_delete ? '<button class="rf-delete rf-danger" type="button">Удалить рилс</button>' : '') +
+        '</div>' +
+        '<div class="rf-progress" aria-label="Перемотка"><div class="rf-progress-track"><div class="rf-progress-fill"></div></div></div>' +
+      '</div>';
+    return sec;
+  }
+
+
+  var sheet = document.getElementById('rfSheet');
+  var backdrop = document.getElementById('rfSheetBackdrop');
+  var sheetBody = document.getElementById('rfSheetBody');
+  var input = document.getElementById('rfInput');
+  var sendBtn = document.getElementById('rfSend');
+  var limitNote = document.getElementById('rfLimitNote');
+  var replyHint = document.getElementById('rfReplyHint');
+  var replyName = document.getElementById('rfReplyName');
+  var activeItem = null;
+  var replyTo = null;
+
+  function openComments(item) {
+    activeItem = item;
+    replyTo = null;
+    replyHint.classList.remove('rf-show');
+    sheetBody.innerHTML = '<div class="rf-loader"><div class="rf-spinner"></div></div>';
+    sheet.classList.add('rf-show');
+    backdrop.classList.add('rf-show');
+    document.getElementById('rfSheetFoot').style.display = isAuth ? '' : 'none';
+    limitNote.textContent = '';
+    fetch(u(URLS.comments, item.dataset.reelId))
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        renderComments(data.comments || []);
+        if (typeof data.remaining === 'number' && isAuth) {
+          limitNote.textContent = data.remaining > 0
+            ? 'Осталось комментариев: ' + data.remaining
+            : 'Лимит комментариев исчерпан';
+          input.disabled = data.remaining <= 0;
+        }
+      })
+      .catch(function () { sheetBody.innerHTML = '<div class="rf-sheet-empty">Не удалось загрузить комментарии</div>'; });
+  }
+
+  function closeComments() {
+    sheet.classList.remove('rf-show');
+    backdrop.classList.remove('rf-show');
+    activeItem = null;
+    input.value = '';
+    sendBtn.disabled = true;
+  }
+  document.getElementById('rfSheetClose').addEventListener('click', closeComments);
+  backdrop.addEventListener('click', closeComments);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && sheet.classList.contains('rf-show')) closeComments();
+  });
+
+  function commentNode(c) {
+    var el = document.createElement('div');
+    el.className = 'rf-comment';
+    el.dataset.commentId = c.id;
+    var av = c.user.avatar
+      ? '<img class="rf-c-av" src="' + esc(c.user.avatar) + '" alt="">'
+      : '<div class="rf-c-av-fb">' + esc(c.user.initials) + '</div>';
+    var date = new Date(c.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+    el.innerHTML = av +
+      '<div class="rf-c-main">' +
+        '<div class="rf-c-top"><span class="rf-c-name">' + esc(c.user.name) + '</span>' +
+        '<span class="rf-c-date">' + esc(date) + '</span></div>' +
+        '<p class="rf-c-text">' + esc(c.text) + '</p>' +
+        '<div class="rf-c-actions">' +
+          '<button class="rf-c-btn rf-c-like' + (c.user_liked ? ' rf-liked' : '') + '" type="button">♥ <span>' + c.likes_count + '</span></button>' +
+          '<button class="rf-c-btn rf-c-reply" type="button">Ответить</button>' +
+          (c.can_delete ? '<button class="rf-c-btn rf-c-del" type="button">Удалить</button>' : '') +
+        '</div>' +
+        (!c.parent_id ? '<div class="rf-c-replies"' + (!(c.replies && c.replies.length) ? ' style="display:none"' : '') + '></div>' : '') +
+      '</div>';
+
+    el.querySelector('.rf-c-like').addEventListener('click', function () {
+      if (!requireAuth()) return;
+      var btn = el.querySelector('.rf-c-like');
+      post(u(URLS.cLike, c.id)).then(function (res) {
+        if (!res.ok) { toast(res.data.error || 'Ошибка'); return; }
+        btn.classList.toggle('rf-liked', res.data.liked);
+        btn.querySelector('span').textContent = res.data.likes_count;
+      });
+    });
+
+    var replyBtn = el.querySelector('.rf-c-reply');
+    if (replyBtn) replyBtn.addEventListener('click', function () {
+      if (!requireAuth()) return;
+      replyTo = c.id;
+      replyName.textContent = 'Ответ пользователю ' + c.user.name;
+      replyHint.classList.add('rf-show');
+      input.focus();
+    });
+
+    var delBtn = el.querySelector('.rf-c-del');
+    if (delBtn) delBtn.addEventListener('click', function () {
+      if (!confirm('Удалить комментарий?')) return;
+      post(u(URLS.cDel, c.id)).then(function (res) {
+        if (!res.ok) { toast(res.data.error || 'Ошибка'); return; }
+        el.remove();
+        updateCommentsCount(res.data.comments_count);
+        if (!sheetBody.querySelector('.rf-comment')) renderComments([]);
+      });
+    });
+
+    if (c.replies && c.replies.length) {
+      var wrap = el.querySelector('.rf-c-replies');
+      c.replies.forEach(function (rc) { wrap.appendChild(commentNode(rc)); });
+    }
+    return el;
+  }
+
+  function renderComments(list) {
+    sheetBody.innerHTML = '';
+    if (!list.length) {
+      sheetBody.innerHTML = '<div class="rf-sheet-empty">Пока нет комментариев.<br>Будьте первым!</div>';
+      return;
+    }
+    list.forEach(function (c) { sheetBody.appendChild(commentNode(c)); });
+  }
+
+  function updateCommentsCount(count) {
+    if (activeItem && typeof count === 'number') {
+      activeItem.querySelector('.rf-comments-count').textContent = count;
+    }
+  }
+
+  document.getElementById('rfReplyCancel').addEventListener('click', function () {
+    replyTo = null;
+    replyHint.classList.remove('rf-show');
+  });
+
+  input.addEventListener('input', function () {
+    sendBtn.disabled = !input.value.trim();
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 110) + 'px';
+  });
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      if (e.isComposing || e.keyCode === 229) return;
+      e.preventDefault();
+      sendBtn.click();
+    }
+  });
+
+  sendBtn.addEventListener('click', function () {
+    if (!requireAuth() || !activeItem) return;
+    var text = input.value.trim();
+    if (!text) return;
+    sendBtn.disabled = true;
+    var payload = { text: text };
+    if (replyTo) payload.parent_id = replyTo;
+    post(u(URLS.comment, activeItem.dataset.reelId), payload).then(function (res) {
+      if (!res.ok) { toast(res.data.error || 'Не удалось отправить'); sendBtn.disabled = false; return; }
+      var c = res.data.comment;
+      var empty = sheetBody.querySelector('.rf-sheet-empty');
+      if (empty) empty.remove();
+      if (c.parent_id) {
+        var parent = sheetBody.querySelector('[data-comment-id="' + c.parent_id + '"] .rf-c-replies');
+        if (parent) { parent.style.display = ''; parent.appendChild(commentNode(c)); }
+        else sheetBody.appendChild(commentNode(c));
+      } else {
+        sheetBody.insertBefore(commentNode(c), sheetBody.firstChild);
+      }
+      updateCommentsCount(res.data.comments_count);
+      if (typeof res.data.remaining === 'number') {
+        limitNote.textContent = res.data.remaining > 0
+          ? 'Осталось комментариев: ' + res.data.remaining
+          : 'Лимит комментариев исчерпан';
+        input.disabled = res.data.remaining <= 0;
+      }
+      input.value = '';
+      input.style.height = 'auto';
+      replyTo = null;
+      replyHint.classList.remove('rf-show');
+    }).catch(function () { toast('Ошибка сети'); sendBtn.disabled = false; });
+  });
+
+ 
+  document.querySelectorAll('.rf-item').forEach(wireItem);
+  syncMuteIcon();
+  document.body.style.overflow = 'hidden';
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,1015 @@
+{% extends 'students/sidebar_student.html' %}
+{% load static %}
+
+{% block title %}Мои достижения - Hinivet{% endblock %}
+
+{% block extra_css %}
+<style>
+  
+    .ach-hero {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        overflow: hidden;
+        position: relative;
+    }
+    .ach-hero__cover {
+        padding: 28px 28px 30px;
+        background:
+            radial-gradient(circle at 85% 15%, rgba(255,255,255,.22), transparent 45%),
+            radial-gradient(circle at 10% 95%, rgba(255,200,0,.2), transparent 40%),
+            linear-gradient(120deg, #7c6aff 0%, #9c8dff 55%, #b3a6ff 100%);
+        position: relative;
+        color: #fff;
+    }
+    .ach-hero__cover::after {
+        content: '';
+        position: absolute; inset: 0;
+        background-image: radial-gradient(rgba(255,255,255,.14) 1.5px, transparent 1.5px);
+        background-size: 22px 22px;
+        opacity: .5;
+        pointer-events: none;
+    }
+    .ach-hero__inner {
+        position: relative; z-index: 1;
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 20px; flex-wrap: wrap;
+    }
+    .ach-hero__trophy {
+        width: 64px; height: 64px; border-radius: 18px;
+        background: rgba(255,255,255,.18);
+        backdrop-filter: blur(4px);
+        display: flex; align-items: center; justify-content: center;
+        flex-shrink: 0;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.25);
+    }
+    .ach-hero__title {
+        font-size: 24px; font-weight: 900; line-height: 1.2; margin: 0;
+        text-wrap: balance;
+    }
+    .ach-hero__sub {
+        font-size: 13px; font-weight: 700; opacity: .85; margin-top: 4px;
+    }
+    .ach-hero__pct {
+        text-align: right; flex-shrink: 0;
+    }
+    .ach-hero__pct-num { font-size: 44px; font-weight: 900; line-height: 1; }
+    .ach-hero__pct-label {
+        font-size: 11px; font-weight: 800; opacity: .85;
+        text-transform: uppercase; letter-spacing: .06em; margin-top: 4px;
+    }
+    .ach-hero__count {
+        display: inline-flex; align-items: baseline; gap: 4px;
+        margin-top: 14px;
+        background: rgba(255,255,255,.16);
+        padding: 6px 14px; border-radius: 20px;
+        font-size: 14px; font-weight: 800;
+    }
+    .ach-hero__count small { font-size: 12px; opacity: .8; font-weight: 700; }
+
+    .ach-hero__track {
+        position: relative; z-index: 1;
+        height: 12px;
+        background: rgba(255,255,255,.22);
+        border-radius: 12px;
+        overflow: hidden;
+        margin-top: 20px;
+    }
+    .ach-hero__fill {
+        height: 100%; border-radius: 12px;
+        background: linear-gradient(90deg, #ffe066, #ffc800);
+        position: relative; overflow: hidden;
+        transition: width .6s cubic-bezier(.4,0,.2,1);
+    }
+    .ach-hero__fill::after {
+        content: ''; position: absolute; top: 0; left: -100%;
+        width: 100%; height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
+        animation: achShine 2.5s infinite;
+    }
+    @keyframes achShine { 100% { left: 100%; } }
+
+
+    .ach-rarity-row {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 10px;
+        padding: 16px 24px 20px;
+    }
+    .ach-rarity-pill {
+        display: flex; flex-direction: column; align-items: center; gap: 4px;
+        padding: 14px 8px 12px;
+        border-radius: 14px;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-top: 3px solid var(--pill-color, var(--border));
+        cursor: pointer;
+        position: relative;
+        transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease, background .18s ease;
+    }
+    .ach-rarity-pill:hover {
+        transform: translateY(-3px);
+        border-color: var(--pill-color);
+        box-shadow: 0 8px 18px color-mix(in srgb, var(--pill-color) 22%, transparent);
+    }
+    .ach-rarity-pill.active {
+        border-color: var(--pill-color);
+        background: color-mix(in srgb, var(--pill-color) 8%, var(--surface-2));
+    }
+    .ach-rarity-pill__count {
+        font-size: 20px; font-weight: 900; line-height: 1;
+        color: var(--pill-color, var(--text-main));
+        display: inline-flex; align-items: baseline; gap: 2px;
+    }
+    .ach-rarity-pill__count small {
+        font-size: 12px; font-weight: 800; color: var(--text-muted);
+    }
+    .ach-rarity-pill__label {
+        font-size: 10px; font-weight: 800; color: var(--text-muted);
+        text-transform: uppercase; letter-spacing: .04em;
+    }
+    .ach-rarity-pill__bar {
+        width: 100%; height: 4px; border-radius: 4px;
+        background: color-mix(in srgb, var(--pill-color) 15%, transparent);
+        overflow: hidden; margin-top: 4px;
+    }
+    .ach-rarity-pill__bar-fill {
+        height: 100%; border-radius: 4px;
+        background: var(--pill-color);
+        width: 0;
+        transition: width .6s cubic-bezier(.4,0,.2,1);
+    }
+
+  
+    .filter-tabs {
+        display: flex; gap: 8px; flex-wrap: wrap;
+    }
+    .filter-tab {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-size: 13px; font-weight: 800;
+        cursor: pointer;
+        transition: all .15s ease;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text-muted);
+    }
+    .filter-tab:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+        transform: translateY(-1px);
+    }
+    .filter-tab.active {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+        box-shadow: 0 4px 12px rgba(124,106,255,.3);
+    }
+    .filter-tab .tab-count {
+        font-size: 11px;
+        background: rgba(0,0,0,.08);
+        padding: 1px 7px;
+        border-radius: 10px;
+    }
+    .filter-tab.active .tab-count { background: rgba(255,255,255,.25); }
+
+  
+    .achievements-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: 16px;
+    }
+    @media (min-width: 640px) {
+        .achievements-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+    }
+
+    .achievement-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 24px 16px 20px;
+        text-align: center;
+        transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+        cursor: pointer;
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+    .achievement-card::before {
+        content: '';
+        position: absolute; top: 0; left: 0; right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, var(--rarity-color, #9CA3AF), transparent);
+        opacity: 0;
+        transition: opacity .25s ease;
+    }
+    .achievement-card:hover::before { opacity: 1; }
+    .achievement-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 24px rgba(0,0,0,.08);
+        border-color: var(--rarity-color, var(--border));
+    }
+
+    .achievement-card.earned {
+        border-color: var(--rarity-color, #22C55E);
+        background: linear-gradient(180deg, var(--surface) 0%, var(--bg-tint, rgba(34,197,94,.05)) 100%);
+    }
+    .achievement-card.earned::before { opacity: 1; }
+    .achievement-card.earned:hover {
+        box-shadow: 0 12px 26px var(--shadow-color, rgba(34,197,94,.18));
+    }
+
+    .achievement-card.locked { opacity: .65; }
+    .achievement-card.locked .achievement-icon img,
+    .achievement-card.locked .achievement-icon span { filter: grayscale(100%); }
+    .achievement-card.locked:hover { opacity: .9; transform: translateY(-2px); }
+    .achievement-card.locked:hover .achievement-icon img,
+    .achievement-card.locked:hover .achievement-icon span { filter: grayscale(40%); }
+
+   
+    .achievement-icon {
+        width: 80px; height: 80px;
+        border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        margin: 0 auto 14px;
+        font-size: 40px;
+        position: relative;
+        transition: transform .25s ease;
+        overflow: visible;
+    }
+    .achievement-icon .icon-clip {
+        width: 100%; height: 100%;
+        border-radius: 50%;
+        overflow: hidden;
+        display: flex; align-items: center; justify-content: center;
+    }
+    .achievement-icon img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+    .achievement-icon span { font-size: 44px; line-height: 1; }
+    .achievement-card:hover .achievement-icon { transform: scale(1.08) rotate(-3deg); }
+
+    .achievement-icon.locked .icon-clip { background: var(--surface-2) !important; }
+    .achievement-icon.locked::after {
+        content: '';
+        position: absolute;
+        bottom: -2px; right: -2px;
+        width: 28px; height: 28px;
+        background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238a9bb0' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='11' width='18' height='11' rx='2'/%3E%3Cpath d='M7 11V7a5 5 0 0 1 10 0v4'/%3E%3C/svg%3E") center no-repeat;
+        border-radius: 50%;
+        box-shadow: 0 2px 8px rgba(0,0,0,.12);
+        border: 1px solid var(--border);
+        z-index: 2;
+    }
+
+   
+    .achievement-card.earned[data-rarity="legendary"] .achievement-icon::before {
+        content: '';
+        position: absolute; inset: -8px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(217,119,6,.28), transparent 70%);
+        animation: achPulse 2s ease-in-out infinite;
+        z-index: -1;
+    }
+    .achievement-card.earned[data-rarity="epic"] .achievement-icon::before {
+        content: '';
+        position: absolute; inset: -8px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(147,51,234,.22), transparent 70%);
+        animation: achPulse 2s ease-in-out infinite;
+        z-index: -1;
+    }
+    @keyframes achPulse {
+        0%, 100% { transform: scale(1); opacity: 1; }
+        50% { transform: scale(1.12); opacity: .7; }
+    }
+
+   
+    .rarity-badge {
+        display: inline-block;
+        padding: 4px 10px;
+        font-size: 10px; font-weight: 800;
+        text-transform: uppercase;
+        border-radius: 20px;
+        letter-spacing: .5px;
+    }
+    .rarity-common    { background: rgba(107,114,128,.12); color: #6b7280; }
+    .rarity-uncommon  { background: rgba(22,163,74,.12);  color: #16a34a; }
+    .rarity-rare      { background: rgba(37,99,235,.12);  color: #2563eb; }
+    .rarity-epic      { background: rgba(147,51,234,.12); color: #9333ea; }
+    .rarity-legendary { background: rgba(217,119,6,.14);  color: #d97706; }
+
+    .achievement-card__name {
+        font-size: 14px; font-weight: 800; color: var(--text-main);
+        margin: 12px 0 6px; line-height: 1.3;
+        text-wrap: balance;
+    }
+    .achievement-card__desc {
+        font-size: 12px; color: var(--text-muted); font-weight: 600;
+        line-height: 1.45; min-height: 35px;
+        margin: 0;
+    }
+
+    .status-badge {
+        display: inline-flex; align-items: center; gap: 5px;
+        padding: 4px 12px;
+        font-size: 11px; font-weight: 800;
+        border-radius: 20px;
+        margin-top: auto;
+        padding-top: 4px;
+    }
+    .badge-earned { background: rgba(58,140,0,.12); color: #3a8c00; margin-top: 12px; }
+    .badge-locked { background: var(--surface-2); color: var(--text-muted); margin-top: 12px; }
+
+   
+    .empty-state {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        text-align: center;
+        padding: 60px 24px;
+    }
+    .empty-icon {
+        width: 80px; height: 80px;
+        border-radius: 50%;
+        background: var(--accent-softer);
+        color: var(--accent);
+        display: flex; align-items: center; justify-content: center;
+        margin: 0 auto 20px;
+    }
+    .empty-filter-state { display: none; }
+
+
+    .modal-overlay {
+        position: fixed; inset: 0;
+        background: rgba(0,0,0,.5);
+        backdrop-filter: blur(4px);
+        display: flex; align-items: center; justify-content: center;
+        z-index: 1000;
+        opacity: 0; visibility: hidden;
+        transition: all .3s ease;
+        padding: 20px;
+    }
+    .modal-overlay.active { opacity: 1; visibility: visible; }
+
+    .modal-content {
+        background: var(--surface);
+        border-radius: 24px;
+        padding: 32px;
+        max-width: 420px; width: 100%;
+        text-align: center;
+        transform: scale(.9) translateY(20px);
+        transition: transform .3s ease;
+        position: relative;
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+    .modal-overlay.active .modal-content { transform: scale(1) translateY(0); }
+
+    .modal-close {
+        position: absolute; top: 16px; right: 16px;
+        width: 32px; height: 32px;
+        border-radius: 50%;
+        background: var(--surface-2);
+        color: var(--text-muted);
+        border: none; cursor: pointer;
+        display: flex; align-items: center; justify-content: center;
+        transition: background .15s ease;
+    }
+    .modal-close:hover { background: var(--border); }
+
+    .modal-icon {
+        width: 100px; height: 100px;
+        border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        margin: 0 auto 20px;
+        font-size: 48px;
+        overflow: hidden;
+        background-size: cover; background-position: center;
+    }
+    .modal-icon img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+    .modal-icon span { font-size: 52px; }
+
+    .modal-title { font-size: 22px; font-weight: 900; color: var(--text-main); margin: 16px 0 8px; }
+    .modal-desc { font-size: 14px; color: var(--text-muted); font-weight: 600; line-height: 1.5; margin: 0; }
+
+    .modal-condition {
+        background: var(--surface-2);
+        border-radius: 12px;
+        padding: 16px;
+        margin-top: 20px;
+    }
+    .modal-condition__label {
+        font-size: 11px; color: var(--text-muted); font-weight: 800;
+        text-transform: uppercase; letter-spacing: .05em;
+        margin: 0 0 8px;
+    }
+    .modal-condition__text {
+        font-size: 14px; color: var(--text-main); font-weight: 600; line-height: 1.5; margin: 0;
+    }
+
+    .modal-earned-info {
+        display: none;
+        margin-top: 16px; padding: 14px 16px;
+        background: rgba(58,140,0,.1);
+        border-radius: 12px;
+    }
+    .modal-earned-info p { margin: 0; }
+    .modal-locked-info {
+        display: none;
+        margin-top: 16px; padding: 14px 16px;
+        background: var(--surface-2);
+        border-radius: 12px;
+        font-size: 13px; color: var(--text-muted); font-weight: 600;
+    }
+
+  
+    .xp-badge {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 8px 16px;
+        background: rgba(217,119,6,.12);
+        color: #d97706;
+        border-radius: 20px;
+        font-weight: 800; font-size: 14px;
+        margin-top: 16px;
+    }
+
+    
+    .congrats-modal {
+        background:
+            radial-gradient(circle at 85% 15%, rgba(255,255,255,.2), transparent 45%),
+            linear-gradient(135deg, #7c6aff 0%, #9c8dff 100%);
+        color: #fff;
+        overflow: hidden;
+    }
+    .congrats-modal .modal-close { background: rgba(255,255,255,.2); color: #fff; }
+    .congrats-modal .modal-close:hover { background: rgba(255,255,255,.3); }
+    .congrats-modal .xp-badge { background: rgba(255,255,255,.2); color: #fff; }
+    .congrats-icon { background: rgba(255,255,255,.2); }
+
+    .congrats-btn {
+        margin-top: 24px;
+        padding: 14px 32px;
+        background: #fff; color: #7c6aff;
+        border: none; border-radius: 12px;
+        font-size: 14px; font-weight: 800;
+        cursor: pointer;
+        transition: transform .2s ease, box-shadow .2s ease;
+        box-shadow: 0 4px 14px rgba(0,0,0,.15);
+    }
+    .congrats-btn:hover { transform: scale(1.05); }
+
+    .confetti {
+        position: absolute;
+        width: 10px; height: 10px;
+        background: #ffd700;
+        top: 0;
+        animation: confetti-fall 3s ease-out forwards;
+        pointer-events: none;
+    }
+    @keyframes confetti-fall {
+        0%   { transform: translateY(-100px) rotate(0deg); opacity: 1; }
+        100% { transform: translateY(400px) rotate(720deg); opacity: 0; }
+    }
+
+  
+    @keyframes achReveal {
+        from { opacity: 0; transform: translateY(12px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+    .achievement-card { animation: achReveal .35s ease backwards; }
+    .achievement-card:nth-child(1)  { animation-delay: .02s; }
+    .achievement-card:nth-child(2)  { animation-delay: .05s; }
+    .achievement-card:nth-child(3)  { animation-delay: .08s; }
+    .achievement-card:nth-child(4)  { animation-delay: .11s; }
+    .achievement-card:nth-child(5)  { animation-delay: .14s; }
+    .achievement-card:nth-child(6)  { animation-delay: .17s; }
+    .achievement-card:nth-child(7)  { animation-delay: .2s; }
+    .achievement-card:nth-child(8)  { animation-delay: .23s; }
+
+    @media (max-width: 640px) {
+        .ach-rarity-row { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; padding: 12px 16px 16px; }
+        .ach-hero__cover { padding: 22px 20px 24px; }
+        .ach-hero__pct-num { font-size: 34px; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto" style="display:flex;flex-direction:column;gap:24px">
+
+  
+    <div>
+        <h1 style="font-size:28px;font-weight:900;color:var(--text-main);margin:0 0 4px">Мои достижения</h1>
+        <p style="font-size:14px;color:var(--text-muted);font-weight:600;margin:0">Собирайте награды и открывайте новые возможности</p>
+    </div>
+
+  
+    <div class="ach-hero">
+        <div class="ach-hero__cover">
+            <div class="ach-hero__inner">
+                <div style="display:flex;align-items:center;gap:18px">
+                    <div class="ach-hero__trophy">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+                            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+                            <path d="M4 22h16"/>
+                            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+                            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+                            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="ach-hero__title">Ваш прогресс</h2>
+                        <p class="ach-hero__sub">Продолжайте обучение, чтобы открыть все награды</p>
+                        <div class="ach-hero__count">
+                            {{ earned_count }} <small>из {{ total_count }} получено</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="ach-hero__pct">
+                    <div class="ach-hero__pct-num">{% widthratio earned_count total_count 100 %}%</div>
+                    <div class="ach-hero__pct-label">выполнено</div>
+                </div>
+            </div>
+            <div class="ach-hero__track">
+                <div class="ach-hero__fill" style="width:{% widthratio earned_count total_count 100 %}%"></div>
+            </div>
+        </div>
+
+       
+        <div class="ach-rarity-row">
+            <button type="button" class="ach-rarity-pill" data-rarity-pill="common" style="--pill-color:#6b7280" aria-label="Показать обычные достижения">
+                <span class="ach-rarity-pill__count"><span data-rarity-earned="common">0</span><small>/<span data-rarity-total="common">0</span></small></span>
+                <span class="ach-rarity-pill__label">Обычные</span>
+                <span class="ach-rarity-pill__bar"><span class="ach-rarity-pill__bar-fill" data-rarity-bar="common"></span></span>
+            </button>
+            <button type="button" class="ach-rarity-pill" data-rarity-pill="uncommon" style="--pill-color:#16a34a" aria-label="Показать необычные достижения">
+                <span class="ach-rarity-pill__count"><span data-rarity-earned="uncommon">0</span><small>/<span data-rarity-total="uncommon">0</span></small></span>
+                <span class="ach-rarity-pill__label">Необычные</span>
+                <span class="ach-rarity-pill__bar"><span class="ach-rarity-pill__bar-fill" data-rarity-bar="uncommon"></span></span>
+            </button>
+            <button type="button" class="ach-rarity-pill" data-rarity-pill="rare" style="--pill-color:#2563eb" aria-label="Показать редкие достижения">
+                <span class="ach-rarity-pill__count"><span data-rarity-earned="rare">0</span><small>/<span data-rarity-total="rare">0</span></small></span>
+                <span class="ach-rarity-pill__label">Редкие</span>
+                <span class="ach-rarity-pill__bar"><span class="ach-rarity-pill__bar-fill" data-rarity-bar="rare"></span></span>
+            </button>
+            <button type="button" class="ach-rarity-pill" data-rarity-pill="epic" style="--pill-color:#9333ea" aria-label="Показать эпические достижения">
+                <span class="ach-rarity-pill__count"><span data-rarity-earned="epic">0</span><small>/<span data-rarity-total="epic">0</span></small></span>
+                <span class="ach-rarity-pill__label">Эпические</span>
+                <span class="ach-rarity-pill__bar"><span class="ach-rarity-pill__bar-fill" data-rarity-bar="epic"></span></span>
+            </button>
+            <button type="button" class="ach-rarity-pill" data-rarity-pill="legendary" style="--pill-color:#d97706" aria-label="Показать легендарные достижения">
+                <span class="ach-rarity-pill__count"><span data-rarity-earned="legendary">0</span><small>/<span data-rarity-total="legendary">0</span></small></span>
+                <span class="ach-rarity-pill__label">Легендарные</span>
+                <span class="ach-rarity-pill__bar"><span class="ach-rarity-pill__bar-fill" data-rarity-bar="legendary"></span></span>
+            </button>
+        </div>
+    </div>
+
+  
+    <div class="filter-tabs" role="tablist" aria-label="Фильтр достижений">
+        <button class="filter-tab active" data-filter="all">Все <span class="tab-count">{{ total_count }}</span></button>
+        <button class="filter-tab" data-filter="earned">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+            Полученные <span class="tab-count">{{ earned_count }}</span>
+        </button>
+        <button class="filter-tab" data-filter="locked">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            Не получено <span class="tab-count" data-tab-count-locked></span>
+        </button>
+        <button class="filter-tab" data-filter="common">Обычные <span class="tab-count" data-tab-count="common">0</span></button>
+        <button class="filter-tab" data-filter="uncommon">Необычные <span class="tab-count" data-tab-count="uncommon">0</span></button>
+        <button class="filter-tab" data-filter="rare">Редкие <span class="tab-count" data-tab-count="rare">0</span></button>
+        <button class="filter-tab" data-filter="epic">Эпические <span class="tab-count" data-tab-count="epic">0</span></button>
+        <button class="filter-tab" data-filter="legendary">Легендарные <span class="tab-count" data-tab-count="legendary">0</span></button>
+    </div>
+
+   
+    {% if achievements %}
+    <div class="achievements-grid" id="achievementsGrid">
+        {% for achievement in achievements %}
+        <div class="achievement-card {% if achievement.is_earned %}earned{% else %}locked{% endif %}"
+             data-achievement-id="{{ achievement.id }}"
+             data-rarity="{{ achievement.rarity }}"
+             data-earned="{{ achievement.is_earned|yesno:'true,false' }}"
+             style="--rarity-color: {{ achievement.rarity_color }}; --bg-tint: {{ achievement.rarity_color }}10; --shadow-color: {{ achievement.rarity_color }}30;"
+             onclick="openAchievementModal({{ achievement.id }})">
+
+            <div class="achievement-icon {% if not achievement.is_earned %}locked{% endif %}">
+                <div class="icon-clip" style="background: {{ achievement.rarity_color }}20;">
+                    {% if achievement.icon_url %}
+                        <img src="{{ achievement.icon_url }}" alt="{{ achievement.name }}">
+                    {% else %}
+                        <span>{{ achievement.icon_emoji }}</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <span class="rarity-badge rarity-{{ achievement.rarity }}">{{ achievement.rarity_display }}</span>
+
+            <h3 class="achievement-card__name">{{ achievement.name }}</h3>
+
+            <p class="achievement-card__desc">{{ achievement.description|truncatechars:60 }}</p>
+
+            {% if achievement.is_earned %}
+                <span class="status-badge badge-earned">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+                    Получено
+                </span>
+            {% else %}
+                <span class="status-badge badge-locked">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    Не получено
+                </span>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+
+   
+    <div class="empty-state empty-filter-state" id="emptyFilterState">
+        <div class="empty-icon">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+            </svg>
+        </div>
+        <h3 style="font-size:18px;font-weight:900;color:var(--text-main);margin:0 0 8px">Ничего не найдено</h3>
+        <p style="font-size:14px;color:var(--text-muted);font-weight:600;max-width:300px;margin:0 auto">В этой категории пока нет достижений. Попробуйте другой фильтр.</p>
+    </div>
+
+    {% else %}
+    
+    <div class="empty-state">
+        <div class="empty-icon">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+                <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+                <path d="M4 22h16"/>
+                <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+                <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+                <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+            </svg>
+        </div>
+        <h3 style="font-size:20px;font-weight:900;color:var(--text-main);margin:0 0 8px">Достижений пока нет</h3>
+        <p style="font-size:14px;color:var(--text-muted);font-weight:600;max-width:300px;margin:0 auto">Администратор еще не добавил достижения. Продолжайте обучение!</p>
+    </div>
+    {% endif %}
+
+</div>
+
+
+<div class="modal-overlay" id="achievementModal">
+    <div class="modal-content">
+        <button class="modal-close" onclick="closeModal('achievementModal')" aria-label="Закрыть">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M18 6L6 18M6 6l12 12"/>
+            </svg>
+        </button>
+
+        <div class="modal-icon" id="modalIcon" style="background: #FFD70020;">
+            <span id="modalEmoji">🏆</span>
+            <img id="modalImage" src="" alt="" style="display:none;">
+        </div>
+
+        <span class="rarity-badge" id="modalRarity">Обычное</span>
+
+        <h2 class="modal-title" id="modalTitle">Название достижения</h2>
+
+        <p class="modal-desc" id="modalDescription">Описание достижения</p>
+
+        <div class="modal-condition">
+            <p class="modal-condition__label">Условие получения</p>
+            <p class="modal-condition__text" id="modalCondition">Условие получения достижения</p>
+        </div>
+
+        <div id="modalXpBadge" class="xp-badge" style="display:none">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+            </svg>
+            <span id="modalXp">+100 XP</span>
+        </div>
+
+        <div id="modalEarnedInfo" class="modal-earned-info">
+            <p style="font-size:12px;color:#3a8c00;font-weight:800;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Получено</p>
+            <p style="font-size:14px;color:#3a8c00;font-weight:600" id="modalEarnedAt">01.01.2024 в 12:00</p>
+        </div>
+
+        <div id="modalLockedInfo" class="modal-locked-info">
+            Выполните условие, чтобы получить это достижение
+        </div>
+    </div>
+</div>
+
+
+<div class="modal-overlay" id="congratsModal">
+    <div class="modal-content congrats-modal" id="congratsContent">
+        <button class="modal-close" onclick="closeCongratsModal()" aria-label="Закрыть">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M18 6L6 18M6 6l12 12"/>
+            </svg>
+        </button>
+
+        <div style="position:relative;z-index:1">
+            <p style="font-size:14px;opacity:.9;font-weight:700;margin-bottom:8px">Поздравляем!</p>
+            <h2 style="font-size:26px;font-weight:900;margin-bottom:20px">Новое достижение!</h2>
+
+            <div class="modal-icon congrats-icon" id="congratsIcon" style="background: rgba(255,255,255,0.2);">
+                <span id="congratsEmoji">🏆</span>
+                <img id="congratsImage" src="" alt="" style="display:none;">
+            </div>
+
+            <h3 style="font-size:20px;font-weight:800;margin-bottom:8px" id="congratsTitle">Название достижения</h3>
+            <p style="font-size:14px;opacity:.9;font-weight:600" id="congratsDescription">Описание достижения</p>
+
+            <div class="xp-badge" id="congratsXp" style="margin-top:20px">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                </svg>
+                <span>+100 XP</span>
+            </div>
+
+            <button onclick="nextCongrats()" class="congrats-btn">
+                <span id="congratsButtonText">Отлично!</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+const achievementsData = {
+    {% for achievement in achievements %}
+    {{ achievement.id }}: {
+        id: {{ achievement.id }},
+        name: "{{ achievement.name|escapejs }}",
+        description: "{{ achievement.description|escapejs }}",
+        condition_text: "{{ achievement.condition_display|escapejs }}",
+        icon_emoji: "{{ achievement.icon_emoji|escapejs }}",
+        icon_url: "{{ achievement.icon_url|default:''|escapejs }}",
+        rarity: "{{ achievement.rarity }}",
+        rarity_display: "{{ achievement.rarity_display }}",
+        rarity_color: "{{ achievement.rarity_color }}",
+        xp_reward: {{ achievement.xp_reward }},
+        is_earned: {{ achievement.is_earned|yesno:"true,false" }},
+        earned_at: "{{ achievement.earned_at|default:''|escapejs }}"
+    }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+};
+
+const newAchievements = [
+    {% for na in new_achievements %}
+    {
+        id: {{ na.id }},
+        name: "{{ na.name|escapejs }}",
+        description: "{{ na.description|escapejs }}",
+        icon_emoji: "{{ na.icon_emoji|escapejs }}",
+        icon_url: "{{ na.icon_url|default:''|escapejs }}",
+        rarity: "{{ na.rarity|escapejs }}",
+        rarity_color: "{{ na.rarity_color }}",
+        xp_reward: {{ na.xp_reward }},
+        earned_at: "{{ na.earned_at|escapejs }}"
+    }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+];
+
+let currentCongratsIndex = 0;
+
+
+(function computeRarityStats() {
+    const stats = {};
+    document.querySelectorAll('.achievement-card').forEach(card => {
+        const rarity = card.dataset.rarity;
+        if (!stats[rarity]) stats[rarity] = { total: 0, earned: 0 };
+        stats[rarity].total++;
+        if (card.dataset.earned === 'true') stats[rarity].earned++;
+    });
+
+    ['common', 'uncommon', 'rare', 'epic', 'legendary'].forEach(rarity => {
+        const s = stats[rarity] || { total: 0, earned: 0 };
+        const earnedEl = document.querySelector(`[data-rarity-earned="${rarity}"]`);
+        const totalEl = document.querySelector(`[data-rarity-total="${rarity}"]`);
+        const barEl = document.querySelector(`[data-rarity-bar="${rarity}"]`);
+        const tabEl = document.querySelector(`[data-tab-count="${rarity}"]`);
+        if (earnedEl) earnedEl.textContent = s.earned;
+        if (totalEl) totalEl.textContent = s.total;
+        if (tabEl) tabEl.textContent = s.total;
+        if (barEl) {
+            requestAnimationFrame(() => {
+                barEl.style.width = s.total > 0 ? Math.round((s.earned / s.total) * 100) + '%' : '0%';
+            });
+        }
+    });
+
+    const lockedTab = document.querySelector('[data-tab-count-locked]');
+    if (lockedTab) {
+        const total = document.querySelectorAll('.achievement-card').length;
+        const earned = document.querySelectorAll('.achievement-card[data-earned="true"]').length;
+        lockedTab.textContent = total - earned;
+    }
+})();
+
+
+document.querySelectorAll('.ach-rarity-pill').forEach(pill => {
+    pill.addEventListener('click', function() {
+        const rarity = this.dataset.rarityPill;
+        const alreadyActive = this.classList.contains('active');
+        const targetTab = document.querySelector(`.filter-tab[data-filter="${alreadyActive ? 'all' : rarity}"]`);
+        if (targetTab) targetTab.click();
+        const grid = document.getElementById('achievementsGrid');
+        if (grid && !alreadyActive) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+});
+
+function syncRarityPills(filter) {
+    document.querySelectorAll('.ach-rarity-pill').forEach(pill => {
+        pill.classList.toggle('active', pill.dataset.rarityPill === filter);
+    });
+}
+
+
+document.querySelectorAll('.filter-tab').forEach(tab => {
+    tab.addEventListener('click', function() {
+        document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+        this.classList.add('active');
+
+        const filter = this.dataset.filter;
+        syncRarityPills(filter);
+        const cards = document.querySelectorAll('.achievement-card');
+        let visibleCount = 0;
+
+        cards.forEach(card => {
+            const isEarned = card.dataset.earned === 'true';
+            const rarity = card.dataset.rarity;
+            let show = true;
+
+            if (filter === 'earned') {
+                show = isEarned;
+            } else if (filter === 'locked') {
+                show = !isEarned;
+            } else if (['common', 'uncommon', 'rare', 'epic', 'legendary'].includes(filter)) {
+                show = rarity === filter;
+            }
+
+            card.style.display = show ? 'flex' : 'none';
+            if (show) visibleCount++;
+        });
+
+        const emptyState = document.getElementById('emptyFilterState');
+        if (emptyState) {
+            emptyState.style.display = visibleCount === 0 ? 'block' : 'none';
+        }
+    });
+});
+
+
+function openAchievementModal(id) {
+    const achievement = achievementsData[id];
+    if (!achievement) return;
+
+    const modal = document.getElementById('achievementModal');
+
+    document.getElementById('modalTitle').textContent = achievement.name;
+    document.getElementById('modalDescription').textContent = achievement.description;
+    document.getElementById('modalCondition').textContent = achievement.condition_text;
+
+    const modalIcon = document.getElementById('modalIcon');
+
+    if (achievement.icon_url) {
+        document.getElementById('modalEmoji').style.display = 'none';
+        document.getElementById('modalImage').style.display = 'block';
+        modalIcon.style.background = `url(${achievement.icon_url}) center/cover no-repeat`;
+        document.getElementById('modalImage').src = achievement.icon_url;
+    } else {
+        document.getElementById('modalEmoji').style.display = 'block';
+        document.getElementById('modalImage').style.display = 'none';
+        modalIcon.style.background = achievement.rarity_color + '20';
+        document.getElementById('modalEmoji').textContent = achievement.icon_emoji;
+    }
+
+    const rarityBadge = document.getElementById('modalRarity');
+    rarityBadge.textContent = achievement.rarity_display;
+    rarityBadge.className = 'rarity-badge rarity-' + achievement.rarity;
+
+    if (achievement.xp_reward > 0) {
+        document.getElementById('modalXpBadge').style.display = 'inline-flex';
+        document.getElementById('modalXp').textContent = '+' + achievement.xp_reward + ' XP';
+    } else {
+        document.getElementById('modalXpBadge').style.display = 'none';
+    }
+
+    if (achievement.is_earned) {
+        document.getElementById('modalEarnedInfo').style.display = 'block';
+        document.getElementById('modalLockedInfo').style.display = 'none';
+        document.getElementById('modalEarnedAt').textContent = achievement.earned_at;
+    } else {
+        document.getElementById('modalEarnedInfo').style.display = 'none';
+        document.getElementById('modalLockedInfo').style.display = 'block';
+    }
+
+    modal.classList.add('active');
+}
+
+function closeModal(modalId) {
+    document.getElementById(modalId).classList.remove('active');
+}
+
+document.querySelectorAll('.modal-overlay').forEach(modal => {
+    modal.addEventListener('click', function(e) {
+        if (e.target === this) {
+            this.classList.remove('active');
+        }
+    });
+});
+
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        document.querySelectorAll('.modal-overlay.active').forEach(modal => {
+            modal.classList.remove('active');
+        });
+    }
+});
+
+
+function showCongrats(achievement) {
+    const modal = document.getElementById('congratsModal');
+    const content = document.getElementById('congratsContent');
+
+    document.getElementById('congratsTitle').textContent = achievement.name;
+    document.getElementById('congratsDescription').textContent = achievement.description;
+
+    const congratsIcon = document.getElementById('congratsIcon');
+    if (achievement.icon_url) {
+        document.getElementById('congratsEmoji').style.display = 'none';
+        document.getElementById('congratsImage').style.display = 'block';
+        congratsIcon.style.background = `url(${achievement.icon_url}) center/cover no-repeat`;
+        document.getElementById('congratsImage').src = achievement.icon_url;
+    } else {
+        document.getElementById('congratsEmoji').style.display = 'block';
+        document.getElementById('congratsImage').style.display = 'none';
+        congratsIcon.style.background = 'rgba(255,255,255,0.2)';
+        document.getElementById('congratsEmoji').textContent = achievement.icon_emoji;
+    }
+
+    if (achievement.xp_reward > 0) {
+        document.getElementById('congratsXp').style.display = 'inline-flex';
+        document.getElementById('congratsXp').querySelector('span').textContent = '+' + achievement.xp_reward + ' XP';
+    } else {
+        document.getElementById('congratsXp').style.display = 'none';
+    }
+
+    const remaining = newAchievements.length - currentCongratsIndex - 1;
+    document.getElementById('congratsButtonText').textContent = remaining > 0 ? 'Далее (' + remaining + ')' : 'Отлично!';
+
+    createConfetti(content);
+
+    modal.classList.add('active');
+}
+
+function nextCongrats() {
+    currentCongratsIndex++;
+    if (currentCongratsIndex < newAchievements.length) {
+        showCongrats(newAchievements[currentCongratsIndex]);
+    } else {
+        closeCongratsModal();
+    }
+}
+
+function closeCongratsModal() {
+    document.getElementById('congratsModal').classList.remove('active');
+    currentCongratsIndex = 0;
+}
+
+function createConfetti(container) {
+    container.querySelectorAll('.confetti').forEach(c => c.remove());
+
+    const colors = ['#ffd700', '#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4', '#ffeaa7', '#dfe6e9'];
+
+    for (let i = 0; i < 50; i++) {
+        const confetti = document.createElement('div');
+        confetti.className = 'confetti';
+        confetti.style.left = Math.random() * 100 + '%';
+        confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+        confetti.style.animationDelay = Math.random() * 0.5 + 's';
+        confetti.style.animationDuration = (2 + Math.random() * 2) + 's';
+
+        if (Math.random() > 0.5) {
+            confetti.style.borderRadius = '50%';
+        } else {
+            confetti.style.width = '8px';
+            confetti.style.height = '16px';
+        }
+
+        container.appendChild(confetti);
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    if (newAchievements.length > 0) {
+        setTimeout(() => {
+            showCongrats(newAchievements[0]);
+        }, 500);
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,394 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+{% load static %}
+
+{% block title %}{% if exercise %}Редактировать{% else %}Создать{% endif %} - Составь предложение{% endblock %}
+
+{% block extra_css %}
+<style>
+    .card { background: var(--surface); border-radius: 16px; border: 1px solid var(--border); box-shadow: 0 1px 4px rgba(0,0,0,.05); }
+    .btn-primary { background: var(--accent); color: white; border: none; border-radius: 12px; padding: 10px 20px; font-weight: 700; font-size: 13px; cursor: pointer; transition: background .15s, transform .1s; display: inline-flex; align-items: center; gap: 6px; font-family: 'Nunito', sans-serif; }
+    .btn-primary:hover { background: color-mix(in srgb, var(--accent) 85%, black); }
+    .btn-primary:active { transform: scale(.98); }
+    .btn-secondary { background: var(--track); color: var(--text-secondary); border: 1px solid var(--border); border-radius: 12px; padding: 10px 20px; font-weight: 700; font-size: 13px; cursor: pointer; transition: background .15s; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font-family: 'Nunito', sans-serif; }
+    .btn-secondary:hover { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+    .form-input { width: 100%; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--text-main); background: var(--surface-2); outline: none; transition: border-color .15s, background .15s; box-sizing: border-box; font-family: 'Nunito', sans-serif; }
+    .form-input:focus { border-color: var(--accent); background: var(--surface); }
+    .form-input::placeholder { color: var(--text-faint); font-weight: 600; }
+    textarea.form-input { resize: none; }
+    select.form-input { cursor: pointer; }
+    .section-title { font-size: 14px; font-weight: 800; color: var(--text-main); margin-bottom: 16px; }
+    .label { font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 6px; display: block; }
+    .sentence-item { background: var(--surface-2); border: 1.5px solid var(--border); border-radius: 14px; padding: 16px; transition: border-color .15s; }
+    .sentence-item:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+    .sentence-number { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; }
+    .btn-danger { background: none; border: none; cursor: pointer; color: var(--text-faint); transition: color .15s; padding: 4px; }
+    .btn-danger:hover { color: var(--danger-text); }
+    .preview-word { padding: 10px 18px; background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 85%, black)); border-radius: 40px; color: white; font-weight: 800; font-size: 13px; cursor: pointer; transition: all 0.18s; box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 60%, black); border: none; }
+    .preview-word:hover { transform: translateY(-2px); box-shadow: 0 5px 0 color-mix(in srgb, var(--accent) 60%, black); }
+    .preview-word:active { transform: translateY(1px); box-shadow: 0 2px 0 color-mix(in srgb, var(--accent) 60%, black); }
+    .preview-sentence-area { background: var(--accent-soft); border: 2px dashed color-mix(in srgb, var(--accent) 35%, var(--border)); border-radius: 14px; min-height: 72px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 14px; margin: 14px 0; }
+    .preview-placed-word { padding: 8px 14px; background: var(--accent); border-radius: 30px; color: white; font-weight: 700; font-size: 13px; cursor: pointer; transition: all 0.18s; border: none; }
+    .preview-placed-word:hover { background: var(--danger-text); transform: scale(1.05); }
+    .preview-words-pool { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 10px 0; }
+    .preview-empty-hint { font-size: 12px; color: var(--text-faint); font-weight: 600; }
+    .preview-check-btn { width: 100%; padding: 12px; background: var(--accent); border: none; border-radius: 12px; color: white; font-weight: 800; font-size: 14px; cursor: pointer; margin-top: 12px; transition: background .15s; font-family: 'Nunito', sans-serif; }
+    .preview-check-btn:hover { background: color-mix(in srgb, var(--accent) 85%, black); }
+    .preview-reset-btn { width: 100%; padding: 8px; background: var(--track); border: 1px solid var(--border); border-radius: 10px; color: var(--text-muted); font-weight: 700; font-size: 12px; cursor: pointer; margin-top: 8px; transition: background .15s; font-family: 'Nunito', sans-serif; }
+    .preview-reset-btn:hover { background: var(--accent-soft); color: var(--accent); }
+    .preview-translation { background: var(--accent-soft); color: var(--accent); border-radius: 10px; padding: 10px 14px; font-size: 12px; font-weight: 700; margin-top: 10px; }
+    .preview-hint { background: rgba(154,112,0,.10); color: #9a7000; border-radius: 10px; padding: 10px 14px; font-size: 12px; font-weight: 700; margin-top: 8px; }
+    .badge-count { background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 20px; }
+    .stat-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--text-muted); font-weight: 600; }
+    .stat-row strong { color: var(--text-main); }
+    .checkbox-label { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+    .checkbox-label input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+    .preview-select { width: 100%; padding: 8px 12px; background: var(--surface); border: 1.5px solid var(--border); border-radius: 10px; color: var(--text-main); font-size: 12px; font-weight: 700; font-family: 'Nunito', sans-serif; cursor: pointer; outline: none; margin-bottom: 12px; }
+    .preview-select:focus { border-color: var(--accent); }
+    .back-link { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--text-muted); text-decoration: none; transition: color .15s; margin-bottom: 20px; }
+    .back-link:hover { color: var(--accent); }
+    .page-title { font-size: 22px; font-weight: 900; color: var(--text-main); }
+    .page-subtitle { font-size: 13px; font-weight: 600; color: var(--text-muted); margin-top: 4px; }
+    .divider { height: 1px; background: var(--border); margin: 16px 0; }
+    .review-checkbox-wrap { margin: 16px 0; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border)); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); border-radius: 12px; }
+    .review-checkbox-wrap label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+    .review-checkbox-wrap input[type="checkbox"] { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--accent); flex-shrink: 0; }
+    .review-checkbox-wrap .review-title { display: block; font-size: 14px; font-weight: 800; color: var(--text-main); }
+    .review-checkbox-wrap .review-title i { color: var(--accent); }
+    .review-checkbox-wrap .review-desc { display: block; font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+
+    {% if module %}
+        <a href="{% url 'teachers:course_builder' module.course.pk %}" class="back-link">← Назад к курсу</a>
+    {% else %}
+        <a href="{% url 'teachers:library' %}?tab=exercises" class="back-link">← К моей библиотеке</a>
+    {% endif %}
+
+    <div class="flex items-start justify-between mb-6 flex-wrap gap-4">
+        <div>
+            <div class="page-title">{% if exercise %}Редактировать{% else %}Создать{% endif %} — Составь предложение</div>
+            <div class="page-subtitle">Студенты собирают предложение из перемешанных слов</div>
+        </div>
+        <button type="submit" form="exerciseForm" class="btn-primary">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            Сохранить
+        </button>
+    </div>
+
+    <form method="post" id="exerciseForm" class="space-y-6">
+        {% csrf_token %}
+        <input type="hidden" name="exercise_type" value="sentence_builder">
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 space-y-6">
+
+                <div class="card p-6">
+                    <div class="section-title">Основная информация</div>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="label">Название *</label>
+                            <input type="text" name="title" required value="{{ exercise.title|default:sample_data.title }}"
+                                   class="form-input" placeholder="Например: Порядок слов в предложении">
+                        </div>
+                        <div>
+                            <label class="label">Описание</label>
+                            <textarea name="description" rows="2" class="form-input"
+                                      placeholder="Краткое описание...">{{ exercise.description|default:sample_data.description }}</textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card p-6">
+                    <div class="flex items-center justify-between mb-5">
+                        <div class="section-title" style="margin-bottom:0">Предложения для сборки</div>
+                        <button type="button" onclick="addSentence()" class="btn-primary" style="padding:8px 14px;font-size:12px">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                            Добавить
+                        </button>
+                    </div>
+
+                    <div id="sentencesContainer" class="space-y-4">
+                        {% if existing_data.sentences %}
+                            {% for sentence in existing_data.sentences %}
+                            <div class="sentence-item" data-sentence="{{ sentence.text }}" data-translation="{{ sentence.translation|default:'' }}" data-hint="{{ sentence.hint|default:'' }}">
+                                <div class="flex justify-between items-center mb-3">
+                                    <span class="sentence-number">Предложение {{ forloop.counter }}</span>
+                                    <button type="button" onclick="removeSentence(this)" class="btn-danger">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+                                    </button>
+                                </div>
+                                <div class="space-y-3">
+                                    <div>
+                                        <label class="label">Правильное предложение *</label>
+                                        <input type="text" name="sentence_text[]" value="{{ sentence.text }}" onchange="updatePreview()" class="form-input" placeholder="The cat is sleeping on the sofa">
+                                    </div>
+                                    <div>
+                                        <label class="label">Перевод (опционально)</label>
+                                        <input type="text" name="sentence_translation[]" value="{{ sentence.translation|default:'' }}" onchange="updatePreview()" class="form-input" placeholder="Кошка спит на диване">
+                                    </div>
+                                    <div>
+                                        <label class="label">Подсказка</label>
+                                        <input type="text" name="sentence_hint[]" value="{{ sentence.hint|default:'' }}" class="form-input" placeholder="Present Continuous">
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% elif sample_data.sentences %}
+                            {% for sentence in sample_data.sentences %}
+                            <div class="sentence-item">
+                                <div class="flex justify-between items-center mb-3">
+                                    <span class="sentence-number">Предложение {{ forloop.counter }}</span>
+                                    <button type="button" onclick="removeSentence(this)" class="btn-danger">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+                                    </button>
+                                </div>
+                                <div class="space-y-3">
+                                    <div>
+                                        <label class="label">Правильное предложение *</label>
+                                        <input type="text" name="sentence_text[]" value="{{ sentence.text }}" onchange="updatePreview()" class="form-input" placeholder="The cat is sleeping on the sofa">
+                                    </div>
+                                    <div>
+                                        <label class="label">Перевод (опционально)</label>
+                                        <input type="text" name="sentence_translation[]" value="{{ sentence.translation|default:'' }}" onchange="updatePreview()" class="form-input" placeholder="Кошка спит на диване">
+                                    </div>
+                                    <div>
+                                        <label class="label">Подсказка</label>
+                                        <input type="text" name="sentence_hint[]" class="form-input" placeholder="Present Continuous">
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="sentence-item">
+                                <div class="flex justify-between items-center mb-3">
+                                    <span class="sentence-number">Предложение 1</span>
+                                    <button type="button" onclick="removeSentence(this)" class="btn-danger">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+                                    </button>
+                                </div>
+                                <div class="space-y-3">
+                                    <div>
+                                        <label class="label">Правильное предложение *</label>
+                                        <input type="text" name="sentence_text[]" onchange="updatePreview()" class="form-input" placeholder="The cat is sleeping on the sofa">
+                                    </div>
+                                    <div>
+                                        <label class="label">Перевод (опционально)</label>
+                                        <input type="text" name="sentence_translation[]" onchange="updatePreview()" class="form-input" placeholder="Кошка спит на диване">
+                                    </div>
+                                    <div>
+                                        <label class="label">Подсказка</label>
+                                        <input type="text" name="sentence_hint[]" class="form-input" placeholder="Present Continuous">
+                                    </div>
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="review-checkbox-wrap">
+                    <label>
+                        <input type="checkbox" name="requires_review" value="on" {% if requires_review %}checked{% endif %}>
+                        <span>
+                            <span class="review-title"><i class="fas fa-user-check"></i> Дополнительная проверка преподавателем</span>
+                            <span class="review-desc">Работает только в закрытых курсах (с кодом доступа). Решение студента не засчитается автоматически — вы проверите его вручную и поставите «Зачтено».</span>
+                        </span>
+                    </label>
+                </div>
+
+            </div>
+
+            <div class="space-y-5">
+                <div class="card p-5 sticky top-4">
+                    <div class="flex items-center gap-2 mb-4">
+                        <div style="width:28px;height:28px;border-radius:8px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;color:var(--accent)">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </div>
+                        <div class="section-title" style="margin-bottom:0">Предпросмотр</div>
+                    </div>
+                    <div id="previewSentence"></div>
+                </div>
+
+                <div class="card p-5">
+                    <div class="section-title">Настройки</div>
+                    <div class="space-y-3">
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="show_punctuation">
+                            Показывать знаки препинания
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="case_sensitive">
+                            Учитывать регистр
+                        </label>
+                    </div>
+                </div>
+
+                <div class="card p-5">
+                    <div class="section-title">Информация</div>
+                    <div class="stat-row">
+                        <span>Предложений:</span>
+                        <span class="badge-count" id="sentencesCount">{{ existing_data.sentences|length|default:1 }}</span>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <button type="submit" class="btn-primary" style="width:100%;justify-content:center;padding:13px">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                        {% if exercise %}Сохранить изменения{% else %}Создать упражнение{% endif %}
+                    </button>
+                    <a href="{% if module %}{% url 'teachers:course_builder' module.course.pk %}{% else %}{% url 'teachers:library' %}?tab=exercises{% endif %}" class="btn-secondary" style="width:100%;justify-content:center;box-sizing:border-box">
+                        Отмена
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        {% include 'vocabulary/_word_widget.html' with attached_words=attached_words %}
+    </form>
+</div>
+
+<script>
+    let sentencesData = [];
+    let currentPreviewIndex = 0;
+    let availableWords = [];
+    let placedWords = [];
+
+    function collectSentencesData() {
+        const sentences = [];
+        document.querySelectorAll('#sentencesContainer .sentence-item').forEach(item => {
+            const text = item.querySelector('input[name="sentence_text[]"]')?.value || '';
+            const translation = item.querySelector('input[name="sentence_translation[]"]')?.value || '';
+            const hint = item.querySelector('input[name="sentence_hint[]"]')?.value || '';
+            if (text) sentences.push({ text, translation, hint });
+        });
+        return sentences;
+    }
+
+    function updatePreview() {
+        sentencesData = collectSentencesData();
+        document.getElementById('sentencesCount').textContent = sentencesData.length;
+        currentPreviewIndex = 0;
+        resetSentencePreview();
+    }
+
+    function resetSentencePreview() {
+        if (!sentencesData.length) { renderEmptyPreview(); return; }
+        const s = sentencesData[currentPreviewIndex];
+        availableWords = s.text.split(' ').sort(() => Math.random() - .5);
+        placedWords = [];
+        renderSentencePreview();
+    }
+
+    function renderEmptyPreview() {
+        document.getElementById('previewSentence').innerHTML =
+            '<div style="text-align:center;color:var(--text-faint);font-size:13px;font-weight:600;padding:20px 0">Добавьте предложения<br>для предпросмотра</div>';
+    }
+
+    function renderSentencePreview() {
+        if (!sentencesData.length) { renderEmptyPreview(); return; }
+        const s = sentencesData[currentPreviewIndex];
+        let html = '';
+
+        if (sentencesData.length > 1) {
+            html += `<select class="preview-select" onchange="changePreviewSentence(this.value)">
+                ${sentencesData.map((s2, i) => `<option value="${i}" ${i === currentPreviewIndex ? 'selected' : ''}>${s2.text.substring(0, 45)}${s2.text.length > 45 ? '…' : ''}</option>`).join('')}
+            </select>`;
+        }
+
+        html += `<div class="preview-words-pool">
+            ${availableWords.map((w, i) => `<button type="button" class="preview-word" onclick="selectWord(${i})">${w}</button>`).join('')}
+            ${availableWords.length === 0 ? '<span class="preview-empty-hint">Все слова использованы</span>' : ''}
+        </div>`;
+
+        html += `<div class="preview-sentence-area">
+            ${placedWords.map((w, i) => `<button type="button" class="preview-placed-word" onclick="removeWordFromSentence(${i})">${w} ×</button>`).join('')}
+            ${placedWords.length === 0 ? '<span class="preview-empty-hint">Нажмите на слова выше</span>' : ''}
+        </div>`;
+
+        if (s.translation) html += `<div class="preview-translation">Перевод: ${s.translation}</div>`;
+        if (s.hint) html += `<div class="preview-hint">Подсказка: ${s.hint}</div>`;
+
+        html += `<button type="button" class="preview-check-btn" onclick="checkSentenceAnswer()">Проверить</button>`;
+        html += `<div id="sentencePreviewResult"></div>`;
+        html += `<button type="button" class="preview-reset-btn" onclick="resetCurrentSentence()">Сбросить</button>`;
+
+        document.getElementById('previewSentence').innerHTML = html;
+    }
+
+    function showSentenceResult(ok, text) {
+        const box = document.getElementById('sentencePreviewResult');
+        if (!box) return;
+        box.style.cssText = 'margin-top:10px;padding:10px 14px;border-radius:10px;font-size:13px;font-weight:700;text-align:center;'
+            + (ok ? 'background:rgba(58,140,0,.12);color:#3a8c00' : 'background:var(--danger-soft);color:var(--danger-text)');
+        box.textContent = text;
+    }
+
+    function changePreviewSentence(index) {
+        currentPreviewIndex = parseInt(index);
+        const s = sentencesData[currentPreviewIndex];
+        availableWords = s.text.split(' ').sort(() => Math.random() - .5);
+        placedWords = [];
+        renderSentencePreview();
+    }
+
+    function selectWord(i) { placedWords.push(availableWords[i]); availableWords.splice(i, 1); renderSentencePreview(); }
+    function removeWordFromSentence(i) { availableWords.push(placedWords[i]); placedWords.splice(i, 1); renderSentencePreview(); }
+    function resetCurrentSentence() { const s = sentencesData[currentPreviewIndex]; availableWords = s.text.split(' ').sort(() => Math.random() - .5); placedWords = []; renderSentencePreview(); }
+
+    function checkSentenceAnswer() {
+        const s = sentencesData[currentPreviewIndex];
+        if (placedWords.join(' ') === s.text) {
+            const isLast = currentPreviewIndex >= sentencesData.length - 1;
+            showSentenceResult(true, isLast ? 'Правильно! Все предложения составлены.' : 'Правильно! Следующее предложение...');
+            setTimeout(() => { currentPreviewIndex = isLast ? 0 : currentPreviewIndex + 1; resetCurrentSentence(); }, 1400);
+        } else {
+            showSentenceResult(false, 'Неправильно, попробуйте ещё раз.');
+        }
+    }
+
+    function addSentence() {
+        const container = document.getElementById('sentencesContainer');
+        const count = container.querySelectorAll('.sentence-item').length + 1;
+        const html = `
+            <div class="sentence-item">
+                <div class="flex justify-between items-center mb-3">
+                    <span class="sentence-number">Предложение ${count}</span>
+                    <button type="button" onclick="removeSentence(this)" class="btn-danger">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+                    </button>
+                </div>
+                <div class="space-y-3">
+                    <div>
+                        <label class="label">Правильное предложение *</label>
+                        <input type="text" name="sentence_text[]" onchange="updatePreview()" class="form-input" placeholder="The cat is sleeping on the sofa">
+                    </div>
+                    <div>
+                        <label class="label">Перевод (опционально)</label>
+                        <input type="text" name="sentence_translation[]" onchange="updatePreview()" class="form-input" placeholder="Кошка спит на диване">
+                    </div>
+                    <div>
+                        <label class="label">Подсказка</label>
+                        <input type="text" name="sentence_hint[]" class="form-input" placeholder="Present Continuous">
+                    </div>
+                </div>
+            </div>`;
+        container.insertAdjacentHTML('beforeend', html);
+        updatePreview();
+    }
+
+    function removeSentence(btn) {
+        const container = document.getElementById('sentencesContainer');
+        if (container.querySelectorAll('.sentence-item').length > 1) {
+            btn.closest('.sentence-item').remove();
+            container.querySelectorAll('.sentence-item').forEach((item, i) => { item.querySelector('.sentence-number').textContent = `Предложение ${i + 1}`; });
+        } else {
+            btn.closest('.sentence-item').querySelectorAll('input').forEach(inp => inp.value = '');
+        }
+        updatePreview();
+    }
+
+    document.addEventListener('DOMContentLoaded', updatePreview);
+</script>
+{% endblock %}

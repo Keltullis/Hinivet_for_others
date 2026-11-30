@@ -1,0 +1,461 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+{% load static %}
+
+{% block title %}{% if video %}Редактировать видео{% else %}Новое видео{% endif %}{% endblock %}
+
+{% block content %}
+<style>
+    .field-label { display: block; font-size: 12px; font-weight: 800; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: .04em; }
+    .t-input { width: 100%; padding: 11px 14px; background: var(--surface-2); border: 1.5px solid var(--border); border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--text-main); outline: none; box-sizing: border-box; transition: border-color .15s, background .15s; }
+    .t-input:focus { border-color: var(--accent); background: var(--surface); }
+    .t-textarea { width: 100%; padding: 11px 14px; background: var(--surface-2); border: 1.5px solid var(--border); border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--text-main); outline: none; resize: vertical; font-family: inherit; box-sizing: border-box; transition: border-color .15s, background .15s; }
+    .t-textarea:focus { border-color: var(--accent); background: var(--surface); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media(max-width:600px){ .form-row { grid-template-columns: 1fr; } }
+
+    .file-upload-area {
+        border: 2px dashed var(--border);
+        border-radius: 12px;
+        padding: 30px;
+        text-align: center;
+        cursor: pointer;
+        transition: all .15s;
+        background: var(--surface-2);
+    }
+    .file-upload-area.drag-over { border-color: var(--accent); background: var(--accent-soft); }
+    .file-upload-area:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .file-info {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 16px;
+        background: rgba(58,140,0,.12);
+        border-radius: 10px;
+        margin-top: 10px;
+        color: var(--text-main);
+    }
+    .remove-file { margin-left: auto; background: none; border: none; color: var(--danger-text); cursor: pointer; font-size: 18px; }
+    .remove-file:hover { color: color-mix(in srgb, var(--danger-text) 80%, black); }
+
+    .progress-bar { height: 8px; background: var(--border); border-radius: 10px; overflow: hidden; margin-top: 16px; }
+    .progress-fill { width: 0%; height: 100%; background: var(--accent); border-radius: 10px; transition: width .3s; }
+    .recommendation-box {
+        background: rgba(154,112,0,.08);
+        border: 1px solid rgba(154,112,0,.28);
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 20px;
+    }
+    .recommendation-box ul { margin: 0; padding-left: 20px; color: var(--text-main); font-size: 13px; }
+    .recommendation-box li { margin: 6px 0; }
+</style>
+
+<div class="max-w-3xl mx-auto">
+    {% include 'teachers/_builder_context_bar.html' %}
+    <a href="{% if module_id %}{% url 'teachers:course_builder' module.course.pk %}{% else %}{% url 'teachers:library' %}?tab=videos{% endif %}" style="display:inline-flex;align-items:center;gap:6px;color:var(--text-muted);font-size:13px;font-weight:700;text-decoration:none;margin-bottom:14px" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--text-muted)'">
+        <i class="fas fa-arrow-left"></i>{% if module_id %}Назад к конструктору курса{% else %}К моей библиотеке{% endif %}
+    </a>
+    <h1 style="font-size:22px;font-weight:900;color:var(--text-main);margin:0 0 4px">{% if video %}Редактировать видео{% else %}Новое видео{% endif %}</h1>
+    <p style="font-size:13px;color:var(--text-muted);font-weight:600;margin:0 0 20px">Загрузите видеоурок для студентов</p>
+
+    {% if module %}
+    <div style="background:rgba(58,140,0,.12);border-radius:12px;padding:12px 16px;margin-bottom:20px">
+        <i class="fas fa-info-circle" style="color:#3a8c00"></i>
+        <span style="font-weight:700;color:#3a8c00">Видео будет добавлено в модуль: {{ module.title }}</span>
+    </div>
+    {% endif %}
+
+    <div class="recommendation-box">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+            <i class="fas fa-info-circle" style="color:#c57000"></i>
+            <span style="font-weight:800;color:#c57000">Рекомендации по видео</span>
+        </div>
+        <ul>
+            <li>📹 <strong>Максимальная длительность:</strong> 40 минут</li>
+            <li>💾 <strong>Рекомендуемый размер:</strong> до 500 МБ</li>
+            <li>🎬 <strong>Рекомендуемый формат:</strong> MP4 (H.264 кодек)</li>
+            <li>📐 <strong>Рекомендуемое разрешение:</strong> 1280×720 (720p)</li>
+            <li>⚡ <strong>Видео будет автоматически сжато</strong> для быстрой загрузки</li>
+        </ul>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" id="videoForm" style="background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden">
+        {% csrf_token %}
+
+        {% if module_id %}
+        <input type="hidden" name="module_id" value="{{ module_id }}">
+        {% endif %}
+
+        <div style="padding:24px">
+
+            <div style="margin-bottom:20px">
+                <label class="field-label">Название видео <span style="color:var(--danger-text)">*</span></label>
+                <input type="text" name="title" id="id_title" value="{{ video.title|default:'' }}" class="t-input" placeholder="Например: Урок 1. Введение в тему" required>
+            </div>
+
+            <div style="margin-bottom:20px">
+                <label class="field-label">Описание</label>
+                <textarea name="description" id="id_description" rows="3" class="t-textarea" placeholder="Краткое описание содержания видео...">{{ video.description|default:'' }}</textarea>
+            </div>
+
+            <div class="form-row" style="margin-bottom:20px">
+                <div>
+                    <label class="field-label">Тип видео</label>
+                    <select name="video_type" id="id_video_type" class="t-input">
+                        <option value="youtube" {% if video.video_type == 'youtube' %}selected{% endif %}>YouTube</option>
+                        <option value="upload" {% if video.video_type == 'upload' %}selected{% endif %}>Загрузить видео</option>
+                        <option value="vimeo" {% if video.video_type == 'vimeo' %}selected{% endif %}>Vimeo</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="field-label">Длительность (сек)</label>
+                    <input type="number" name="duration" id="id_duration" value="{{ video.duration|default:0 }}" class="t-input" min="0" placeholder="Определится автоматически">
+                </div>
+            </div>
+
+            <div id="urlSection" style="margin-bottom:20px;{% if video.video_type == 'upload' %}display:none{% endif %}">
+                <label class="field-label">Ссылка на видео</label>
+                <input type="url" name="video_url" id="id_video_url" value="{{ video.video_url|default:'' }}" class="t-input" placeholder="https://www.youtube.com/watch?v=...">
+                <p style="font-size:12px;color:var(--text-muted);margin-top:6px">Поддерживаются YouTube и Vimeo</p>
+            </div>
+
+            <style>
+                .kind-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+                @media(max-width:600px){ .kind-grid { grid-template-columns: 1fr; } }
+                .kind-card {
+                    display: block; padding: 16px; border: 2px solid var(--border); border-radius: 14px;
+                    cursor: pointer; transition: all .15s ease; background: var(--surface);
+                }
+                .kind-card:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+                .kind-card.selected { border-color: var(--accent); background: var(--accent-softer); }
+                .kind-card .kc-title { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; color: var(--text-main); }
+                .kind-card .kc-desc { font-size: 12px; color: var(--text-muted); margin-top: 6px; line-height: 1.5; }
+            </style>
+            <div id="kindSection" style="margin-bottom:20px;{% if video.video_type != 'upload' %}display:none{% endif %}">
+                <label class="field-label">Какое это видео?</label>
+                <div class="kind-grid">
+                    <label class="kind-card {% if not video or video.lesson_kind != 'language' %}selected{% endif %}" id="kindRegularCard">
+                        <input type="radio" name="lesson_kind" value="regular" {% if not video or video.lesson_kind != 'language' %}checked{% endif %} style="display:none">
+                        <span class="kc-title"><i class="fas fa-chalkboard-teacher" style="color:var(--accent)"></i> Обычное видео</span>
+                        <span class="kc-desc">Видеоурок, где вы объясняете тему. Просто загрузите файл — больше ничего делать не нужно.</span>
+                    </label>
+                    <label class="kind-card {% if video.lesson_kind == 'language' %}selected{% endif %}" id="kindLanguageCard">
+                        <input type="radio" name="lesson_kind" value="language" {% if video.lesson_kind == 'language' %}checked{% endif %} style="display:none">
+                        <span class="kc-title"><i class="fas fa-closed-captioning" style="color:var(--accent)"></i> Видео на иностранном языке</span>
+                        <span class="kc-desc">Субтитры создадутся автоматически. Во время просмотра слова будут подсвечиваться синхронно с речью.</span>
+                    </label>
+                </div>
+                <div id="langSelectWrap" style="margin-top:12px;{% if video.lesson_kind != 'language' %}display:none{% endif %}">
+                    <label class="field-label">Язык речи в видео</label>
+                    <select name="audio_language" id="id_audio_language" class="t-input">
+                        <option value="auto" {% if not video.audio_language or video.audio_language == 'auto' %}selected{% endif %}>Определить автоматически</option>
+                        <option value="en" {% if video.audio_language == 'en' %}selected{% endif %}>Английский</option>
+                        <option value="zh" {% if video.audio_language == 'zh' %}selected{% endif %}>Китайский</option>
+                        <option value="es" {% if video.audio_language == 'es' %}selected{% endif %}>Испанский</option>
+                        <option value="fr" {% if video.audio_language == 'fr' %}selected{% endif %}>Французский</option>
+                        <option value="de" {% if video.audio_language == 'de' %}selected{% endif %}>Немецкий</option>
+                        <option value="it" {% if video.audio_language == 'it' %}selected{% endif %}>Итальянский</option>
+                        <option value="ru" {% if video.audio_language == 'ru' %}selected{% endif %}>Русский</option>
+                    </select>
+                    <p style="font-size:12px;color:var(--text-muted);margin-top:6px">Если не уверены — оставьте &laquo;Определить автоматически&raquo;.</p>
+                </div>
+            </div>
+
+            <div id="uploadSection" style="margin-bottom:20px;{% if video.video_type != 'upload' %}display:none{% endif %}">
+                <label class="field-label">Видео файл</label>
+                <div id="dropzone" class="file-upload-area" role="button" tabindex="0">
+                    <i class="fas fa-cloud-upload-alt" style="font-size:32px;color:var(--accent)"></i>
+                    <p style="margin-top:12px;font-weight:700;color:var(--text-main)">Нажмите или перетащите видео</p>
+                    <p style="font-size:12px;color:var(--text-muted);margin-top:4px">MP4, MOV, AVI до 500 МБ, макс. 40 минут</p>
+                </div>
+                <input type="file" name="video_file" id="id_video_file" accept="video/*" style="display:none">
+                <div id="fileInfo" style="display:none" class="file-info">
+                    <i class="fas fa-file-video"></i>
+                    <span id="fileName"></span>
+                    <span id="fileSize" style="margin-left:auto;font-size:12px"></span>
+                    <button type="button" id="removeFileBtn" class="remove-file">✕</button>
+                </div>
+                {% if video.video_file %}
+                <div class="file-info" id="currentVideo">
+                    <i class="fas fa-file-video"></i>
+                    <span>{{ video.video_file.name|truncatechars:50 }}</span>
+                    <button type="button" class="remove-file" onclick="removeCurrentFile()">✕</button>
+                </div>
+                {% endif %}
+            </div>
+
+            <div id="uploadProgress" style="display:none">
+                <div class="progress-bar">
+                    <div id="progressFill" class="progress-fill"></div>
+                </div>
+                <p id="progressText" style="text-align:center;margin-top:8px;font-size:12px;color:var(--accent)">Загрузка: 0%</p>
+            </div>
+
+            <div style="margin-bottom:20px">
+                <label class="field-label">Превью (обложка)</label>
+                <div class="file-upload-area" onclick="document.getElementById('id_thumbnail').click()" style="padding:16px">
+                    <i class="fas fa-image" style="font-size:24px;color:var(--accent)"></i>
+                    <p style="margin-top:8px;font-weight:700;color:var(--text-main)">Загрузить обложку</p>
+                    <p style="font-size:11px;color:var(--text-faint)">PNG, JPG, рекомендуемый размер 1280×720px</p>
+                </div>
+                <input type="file" name="thumbnail" id="id_thumbnail" accept="image/*" style="display:none">
+                <div id="thumbnailPreview" style="margin-top:10px;display:none">
+                    <img id="thumbnailImg" src="" style="max-width:200px;border-radius:8px">
+                </div>
+                {% if video.thumbnail %}
+                <div class="file-info" id="currentThumbnail">
+                    <i class="fas fa-image"></i>
+                    <span>{{ video.thumbnail.name|truncatechars:40 }}</span>
+                    <button type="button" class="remove-file" onclick="removeThumbnail()">✕</button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div style="padding:16px 24px;background:var(--surface-2);border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px">
+            <a href="{% if module_id %}{% url 'teachers:course_builder' module.course.pk %}{% else %}{% url 'teachers:library' %}?tab=videos{% endif %}" style="display:inline-flex;align-items:center;padding:10px 22px;border-radius:10px;font-size:13px;font-weight:800;background:var(--surface);color:var(--text-secondary);border:1.5px solid var(--border);text-decoration:none">Отмена</a>
+            <button type="submit" id="submitBtn" style="display:inline-flex;align-items:center;gap:8px;padding:10px 22px;border-radius:10px;font-size:13px;font-weight:800;background:var(--accent);color:white;border:none;cursor:pointer">
+                <i class="fas {% if video %}fa-save{% else %}fa-plus{% endif %}"></i>
+                {% if video %}Сохранить{% else %}Создать{% endif %}
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+    const videoType = document.getElementById('id_video_type');
+    const urlSection = document.getElementById('urlSection');
+    const uploadSection = document.getElementById('uploadSection');
+    const videoFile = document.getElementById('id_video_file');
+    const dropzone = document.getElementById('dropzone');
+    const fileInfo = document.getElementById('fileInfo');
+    const fileName = document.getElementById('fileName');
+    const fileSizeSpan = document.getElementById('fileSize');
+    const removeFileBtn = document.getElementById('removeFileBtn');
+    const uploadProgress = document.getElementById('uploadProgress');
+    const progressFill = document.getElementById('progressFill');
+    const progressText = document.getElementById('progressText');
+    const submitBtn = document.getElementById('submitBtn');
+
+    const kindSection = document.getElementById('kindSection');
+    const langSelectWrap = document.getElementById('langSelectWrap');
+    const kindCards = document.querySelectorAll('.kind-card');
+
+    videoType.addEventListener('change', function() {
+        if (this.value === 'upload') {
+            urlSection.style.display = 'none';
+            uploadSection.style.display = 'block';
+            kindSection.style.display = 'block';
+        } else {
+            urlSection.style.display = 'block';
+            uploadSection.style.display = 'none';
+            kindSection.style.display = 'none';
+        }
+    });
+
+    kindCards.forEach(function(card) {
+        card.addEventListener('click', function() {
+            kindCards.forEach(function(c) { c.classList.remove('selected'); });
+            card.classList.add('selected');
+            const radio = card.querySelector('input[type="radio"]');
+            radio.checked = true;
+            langSelectWrap.style.display = (radio.value === 'language') ? 'block' : 'none';
+        });
+    });
+
+    function formatFileSize(bytes) {
+        if (bytes === 0) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    function getVideoDuration(file) {
+        return new Promise((resolve) => {
+            const video = document.createElement('video');
+            video.preload = 'metadata';
+            video.onloadedmetadata = function() {
+                window.URL.revokeObjectURL(video.src);
+                resolve(video.duration);
+            };
+            video.onerror = function() { resolve(0); };
+            video.src = URL.createObjectURL(file);
+        });
+    }
+
+    dropzone.addEventListener('click', function() { videoFile.click(); });
+    dropzone.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); videoFile.click(); }
+    });
+
+    videoFile.addEventListener('change', async function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            if (file.size > 500 * 1024 * 1024) {
+                alert('Файл слишком большой! Максимальный размер: 500 МБ');
+                this.value = ''; dropzone.style.display = 'block'; fileInfo.style.display = 'none'; return;
+            }
+            const duration = await getVideoDuration(file);
+            if (duration > 2400) {
+                alert('Видео слишком длинное! Максимальная длительность: 40 минут');
+                this.value = ''; dropzone.style.display = 'block'; fileInfo.style.display = 'none'; return;
+            }
+            document.getElementById('id_duration').value = Math.floor(duration);
+            fileName.textContent = file.name;
+            fileSizeSpan.textContent = formatFileSize(file.size);
+            dropzone.style.display = 'none';
+            fileInfo.style.display = 'flex';
+        }
+    });
+
+    dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('drag-over'); });
+    dropzone.addEventListener('dragleave', () => { dropzone.classList.remove('drag-over'); });
+
+    dropzone.addEventListener('drop', async (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('drag-over');
+        const file = e.dataTransfer.files[0];
+        if (file && file.type.startsWith('video/')) {
+            if (file.size > 500 * 1024 * 1024) { alert('Файл слишком большой! Максимальный размер: 500 МБ'); return; }
+            const duration = await getVideoDuration(file);
+            if (duration > 2400) { alert('Видео слишком длинное! Максимальная длительность: 40 минут'); return; }
+            document.getElementById('id_duration').value = Math.floor(duration);
+            const dt = new DataTransfer();
+            dt.items.add(file);
+            videoFile.files = dt.files;
+            fileName.textContent = file.name;
+            fileSizeSpan.textContent = formatFileSize(file.size);
+            dropzone.style.display = 'none';
+            fileInfo.style.display = 'flex';
+        }
+    });
+
+    removeFileBtn.addEventListener('click', () => {
+        videoFile.value = '';
+        dropzone.style.display = 'block';
+        fileInfo.style.display = 'none';
+        document.getElementById('id_duration').value = 0;
+    });
+
+    function removeCurrentFile() {
+        document.getElementById('currentVideo').remove();
+        const removeInput = document.createElement('input');
+        removeInput.type = 'hidden';
+        removeInput.name = 'remove_video';
+        removeInput.value = '1';
+        document.getElementById('videoForm').appendChild(removeInput);
+    }
+
+    function removeThumbnail() {
+        document.getElementById('currentThumbnail').remove();
+        const removeInput = document.createElement('input');
+        removeInput.type = 'hidden';
+        removeInput.name = 'remove_thumbnail';
+        removeInput.value = '1';
+        document.getElementById('videoForm').appendChild(removeInput);
+    }
+
+    const form = document.getElementById('videoForm');
+    form.addEventListener('submit', async (e) => {
+        const isEdit = {% if video %}true{% else %}false{% endif %};
+        const file = videoFile.files[0];
+        const selectedVideoType = videoType.value;
+
+        if (isEdit || (selectedVideoType !== 'upload' && !file)) return;
+
+        e.preventDefault();
+
+        const formData = new FormData();
+        if (file) formData.append('video_file', file);
+        formData.append('title', document.getElementById('id_title').value);
+        formData.append('description', document.getElementById('id_description').value);
+        formData.append('duration', document.getElementById('id_duration').value);
+        formData.append('video_type', selectedVideoType);
+
+        const checkedKind = document.querySelector('input[name="lesson_kind"]:checked');
+        formData.append('lesson_kind', checkedKind ? checkedKind.value : 'regular');
+        const audioLangSelect = document.getElementById('id_audio_language');
+        formData.append('audio_language', audioLangSelect ? audioLangSelect.value : 'auto');
+
+        const moduleIdInput = document.querySelector('input[name="module_id"]');
+        if (moduleIdInput && moduleIdInput.value) formData.append('module_id', moduleIdInput.value);
+
+        const thumbnailFile = document.getElementById('id_thumbnail').files[0];
+        if (thumbnailFile) formData.append('thumbnail', thumbnailFile);
+
+        if (selectedVideoType !== 'upload' && document.getElementById('id_video_url').value) {
+            formData.append('video_url', document.getElementById('id_video_url').value);
+        }
+
+        uploadProgress.style.display = 'block';
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Загрузка...';
+
+        try {
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', '{% url "teachers:video_upload_ajax" %}');
+            xhr.setRequestHeader('X-CSRFToken', '{{ csrf_token }}');
+
+            xhr.upload.addEventListener('progress', (e) => {
+                if (e.lengthComputable) {
+                    const percent = Math.round((e.loaded / e.total) * 100);
+                    progressFill.style.width = percent + '%';
+                    progressText.textContent = `Загрузка: ${percent}%`;
+                }
+            });
+
+            xhr.onload = () => {
+                const response = JSON.parse(xhr.responseText);
+                if (response.success) {
+                    if (response.redirect_url) window.location.href = response.redirect_url;
+                    else {
+                        const builderUrl = '{% if module %}{% url "teachers:course_builder" module.course.pk %}{% endif %}';
+                        if (builderUrl) window.location.href = builderUrl;
+                        else window.location.href = '{% url "teachers:library" %}?tab=videos';
+                    }
+                } else {
+                    alert('Ошибка: ' + (response.error || 'Неизвестная ошибка'));
+                    uploadProgress.style.display = 'none';
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<i class="fas fa-plus"></i> Создать';
+                }
+            };
+
+            xhr.onerror = () => {
+                alert('Ошибка загрузки. Проверьте соединение с интернетом.');
+                uploadProgress.style.display = 'none';
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fas fa-plus"></i> Создать';
+            };
+
+            xhr.send(formData);
+        } catch (error) {
+            alert('Ошибка: ' + error);
+            uploadProgress.style.display = 'none';
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="fas fa-plus"></i> Создать';
+        }
+    });
+
+    document.getElementById('id_thumbnail').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                document.getElementById('thumbnailImg').src = event.target.result;
+                document.getElementById('thumbnailPreview').style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+
+    if (videoType.value === 'upload') {
+        urlSection.style.display = 'none';
+        uploadSection.style.display = 'block';
+    } else {
+        urlSection.style.display = 'block';
+        uploadSection.style.display = 'none';
+    }
+</script>
+{% endblock %}

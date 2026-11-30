@@ -1,0 +1,138 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+{% load static %}
+
+{% block title %}Удалить видео{% endblock %}
+
+{% block content %}
+<style>
+    .delete-container {
+        max-width: 500px;
+        margin: 50px auto;
+        background: var(--surface);
+        border-radius: 16px;
+        border: 1px solid var(--border);
+        padding: 32px;
+        text-align: center;
+        box-shadow: 0 4px 16px rgba(0,0,0,.08);
+    }
+    .delete-icon {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background: var(--danger-soft);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 20px;
+    }
+    .delete-title {
+        font-size: 20px;
+        font-weight: 900;
+        color: var(--text-main);
+        margin-bottom: 8px;
+    }
+    .delete-message {
+        font-size: 14px;
+        color: var(--text-muted);
+        font-weight: 600;
+        margin-bottom: 24px;
+        line-height: 1.5;
+    }
+    .delete-warning {
+        background: var(--warn-soft);
+        border: 1px solid rgba(255,200,0,.35);
+        border-radius: 10px;
+        padding: 12px;
+        margin-bottom: 24px;
+        font-size: 12px;
+        color: var(--warn-text);
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        text-align: left;
+    }
+    .btn-group {
+        display: flex;
+        gap: 12px;
+        justify-content: center;
+    }
+    .btn-cancel {
+        padding: 10px 24px;
+        background: var(--surface);
+        border: 1.5px solid var(--border);
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 800;
+        color: var(--text-secondary);
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: all .15s;
+    }
+    .btn-cancel:hover {
+        background: var(--surface-2);
+        border-color: var(--accent);
+        color: var(--accent);
+    }
+    .btn-delete {
+        padding: 10px 24px;
+        background: var(--danger-text);
+        border: none;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 800;
+        color: white;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: filter .15s;
+        font-family: 'Nunito', sans-serif;
+    }
+    .btn-delete:hover {
+        filter: brightness(.9);
+    }
+</style>
+
+<div class="delete-container">
+    <div class="delete-icon">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--danger-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+    </div>
+    <div class="delete-title">Удалить видео?</div>
+    <div class="delete-message">
+        Вы действительно хотите удалить видео "{{ video.title }}"?
+    </div>
+    <div class="delete-warning">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--warn-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <span>Это действие нельзя отменить. Видео будет удалено из всех модулей, где оно используется.</span>
+    </div>
+    <div class="btn-group">
+        <a href="{% url 'teachers:video_list' %}" class="btn-cancel">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+            Отмена
+        </a>
+        <form method="post" style="display: inline;">
+            {% csrf_token %}
+            <button type="submit" class="btn-delete">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                </svg>
+                Удалить
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,205 @@
+{% extends 'moderator/base.html' %}
+
+{% block title %}Уведомления{% endblock %}
+
+{% block content %}
+<h1 class="mod-page-title">Рассылка уведомлений</h1>
+<p class="mod-page-sub">Отправляйте уведомления всем пользователям, только студентам, только преподавателям или выбранным людям. Уведомления появятся в колокольчике мгновенно.</p>
+
+<div class="mod-grid" style="grid-template-columns:repeat(auto-fit, minmax(380px, 1fr));align-items:start">
+
+
+  <div class="mod-card">
+    <h3>Новое уведомление</h3>
+    <form method="post" action="{% url 'moderator:notifications_send' %}" id="ntfSendForm">
+      {% csrf_token %}
+
+      <label style="display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px">Заголовок</label>
+      <input type="text" name="title" class="mod-input" style="width:100%;margin-bottom:14px" maxlength="200" required placeholder="Например: Технические работы">
+
+      <label style="display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px">Текст</label>
+      <textarea name="message" class="mod-input" style="width:100%;min-height:90px;resize:vertical;margin-bottom:14px;font-family:inherit" maxlength="2000" required placeholder="Текст уведомления..."></textarea>
+
+      <label style="display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px">Значок (тип)</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+        {% for value, label in notification_types %}
+        <label style="display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--border);border-radius:10px;cursor:pointer;font-size:12.5px;font-weight:700" class="ntf-type-opt">
+          <input type="radio" name="notification_type" value="{{ value }}" {% if value == 'system' %}checked{% endif %} style="accent-color:var(--accent)">
+          {{ label }}
+        </label>
+        {% endfor %}
+      </div>
+
+      <label style="display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px">Ссылка (необязательно)</label>
+      <input type="text" name="link" class="mod-input" style="width:100%;margin-bottom:14px" maxlength="500" placeholder="/students/courses/ или https://...">
+
+      <label style="display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px">Кому отправить</label>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px">
+        {% for value, label in audiences %}
+        <label style="display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--border);border-radius:10px;cursor:pointer;font-size:13px;font-weight:600">
+          <input type="radio" name="audience" value="{{ value }}" {% if forloop.first %}checked{% endif %} style="accent-color:var(--accent)" onchange="ntfAudienceChanged()">
+          <span style="flex:1">{{ label }}</span>
+          <span class="muted" style="font-size:11px">
+            {% if value == 'all' %}{{ total_users }} чел.
+            {% elif value == 'students' %}{{ total_students }} чел.
+            {% elif value == 'teachers' %}{{ total_teachers }} чел.
+            {% endif %}
+          </span>
+        </label>
+        {% endfor %}
+      </div>
+
+     
+      <div id="ntfUserPicker" style="display:none;margin-bottom:14px">
+        <label style="display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px">Поиск получателей</label>
+        <input type="text" id="ntfUserSearch" class="mod-input" style="width:100%" placeholder="Имя, логин или email (мин. 2 символа)" autocomplete="off">
+        <div id="ntfSearchResults" style="display:none;border:1px solid var(--border);border-radius:10px;margin-top:6px;overflow:hidden;background:var(--panel2)"></div>
+        <div id="ntfSelectedUsers" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px"></div>
+      </div>
+
+      <button type="submit" class="mod-btn" style="width:100%;justify-content:center" id="ntfSubmitBtn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        Отправить уведомление
+      </button>
+    </form>
+  </div>
+
+  
+  <div class="mod-card">
+    <h3>История рассылок</h3>
+    <table class="mod-table">
+      <tr><th>Уведомление</th><th>Аудитория</th><th>Получателей</th><th>Когда</th></tr>
+      {% for b in broadcasts %}
+      <tr>
+        <td>
+          <div style="font-weight:700">{{ b.title|truncatechars:36 }}</div>
+          <div class="muted" style="font-size:11px">{{ b.get_notification_type_display }}{% if b.created_by %} · {{ b.created_by.username }}{% endif %}</div>
+        </td>
+        <td>
+          {% if b.audience == 'all' %}<span class="badge badge-blue">Все</span>
+          {% elif b.audience == 'students' %}<span class="badge badge-green">Студенты</span>
+          {% elif b.audience == 'teachers' %}<span class="badge badge-yellow">Преподаватели</span>
+          {% else %}<span class="badge badge-gray">Выбранные ({{ b.recipients.count }})</span>{% endif %}
+        </td>
+        <td>
+          {% if b.sent_at %}<span class="badge badge-green">{{ b.sent_count }}</span>
+          {% else %}<span class="badge badge-gray">—</span>{% endif %}
+        </td>
+        <td class="muted" style="font-size:11px">{{ b.created_at|date:"d.m.Y H:i" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td class="muted" colspan="4">Рассылок ещё не было</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+
+<script>
+(function () {
+    'use strict';
+
+    var picker = document.getElementById('ntfUserPicker');
+    var searchInput = document.getElementById('ntfUserSearch');
+    var resultsBox = document.getElementById('ntfSearchResults');
+    var selectedBox = document.getElementById('ntfSelectedUsers');
+    var form = document.getElementById('ntfSendForm');
+    var selected = {}; 
+    var searchTimer = null;
+
+    window.ntfAudienceChanged = function () {
+        var val = form.querySelector('input[name="audience"]:checked').value;
+        picker.style.display = (val === 'selected') ? 'block' : 'none';
+    };
+
+    function esc(s) {
+        var d = document.createElement('div');
+        d.textContent = s == null ? '' : String(s);
+        return d.innerHTML;
+    }
+
+    function renderSelected() {
+        var html = '';
+        Object.keys(selected).forEach(function (id) {
+            var u = selected[id];
+            html += '<span style="display:inline-flex;align-items:center;gap:6px;padding:5px 10px;background:var(--accent-soft);color:var(--accent);border-radius:20px;font-size:12px;font-weight:700">'
+                + esc(u.username)
+                + '<button type="button" data-remove="' + esc(u.id) + '" style="background:none;border:none;color:inherit;cursor:pointer;font-size:14px;line-height:1;padding:0">&times;</button>'
+                + '<input type="hidden" name="user_ids" value="' + esc(u.id) + '">'
+                + '</span>';
+        });
+        selectedBox.innerHTML = html;
+    }
+
+    selectedBox.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-remove]');
+        if (!btn) return;
+        delete selected[btn.getAttribute('data-remove')];
+        renderSelected();
+    });
+
+    function doSearch(q) {
+        fetch('{% url "moderator:notifications_user_search" %}?q=' + encodeURIComponent(q), {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin'
+        })
+        .then(function (r) { return r.ok ? r.json() : { results: [] }; })
+        .then(function (data) {
+            if (!data.results.length) {
+                resultsBox.innerHTML = '<div style="padding:12px;font-size:12.5px;color:var(--muted);text-align:center">Никого не найдено</div>';
+                resultsBox.style.display = 'block';
+                return;
+            }
+            var html = '';
+            data.results.forEach(function (u) {
+                if (selected[u.id]) return;
+                html += '<button type="button" data-pick="' + esc(u.id) + '" data-username="' + esc(u.username) + '"'
+                    + ' style="display:flex;align-items:center;gap:8px;width:100%;padding:9px 12px;background:none;border:none;border-bottom:1px solid var(--border);color:var(--text);cursor:pointer;text-align:left;font-size:13px">'
+                    + '<span style="font-weight:700">' + esc(u.username) + '</span>'
+                    + '<span class="muted" style="font-size:11px;flex:1">' + esc(u.full_name || u.email) + '</span>'
+                    + (u.is_teacher ? '<span class="badge badge-blue" style="font-size:10px">Препод.</span>' : '<span class="badge badge-gray" style="font-size:10px">Студент</span>')
+                    + '</button>';
+            });
+            resultsBox.innerHTML = html || '<div style="padding:12px;font-size:12.5px;color:var(--muted);text-align:center">Все найденные уже выбраны</div>';
+            resultsBox.style.display = 'block';
+        })
+        .catch(function () {  });
+    }
+
+    resultsBox.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-pick]');
+        if (!btn) return;
+        var id = btn.getAttribute('data-pick');
+        selected[id] = { id: id, username: btn.getAttribute('data-username') };
+        renderSelected();
+        resultsBox.style.display = 'none';
+        searchInput.value = '';
+        searchInput.focus();
+    });
+
+    searchInput.addEventListener('input', function () {
+        clearTimeout(searchTimer);
+        var q = searchInput.value.trim();
+        if (q.length < 2) { resultsBox.style.display = 'none'; return; }
+        searchTimer = setTimeout(function () { doSearch(q); }, 300);
+    });
+
+    document.addEventListener('click', function (e) {
+        if (!resultsBox.contains(e.target) && e.target !== searchInput) {
+            resultsBox.style.display = 'none';
+        }
+    });
+
+    form.addEventListener('submit', function (e) {
+        var val = form.querySelector('input[name="audience"]:checked').value;
+        if (val === 'selected' && Object.keys(selected).length === 0) {
+            e.preventDefault();
+            alert('Выберите хотя бы одного получателя.');
+            return;
+        }
+        var btn = document.getElementById('ntfSubmitBtn');
+        btn.disabled = true;
+        btn.style.opacity = '.6';
+    });
+})();
+</script>
+{% endblock %}

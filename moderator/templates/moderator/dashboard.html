@@ -1,0 +1,161 @@
+{% extends 'moderator/base.html' %}
+
+{% block title %}Обзор{% endblock %}
+
+{% block content %}
+<h1 class="mod-page-title">Обзор платформы</h1>
+<p class="mod-page-sub">Полная статистика в реальном времени. Добро пожаловать, {{ request.user.first_name|default:request.user.username }}.</p>
+
+
+<div class="mod-grid" style="grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); margin-bottom:14px">
+  <div class="mod-card">
+    <div class="stat-value">{{ stats.total_users }}</div>
+    <div class="stat-label">Всего пользователей</div>
+    <div class="stat-extra">+{{ stats.new_users_week }} за неделю</div>
+  </div>
+  <div class="mod-card">
+    <div class="stat-value">{{ stats.teachers }}</div>
+    <div class="stat-label">Преподавателей</div>
+  </div>
+  <div class="mod-card">
+    <div class="stat-value">{{ stats.students }}</div>
+    <div class="stat-label">Студентов</div>
+  </div>
+  <div class="mod-card">
+    <div class="stat-value">{{ stats.active_today }}</div>
+    <div class="stat-label">Активны за сутки</div>
+  </div>
+  <div class="mod-card">
+    <div class="stat-value" style="color:var(--bad)">{{ stats.blocked_users }}</div>
+    <div class="stat-label">Заблокировано</div>
+  </div>
+</div>
+
+
+<div class="mod-grid" style="grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); margin-bottom:14px">
+  <div class="mod-card">
+    <div class="stat-value">{{ stats.courses }}</div>
+    <div class="stat-label">Курсов ({{ stats.published_courses }} опубл.)</div>
+  </div>
+  <div class="mod-card">
+    <div class="stat-value">{{ stats.enrollments }}</div>
+    <div class="stat-label">Записей на курсы</div>
+    <div class="stat-extra">+{{ stats.enrollments_week }} за неделю</div>
+  </div>
+  <div class="mod-card">
+    <div class="stat-value">{{ stats.videos }}</div>
+    <div class="stat-label">Видеоуроков</div>
+  </div>
+  <div class="mod-card">
+    <div class="stat-value">{{ stats.test_attempts }}</div>
+    <div class="stat-label">Попыток тестов</div>
+    <div class="stat-extra">+{{ stats.test_attempts_week }} за неделю</div>
+  </div>
+  <div class="mod-card">
+    <div class="stat-value">{{ stats.live_lessons }}</div>
+    <div class="stat-label">Живых уроков</div>
+  </div>
+</div>
+
+
+<div class="mod-grid" style="grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); margin-bottom:22px">
+  <div class="mod-card">
+    <div class="stat-value">{{ stats.chat_messages }}</div>
+    <div class="stat-label">Сообщений в чатах</div>
+    <div class="stat-extra">+{{ stats.messages_week }} за неделю</div>
+  </div>
+  <div class="mod-card">
+    <div class="stat-value">{{ stats.reels }}</div>
+    <div class="stat-label">Рилсов</div>
+  </div>
+  <div class="mod-card">
+    <div class="stat-value">{{ stats.posts }}</div>
+    <div class="stat-label">Постов</div>
+  </div>
+  <div class="mod-card">
+    <div class="stat-value" style="color:{% if stats.security_violations %}var(--bad){% else %}var(--good){% endif %}">{{ stats.security_violations }}</div>
+    <div class="stat-label">Нарушений безопасности</div>
+  </div>
+  <div class="mod-card">
+    <div class="stat-value" style="color:{% if stats.unresolved_feedback %}var(--warn){% else %}var(--good){% endif %}">{{ stats.unresolved_feedback }}</div>
+    <div class="stat-label">Необработанных жалоб</div>
+  </div>
+</div>
+
+<div class="mod-grid" style="grid-template-columns:repeat(auto-fit, minmax(320px, 1fr))">
+ 
+  <div class="mod-card">
+    <h3>Новые пользователи</h3>
+    <table class="mod-table">
+      {% for u in recent_users %}
+      <tr>
+        <td>
+          <a href="{% url 'moderator:user_detail' u.pk %}" style="font-weight:700;color:var(--accent)">{{ u.username }}</a>
+          <div class="muted" style="font-size:11px">{{ u.email|default:"—" }}</div>
+        </td>
+        <td>
+          {% if u.is_superuser %}<span class="badge badge-red">Админ</span>
+          {% elif u.is_moderator %}<span class="badge badge-yellow">Модератор</span>
+          {% elif u.is_teacher %}<span class="badge badge-blue">Преподаватель</span>
+          {% else %}<span class="badge badge-gray">Студент</span>{% endif %}
+        </td>
+        <td class="muted" style="font-size:11px">{{ u.date_joined|date:"d.m.Y" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td class="muted">Пока пусто</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+
+
+  <div class="mod-card">
+    <h3>Последние записи на курсы</h3>
+    <table class="mod-table">
+      {% for e in recent_enrollments %}
+      <tr>
+        <td style="font-weight:700">{{ e.student.username }}</td>
+        <td class="muted">{{ e.course.title|truncatechars:35 }}</td>
+        <td class="muted" style="font-size:11px">{{ e.enrolled_at|date:"d.m H:i" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td class="muted">Пока пусто</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  
+  <div class="mod-card">
+    <h3>Последние нарушения безопасности</h3>
+    <table class="mod-table">
+      {% for v in recent_violations %}
+      <tr>
+        <td style="font-weight:700">{{ v.user.username }}</td>
+        <td><span class="badge badge-red">{{ v.violation_type }}</span></td>
+        <td class="muted" style="font-size:11px">x{{ v.violation_count }}</td>
+      </tr>
+      {% empty %}
+      <tr><td class="muted" style="color:var(--good)">Нарушений нет</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  
+  <div class="mod-card">
+    <h3>Свежая обратная связь</h3>
+    <table class="mod-table">
+      {% for f in recent_feedback %}
+      <tr>
+        <td style="font-weight:700">{{ f.user.username|default:"Аноним" }}</td>
+        <td class="muted">{{ f.message|truncatechars:45 }}</td>
+        <td>
+          {% if f.is_resolved %}<span class="badge badge-green">Решено</span>
+          {% else %}<span class="badge badge-yellow">Ожидает</span>{% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td class="muted">Пока пусто</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}

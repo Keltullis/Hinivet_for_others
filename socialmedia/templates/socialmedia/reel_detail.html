@@ -1,0 +1,564 @@
+{% extends 'main/base.html' %}
+{% load static %}
+
+{% block title %}{% if processing %}Обработка рилса{% else %}Рилс — {{ reel.author.get_full_name|default:reel.author.username }}{% endif %} — Hinivet{% endblock %}
+
+{% block extra_styles %}
+
+.rd-page{padding:clamp(96px,14vh,140px) 0 clamp(60px,8vh,100px)}
+.rd-container{max-width:1060px;margin:0 auto;padding:0 20px}
+.rd-back{display:inline-flex;align-items:center;gap:8px;color:var(--accent-text);font-weight:700;font-size:14px;text-decoration:none;margin-bottom:22px}
+.rd-back:hover{text-decoration:underline}
+
+
+.rd-processing{max-width:520px;margin:0 auto;text-align:center;padding:50px 28px;border-radius:var(--radius);background:var(--card);border:1px solid var(--border);box-shadow:var(--shadow-card)}
+.rd-proc-spin{width:52px;height:52px;margin:0 auto 22px;border-radius:50%;border:4px solid var(--border-strong);border-top-color:var(--primary);animation:rdSpin .8s linear infinite}
+@keyframes rdSpin{to{transform:rotate(360deg)}}
+.rd-processing h1{font-family:var(--font-display);font-size:22px;color:var(--heading);margin:0 0 10px}
+.rd-processing p{color:var(--muted);font-size:14px;line-height:1.55;margin:0}
+.rd-proc-failed-icon{width:52px;height:52px;margin:0 auto 22px;border-radius:50%;background:rgba(220,38,38,.1);display:flex;align-items:center;justify-content:center;color:#DC2626}
+
+
+.rd-layout{display:flex;flex-direction:column;gap:26px}
+@media(min-width:900px){.rd-layout{flex-direction:row;align-items:flex-start}}
+
+
+.rd-player-col{flex-shrink:0;width:100%;max-width:400px;margin:0 auto}
+@media(min-width:900px){.rd-player-col{margin:0}}
+.rd-player{position:relative;aspect-ratio:9/16;border-radius:20px;overflow:hidden;background:#0A0614;box-shadow:var(--shadow-card)}
+.rd-video{width:100%;height:100%;object-fit:contain;display:block;cursor:pointer;background:#0A0614}
+.rd-pause{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .18s}
+.rd-player.rd-paused .rd-pause{opacity:1}
+.rd-pause span{display:flex;width:70px;height:70px;border-radius:50%;background:rgba(0,0,0,.5);align-items:center;justify-content:center;color:#fff;backdrop-filter:blur(6px)}
+.rd-mute{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.45);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px);z-index:5}
+.rd-progress{position:absolute;left:0;right:0;bottom:0;height:20px;display:flex;align-items:flex-end;cursor:pointer;z-index:5;touch-action:none}
+.rd-progress-track{width:100%;height:3px;background:rgba(255,255,255,.25);transition:height .15s}
+.rd-progress:hover .rd-progress-track{height:6px}
+.rd-progress-fill{height:100%;width:0;background:var(--primary)}
+.rd-feed-link{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--border);color:var(--accent-text);font-weight:700;font-size:14px;text-decoration:none;transition:border-color .2s}
+.rd-feed-link:hover{border-color:var(--primary)}
+
+
+.rd-info{flex:1;min-width:0}
+.rd-author{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.rd-avatar{width:48px;height:48px;border-radius:50%;object-fit:cover}
+.rd-av-fb{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,var(--primary),#B197F5);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;color:#fff}
+.rd-author-name{font-weight:800;font-size:16px;color:var(--heading)}
+.rd-date{font-size:13px;color:var(--muted)}
+.rd-desc{color:var(--text);font-size:15px;line-height:1.6;margin:0 0 18px;white-space:pre-line;word-break:break-word}
+.rd-stats-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:26px}
+.rd-stat-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--text);font-weight:700;font-size:14px;cursor:pointer;transition:all .2s;font-family:var(--font-body)}
+.rd-stat-btn:hover{border-color:var(--primary);color:var(--accent-text)}
+.rd-stat-btn svg{width:18px;height:18px}
+.rd-stat-btn.rd-liked{background:rgba(255,59,107,.08);border-color:rgba(255,59,107,.4);color:#E11D48}
+.rd-stat-btn.rd-liked svg{fill:#E11D48;color:#E11D48}
+.rd-stat-static{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;background:var(--bg-soft);color:var(--muted);font-weight:700;font-size:14px}
+.rd-stat-static svg{width:18px;height:18px}
+.rd-delete-btn{margin-left:auto;color:#DC2626!important;border-color:rgba(220,38,38,.3)!important}
+.rd-delete-btn:hover{background:rgba(220,38,38,.06)!important}
+
+
+.rd-comments{border-top:1px solid var(--border);padding-top:22px}
+.rd-comments h2{font-family:var(--font-display);font-size:18px;color:var(--heading);margin:0 0 16px}
+.rd-c-form{display:flex;gap:10px;align-items:flex-end;margin-bottom:8px}
+.rd-c-input{flex:1;resize:none;background:var(--card);border:1px solid var(--border);border-radius:14px;color:var(--text);font-family:var(--font-body);font-size:14px;line-height:1.45;padding:12px 14px;max-height:120px;outline:none;transition:border-color .2s}
+.rd-c-input:focus{border-color:var(--primary)}
+.rd-c-send{width:44px;height:44px;flex-shrink:0;border-radius:50%;border:none;background:var(--primary);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:opacity .2s}
+.rd-c-send:disabled{opacity:.4;cursor:default}
+.rd-c-limit{font-size:12px;color:var(--muted);margin-bottom:18px}
+.rd-c-login{padding:16px;border-radius:14px;background:var(--bg-soft);color:var(--muted);font-size:14px;margin-bottom:18px}
+.rd-c-login a{color:var(--accent-text);font-weight:700}
+.rd-reply-hint{display:none;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted);padding:0 4px 8px}
+.rd-reply-hint.rd-show{display:flex}
+.rd-reply-hint button{background:none;border:none;color:var(--accent-text);font-weight:700;font-size:12px;cursor:pointer}
+
+.rd-comment{display:flex;gap:12px;padding:16px 0;border-bottom:1px solid var(--border)}
+.rd-comment:last-child{border-bottom:none}
+.rd-c-av{width:38px;height:38px;border-radius:50%;object-fit:cover;flex-shrink:0}
+.rd-c-av-fb{width:38px;height:38px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,var(--primary),#B197F5);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff}
+.rd-c-main{flex:1;min-width:0}
+.rd-c-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.rd-c-name{font-size:14px;font-weight:800;color:var(--heading)}
+.rd-c-date{font-size:12px;color:var(--muted)}
+.rd-c-text{font-size:14px;line-height:1.5;color:var(--text);margin:4px 0 6px;word-break:break-word}
+.rd-c-actions{display:flex;gap:16px}
+.rd-c-btn{background:none;border:none;color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;padding:2px 0;display:inline-flex;align-items:center;gap:4px;font-family:var(--font-body)}
+.rd-c-btn:hover{color:var(--accent-text)}
+.rd-c-btn.rd-liked{color:#E11D48}
+.rd-c-replies{margin-top:10px;padding-left:16px;border-left:2px solid var(--border)}
+.rd-c-empty{padding:30px 0;text-align:center;color:var(--muted);font-size:14px}
+
+
+.rd-toast{position:fixed;bottom:28px;left:50%;transform:translate(-50%,20px);z-index:1400;background:var(--heading);color:#fff;border-radius:12px;padding:11px 20px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:all .25s var(--ease-out)}
+.rd-toast.rd-show{opacity:1;transform:translate(-50%,0)}
+{% endblock %}
+
+{% block content %}
+<div class="rd-page">
+  <div class="rd-container">
+    <a class="rd-back" href="{% url 'socialmedia:reels_gallery' %}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      Все рилсы
+    </a>
+
+    {% if processing %}
+    
+    <div class="rd-processing" id="rdProcessing" data-status-url="{{ status_url }}" data-failed="{{ processing_failed|yesno:'1,0' }}">
+      {% if processing_failed %}
+        <div class="rd-proc-failed-icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg>
+        </div>
+        <h1>Не удалось обработать видео</h1>
+        <p>При обработке произошла ошибка. Попробуйте загрузить видео ещё раз — возможно, файл повреждён или имеет неподдерживаемый формат.</p>
+        <p style="margin-top:16px"><a class="rd-back" style="margin:0" href="{% url 'socialmedia:create_reel' %}">Создать новый рилс →</a></p>
+      {% else %}
+        <div class="rd-proc-spin"></div>
+        <h1>Видео обрабатывается</h1>
+        <p>Мы сжимаем видео и готовим его к публикации. Обычно это занимает меньше минуты — страница обновится автоматически.</p>
+      {% endif %}
+    </div>
+
+    {% else %}
+  
+    <div class="rd-layout"
+         id="rdDetail"
+         data-reel-id="{{ reel.id }}"
+         data-authenticated="{{ user.is_authenticated|yesno:'1,0' }}"
+         data-login-url="/accounts/login/?next={{ request.path }}">
+      {% csrf_token %}
+
+      <div class="rd-player-col">
+        <div class="rd-player" id="rdPlayer">
+          <video class="rd-video" id="rdVideo" playsinline loop autoplay muted
+                 src="{{ reel.playback_url }}"
+                 {% if reel.thumbnail %}poster="{{ reel.thumbnail.url }}"{% endif %}></video>
+          <div class="rd-pause" aria-hidden="true">
+            <span><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+          </div>
+          <button class="rd-mute" id="rdMute" type="button" aria-label="Включить звук">
+            <svg id="rdMuteOff" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+            <svg id="rdMuteOn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          </button>
+          <div class="rd-progress" id="rdProgress" aria-label="Перемотка">
+            <div class="rd-progress-track"><div class="rd-progress-fill" id="rdFill"></div></div>
+          </div>
+        </div>
+        <a class="rd-feed-link" href="{% url 'socialmedia:reels_feed' %}?start={{ reel.id }}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="4"/><path d="M10 8.5l6 3.5-6 3.5z" fill="currentColor" stroke="none"/></svg>
+          Смотреть в ленте
+        </a>
+      </div>
+
+      <div class="rd-info">
+        <div class="rd-author">
+          {% if reel.author.avatar %}
+            <img class="rd-avatar" src="{{ reel.author.avatar.url }}" alt="">
+          {% else %}
+            <div class="rd-av-fb">{{ reel.author.username|slice:":2"|upper }}</div>
+          {% endif %}
+          <div>
+            <div class="rd-author-name">{{ reel.author.get_full_name|default:reel.author.username }}</div>
+            <div class="rd-date">{{ reel.created_at|date:"j E Y, H:i" }}</div>
+          </div>
+        </div>
+
+        {% if reel.description %}
+        <p class="rd-desc">{{ reel.description }}</p>
+        {% endif %}
+
+        <div class="rd-stats-row">
+          <button class="rd-stat-btn {% if user_liked %}rd-liked{% endif %}" id="rdLike" type="button"
+                  data-url="{% url 'socialmedia:toggle_like' reel_id=reel.id %}">
+            <svg viewBox="0 0 24 24" fill="{% if user_liked %}currentColor{% else %}none{% endif %}" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            <span id="rdLikesCount">{{ reel.likes_count }}</span>
+          </button>
+          <span class="rd-stat-static">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            {{ reel.views_count }}
+          </span>
+          <button class="rd-stat-btn" id="rdShare" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+            Поделиться
+          </button>
+          {% if is_owner %}
+          <button class="rd-stat-btn rd-delete-btn" id="rdDelete" type="button"
+                  data-url="{% url 'socialmedia:delete_reel' reel_id=reel.id %}"
+                  data-redirect="{% url 'socialmedia:reels_gallery' %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+            Удалить
+          </button>
+          {% endif %}
+        </div>
+
+        <div class="rd-comments">
+          <h2>Комментарии (<span id="rdCommentsCount">{{ reel.comments_count }}</span>)</h2>
+
+          {% if user.is_authenticated %}
+          <div class="rd-reply-hint" id="rdReplyHint">
+            <span id="rdReplyName"></span>
+            <button type="button" id="rdReplyCancel">Отмена</button>
+          </div>
+          <div class="rd-c-form">
+            <textarea class="rd-c-input" id="rdInput" rows="1" maxlength="500" placeholder="Написать комментарий..."
+                      data-url="{% url 'socialmedia:add_comment' reel_id=reel.id %}"
+                      {% if remaining_comments <= 0 %}disabled{% endif %}></textarea>
+            <button class="rd-c-send" id="rdSend" type="button" disabled aria-label="Отправить">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg>
+            </button>
+          </div>
+          <div class="rd-c-limit" id="rdLimit">
+            {% if remaining_comments > 0 %}Осталось комментариев: {{ remaining_comments }} из {{ max_comments }}{% else %}Лимит комментариев исчерпан{% endif %}
+          </div>
+          {% else %}
+          <div class="rd-c-login"><a href="/accounts/login/?next={{ request.path }}">Войдите</a>, чтобы оставить комментарий.</div>
+          {% endif %}
+
+          <div id="rdCommentsList">
+            {% for comment in comments %}
+            <div class="rd-comment" data-comment-id="{{ comment.id }}">
+              {% if comment.user.avatar %}
+                <img class="rd-c-av" src="{{ comment.user.avatar.url }}" alt="">
+              {% else %}
+                <div class="rd-c-av-fb">{{ comment.user.username|slice:":2"|upper }}</div>
+              {% endif %}
+              <div class="rd-c-main">
+                <div class="rd-c-top">
+                  <span class="rd-c-name">{{ comment.user.get_full_name|default:comment.user.username }}</span>
+                  <span class="rd-c-date">{{ comment.created_at|date:"j E, H:i" }}</span>
+                </div>
+                <p class="rd-c-text">{{ comment.text }}</p>
+                <div class="rd-c-actions">
+                  <button class="rd-c-btn rd-c-like {% if comment.id in user_comment_likes %}rd-liked{% endif %}" type="button"
+                          data-url="{% url 'socialmedia:toggle_comment_like' comment_id=comment.id %}">
+                    ♥ <span>{{ comment.likes_count }}</span>
+                  </button>
+                  <button class="rd-c-btn rd-c-reply" type="button"
+                          data-id="{{ comment.id }}"
+                          data-name="{{ comment.user.get_full_name|default:comment.user.username }}">Ответить</button>
+                  {% if user.is_authenticated and comment.user_id == user.id or user.is_staff %}
+                  <button class="rd-c-btn rd-c-del" type="button"
+                          data-url="{% url 'socialmedia:delete_comment' comment_id=comment.id %}">Удалить</button>
+                  {% endif %}
+                </div>
+                {% if comment.replies.all %}
+                <div class="rd-c-replies">
+                  {% for reply in comment.replies.all %}
+                  {% if reply.is_active %}
+                  <div class="rd-comment" data-comment-id="{{ reply.id }}">
+                    {% if reply.user.avatar %}
+                      <img class="rd-c-av" src="{{ reply.user.avatar.url }}" alt="">
+                    {% else %}
+                      <div class="rd-c-av-fb">{{ reply.user.username|slice:":2"|upper }}</div>
+                    {% endif %}
+                    <div class="rd-c-main">
+                      <div class="rd-c-top">
+                        <span class="rd-c-name">{{ reply.user.get_full_name|default:reply.user.username }}</span>
+                        <span class="rd-c-date">{{ reply.created_at|date:"j E, H:i" }}</span>
+                      </div>
+                      <p class="rd-c-text">{{ reply.text }}</p>
+                      <div class="rd-c-actions">
+                        <button class="rd-c-btn rd-c-like" type="button"
+                                data-url="{% url 'socialmedia:toggle_comment_like' comment_id=reply.id %}">
+                          ♥ <span>{{ reply.likes_count }}</span>
+                        </button>
+                        <button class="rd-c-btn rd-c-reply" type="button"
+                                data-id="{{ reply.id }}"
+                                data-name="{{ reply.user.get_full_name|default:reply.user.username }}">Ответить</button>
+                        {% if user.is_authenticated and reply.user_id == user.id or user.is_staff %}
+                        <button class="rd-c-btn rd-c-del" type="button"
+                                data-url="{% url 'socialmedia:delete_comment' comment_id=reply.id %}">Удалить</button>
+                        {% endif %}
+                      </div>
+                    </div>
+                  </div>
+                  {% endif %}
+                  {% endfor %}
+                </div>
+                {% endif %}
+              </div>
+            </div>
+            {% empty %}
+            <div class="rd-c-empty" id="rdCEmpty">Пока нет комментариев. Будьте первым!</div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="rd-toast" id="rdToast"></div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+  'use strict';
+
+  function toast(msg) {
+    var t = document.getElementById('rdToast');
+    t.textContent = msg;
+    t.classList.add('rd-show');
+    clearTimeout(t._h);
+    t._h = setTimeout(function () { t.classList.remove('rd-show'); }, 2200);
+  }
+
+  
+  var proc = document.getElementById('rdProcessing');
+  if (proc) {
+    if (proc.dataset.failed !== '1') {
+      var attempts = 0;
+      var timer = setInterval(function () {
+        attempts++;
+        if (attempts > 150) { clearInterval(timer); return; } // ~7,5 минут максимум
+        fetch(proc.dataset.statusUrl)
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            if (data.processed || data.failed) {
+              clearInterval(timer);
+              window.location.reload();
+            }
+          })
+          .catch(function () {});
+      }, 3000);
+    }
+    return;
+  }
+
+ 
+  var root = document.getElementById('rdDetail');
+  if (!root) return;
+
+  var isAuth = root.dataset.authenticated === '1';
+  var loginUrl = root.dataset.loginUrl;
+  var csrf = (root.querySelector('input[name=csrfmiddlewaretoken]') || {}).value || '';
+
+  function requireAuth() {
+    if (isAuth) return true;
+    window.location.href = loginUrl;
+    return false;
+  }
+
+  function post(url, data) {
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': csrf, 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: data ? new URLSearchParams(data).toString() : ''
+    }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, data: j }; }); });
+  }
+
+  function esc(s) {
+    var d = document.createElement('div');
+    d.textContent = s == null ? '' : String(s);
+    return d.innerHTML;
+  }
+
+  
+  var player = document.getElementById('rdPlayer');
+  var video = document.getElementById('rdVideo');
+  var fill = document.getElementById('rdFill');
+  var progress = document.getElementById('rdProgress');
+
+  video.addEventListener('click', function () {
+    if (video.paused) { video.play(); player.classList.remove('rd-paused'); }
+    else { video.pause(); player.classList.add('rd-paused'); }
+  });
+  video.addEventListener('timeupdate', function () {
+    if (video.duration) fill.style.width = (video.currentTime / video.duration * 100) + '%';
+  });
+  function seekTo(clientX) {
+    var rect = progress.getBoundingClientRect();
+    var ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+    if (video.duration) video.currentTime = ratio * video.duration;
+  }
+  progress.addEventListener('pointerdown', function (e) {
+    progress.setPointerCapture(e.pointerId);
+    progress._drag = true;
+    seekTo(e.clientX);
+  });
+  progress.addEventListener('pointermove', function (e) { if (progress._drag) seekTo(e.clientX); });
+  progress.addEventListener('pointerup', function () { progress._drag = false; });
+
+  var muteBtn = document.getElementById('rdMute');
+  muteBtn.addEventListener('click', function () {
+    video.muted = !video.muted;
+    document.getElementById('rdMuteOff').style.display = video.muted ? '' : 'none';
+    document.getElementById('rdMuteOn').style.display = video.muted ? 'none' : '';
+    muteBtn.setAttribute('aria-label', video.muted ? 'Включить звук' : 'Выключить звук');
+  });
+
+  
+  var likeBtn = document.getElementById('rdLike');
+  likeBtn.addEventListener('click', function () {
+    if (!requireAuth()) return;
+    post(likeBtn.dataset.url).then(function (res) {
+      if (!res.ok) { toast(res.data.error || 'Ошибка'); return; }
+      likeBtn.classList.toggle('rd-liked', res.data.liked);
+      likeBtn.querySelector('svg').setAttribute('fill', res.data.liked ? 'currentColor' : 'none');
+      document.getElementById('rdLikesCount').textContent = res.data.likes_count;
+    }).catch(function () { toast('Ошибка сети'); });
+  });
+
+ 
+  document.getElementById('rdShare').addEventListener('click', function () {
+    var link = window.location.href;
+    if (navigator.share) {
+      navigator.share({ title: document.title, url: link }).catch(function () {});
+    } else {
+      (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(
+        function () { toast('Ссылка скопирована'); },
+        function () { toast('Не удалось скопировать'); }
+      );
+    }
+  });
+
+  
+  var delBtn = document.getElementById('rdDelete');
+  if (delBtn) delBtn.addEventListener('click', function () {
+    if (!confirm('Удалить этот рилс безвозвратно?')) return;
+    post(delBtn.dataset.url).then(function (res) {
+      if (res.ok && res.data.success) window.location.href = delBtn.dataset.redirect;
+      else toast(res.data.error || 'Не удалось удалить');
+    }).catch(function () { toast('Ошибка сети'); });
+  });
+
+ 
+  var list = document.getElementById('rdCommentsList');
+  var countEl = document.getElementById('rdCommentsCount');
+  var input = document.getElementById('rdInput');
+  var sendBtn = document.getElementById('rdSend');
+  var limitEl = document.getElementById('rdLimit');
+  var replyHint = document.getElementById('rdReplyHint');
+  var replyName = document.getElementById('rdReplyName');
+  var replyTo = null;
+
+  function wireComment(el) {
+    var like = el.querySelector(':scope > .rd-c-main > .rd-c-actions > .rd-c-like') || el.querySelector('.rd-c-like');
+    if (like && !like._wired) {
+      like._wired = true;
+      like.addEventListener('click', function () {
+        if (!requireAuth()) return;
+        post(like.dataset.url).then(function (res) {
+          if (!res.ok) { toast(res.data.error || 'Ошибка'); return; }
+          like.classList.toggle('rd-liked', res.data.liked);
+          like.querySelector('span').textContent = res.data.likes_count;
+        });
+      });
+    }
+    var reply = el.querySelector('.rd-c-reply');
+    if (reply && !reply._wired) {
+      reply._wired = true;
+      reply.addEventListener('click', function () {
+        if (!requireAuth() || !input) return;
+        replyTo = reply.dataset.id;
+        replyName.textContent = 'Ответ пользователю ' + reply.dataset.name;
+        replyHint.classList.add('rd-show');
+        input.focus();
+      });
+    }
+    el.querySelectorAll('.rd-c-del').forEach(function (btn) {
+      if (btn._wired) return;
+      btn._wired = true;
+      btn.addEventListener('click', function () {
+        if (!confirm('Удалить комментарий?')) return;
+        post(btn.dataset.url).then(function (res) {
+          if (!res.ok) { toast(res.data.error || 'Ошибка'); return; }
+          var node = btn.closest('.rd-comment');
+          if (node) node.remove();
+          if (typeof res.data.comments_count === 'number') countEl.textContent = res.data.comments_count;
+        });
+      });
+    });
+  }
+  document.querySelectorAll('#rdCommentsList .rd-comment').forEach(wireComment);
+
+  if (replyHint) document.getElementById('rdReplyCancel').addEventListener('click', function () {
+    replyTo = null;
+    replyHint.classList.remove('rd-show');
+  });
+
+  function buildCommentNode(c) {
+    var el = document.createElement('div');
+    el.className = 'rd-comment';
+    el.dataset.commentId = c.id;
+    var av = c.user.avatar
+      ? '<img class="rd-c-av" src="' + esc(c.user.avatar) + '" alt="">'
+      : '<div class="rd-c-av-fb">' + esc(c.user.initials) + '</div>';
+    el.innerHTML = av +
+      '<div class="rd-c-main">' +
+        '<div class="rd-c-top"><span class="rd-c-name">' + esc(c.user.name) + '</span>' +
+        '<span class="rd-c-date">только что</span></div>' +
+        '<p class="rd-c-text">' + esc(c.text) + '</p>' +
+        '<div class="rd-c-actions">' +
+          '<button class="rd-c-btn rd-c-like" type="button" data-url="' +
+            "{% url 'socialmedia:toggle_comment_like' comment_id='00000000-0000-0000-0000-000000000000' %}".replace('00000000-0000-0000-0000-000000000000', c.id) +
+          '">♥ <span>0</span></button>' +
+          '<button class="rd-c-btn rd-c-reply" type="button" data-id="' + esc(c.id) + '" data-name="' + esc(c.user.name) + '">Ответить</button>' +
+          '<button class="rd-c-btn rd-c-del" type="button" data-url="' +
+            "{% url 'socialmedia:delete_comment' comment_id='00000000-0000-0000-0000-000000000000' %}".replace('00000000-0000-0000-0000-000000000000', c.id) +
+          '">Удалить</button>' +
+        '</div>' +
+        (!c.parent_id ? '<div class="rd-c-replies" style="display:none"></div>' : '') +
+      '</div>';
+    wireComment(el);
+    return el;
+  }
+
+  if (input) {
+    input.addEventListener('input', function () {
+      sendBtn.disabled = !input.value.trim();
+      input.style.height = 'auto';
+      input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+    });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        if (e.isComposing || e.keyCode === 229) return;
+        e.preventDefault();
+        sendBtn.click();
+      }
+    });
+    sendBtn.addEventListener('click', function () {
+      var text = input.value.trim();
+      if (!text) return;
+      sendBtn.disabled = true;
+      var payload = { text: text };
+      if (replyTo) payload.parent_id = replyTo;
+      post(input.dataset.url, payload).then(function (res) {
+        if (!res.ok) { toast(res.data.error || 'Не удалось отправить'); sendBtn.disabled = false; return; }
+        var c = res.data.comment;
+        var empty = document.getElementById('rdCEmpty');
+        if (empty) empty.remove();
+        var node = buildCommentNode(c);
+        if (c.parent_id) {
+          var parentEl = list.querySelector('[data-comment-id="' + c.parent_id + '"]');
+          var parent = parentEl ? parentEl.querySelector('.rd-c-replies') : null;
+          if (!parent && parentEl) {
+          
+            parent = document.createElement('div');
+            parent.className = 'rd-c-replies';
+            var main = parentEl.querySelector('.rd-c-main');
+            if (main) main.appendChild(parent);
+          }
+          if (parent) { parent.style.display = ''; parent.appendChild(node); }
+          else list.insertBefore(node, list.firstChild);
+        } else {
+          list.insertBefore(node, list.firstChild);
+        }
+        if (typeof res.data.comments_count === 'number') countEl.textContent = res.data.comments_count;
+        if (typeof res.data.remaining === 'number' && limitEl) {
+          limitEl.textContent = res.data.remaining > 0
+            ? 'Осталось комментариев: ' + res.data.remaining
+            : 'Лимит комментариев исчерпан';
+          input.disabled = res.data.remaining <= 0;
+        }
+        input.value = '';
+        input.style.height = 'auto';
+        replyTo = null;
+        replyHint.classList.remove('rd-show');
+      }).catch(function () { toast('Ошибка сети'); sendBtn.disabled = false; });
+    });
+  }
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,345 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+
+{% block title %}{{ module.title }}{% endblock %}
+
+{% block breadcrumb %}
+<span class="mx-2">/</span>
+<a href="{% url 'teachers:module_list' %}" class="hover:text-primary-600 transition-colors">Модули</a>
+<span class="mx-2">/</span>
+<span class="truncate max-w-[200px]">{{ module.title }}</span>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+   
+    <div class="card overflow-hidden">
+        {% if module.cover_image %}
+        <div class="h-48 bg-gradient-to-r from-primary-600 to-primary-800 relative">
+            <img src="{{ module.cover_image.url }}" alt="{{ module.title }}" class="w-full h-full object-cover opacity-30">
+            <div class="absolute inset-0 flex items-end p-6 bg-gradient-to-t from-black/60">
+                <div>
+                    <div class="flex items-center gap-3 mb-2">
+                        <span class="badge {% if module.is_published %}badge-success{% else %}badge-warning{% endif %}">
+                            {% if module.is_published %}Опубликован{% else %}Черновик{% endif %}
+                        </span>
+                        <span class="text-white/80 text-sm">{{ module.language.name }} &bull; {{ module.get_level_display }}</span>
+                    </div>
+                    <h1 class="text-3xl font-bold text-white">{{ module.title }}</h1>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="p-6 bg-gradient-to-r from-primary-600 to-primary-800">
+            <div class="flex items-center gap-3 mb-2">
+                <span class="badge {% if module.is_published %}bg-white/20 text-white{% else %}bg-yellow-400/20 text-yellow-200{% endif %}">
+                    {% if module.is_published %}Опубликован{% else %}Черновик{% endif %}
+                </span>
+                <span class="text-white/80 text-sm">{{ module.language.name }} &bull; {{ module.get_level_display }}</span>
+            </div>
+            <h1 class="text-3xl font-bold text-white">{{ module.title }}</h1>
+        </div>
+        {% endif %}
+        
+        <div class="p-6">
+            <div class="flex flex-wrap items-center gap-4">
+                <a href="{% url 'teachers:module_edit' module.pk %}" class="btn-primary flex items-center gap-2 px-5 py-2.5 rounded-lg">
+                    <i class="fas fa-edit"></i>
+                    <span>Редактировать</span>
+                </a>
+                <a href="{% url 'teachers:lesson_create' %}?module={{ module.pk }}" class="btn-secondary flex items-center gap-2 px-5 py-2.5 rounded-lg">
+                    <i class="fas fa-plus"></i>
+                    <span>Добавить урок</span>
+                </a>
+                <button onclick="togglePublish()" class="btn-secondary flex items-center gap-2 px-5 py-2.5 rounded-lg">
+                    <i class="fas {% if module.is_published %}fa-eye-slash{% else %}fa-eye{% endif %}"></i>
+                    <span>{% if module.is_published %}Снять с публикации{% else %}Опубликовать{% endif %}</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      
+        <div class="lg:col-span-2 space-y-6">
+           
+            <div class="card p-6">
+                <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                    <i class="fas fa-align-left text-primary-600"></i>
+                    Описание модуля
+                </h2>
+                <p class="text-secondary leading-relaxed">{{ module.description|default:"Описание не добавлено" }}</p>
+            </div>
+
+          
+            {% if module.objectives.all %}
+            <div class="card p-6">
+                <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                    <i class="fas fa-bullseye text-primary-600"></i>
+                    Цели обучения
+                </h2>
+                <div class="space-y-3">
+                    {% for objective in module.objectives.all %}
+                    <div class="flex items-start gap-3">
+                        <span class="w-6 h-6 rounded-full bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center text-primary-600 dark:text-primary-400 text-sm flex-shrink-0 mt-0.5">
+                            <i class="fas fa-check text-xs"></i>
+                        </span>
+                        <p>{{ objective.text }}</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+           
+            <div class="card p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg font-semibold flex items-center gap-2">
+                        <i class="fas fa-book-open text-primary-600"></i>
+                        Уроки модуля
+                    </h2>
+                    <a href="{% url 'teachers:lesson_create' %}?module={{ module.pk }}" class="text-primary-600 hover:text-primary-700 text-sm font-medium">
+                        <i class="fas fa-plus mr-1"></i>Добавить
+                    </a>
+                </div>
+                
+                <div class="space-y-3" id="lessons-sortable">
+                    {% for lesson in module.lessons.all %}
+                    <div class="flex items-center gap-4 p-4 bg-secondary rounded-lg group" data-lesson-id="{{ lesson.pk }}">
+                        <div class="cursor-move text-muted opacity-0 group-hover:opacity-100 transition-opacity">
+                            <i class="fas fa-grip-vertical"></i>
+                        </div>
+                        <div class="w-10 h-10 rounded-lg bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center text-primary-600 dark:text-primary-400 font-bold">
+                            {{ lesson.order }}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <h3 class="font-medium truncate">{{ lesson.title }}</h3>
+                            <div class="flex items-center gap-3 text-sm text-muted">
+                                <span><i class="fas fa-clock mr-1"></i>{{ lesson.duration|default:"--" }} мин</span>
+                                {% if lesson.video %}
+                                <span><i class="fas fa-video mr-1"></i>Видео</span>
+                                {% endif %}
+                                {% if lesson.tests.count > 0 %}
+                                <span><i class="fas fa-clipboard-check mr-1"></i>{{ lesson.tests.count }} тестов</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <span class="badge {% if lesson.is_published %}badge-success{% else %}badge-warning{% endif %}">
+                            {% if lesson.is_published %}Опубликован{% else %}Черновик{% endif %}
+                        </span>
+                        <div class="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <a href="{% url 'teachers:lesson_detail' lesson.pk %}" class="p-2 rounded-lg hover:bg-tertiary transition-colors" title="Просмотр">
+                                <i class="fas fa-eye text-muted"></i>
+                            </a>
+                            <a href="{% url 'teachers:lesson_edit' lesson.pk %}" class="p-2 rounded-lg hover:bg-tertiary transition-colors" title="Редактировать">
+                                <i class="fas fa-edit text-primary-600"></i>
+                            </a>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="text-center py-8">
+                        <div class="w-16 h-16 rounded-full bg-tertiary mx-auto flex items-center justify-center mb-4">
+                            <i class="fas fa-book-open text-2xl text-muted"></i>
+                        </div>
+                        <p class="text-muted mb-4">В этом модуле пока нет уроков</p>
+                        <a href="{% url 'teachers:lesson_create' %}?module={{ module.pk }}" class="btn-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-lg">
+                            <i class="fas fa-plus"></i>
+                            <span>Создать первый урок</span>
+                        </a>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+       
+        <div class="space-y-6">
+          
+            <div class="card p-6">
+                <h2 class="text-lg font-semibold mb-4">Статистика</h2>
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <span class="text-secondary">Уроков</span>
+                        <span class="font-semibold">{{ module.lessons.count }}</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-secondary">Тестов</span>
+                        <span class="font-semibold">{{ module.total_tests }}</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-secondary">Упражнений</span>
+                        <span class="font-semibold">{{ module.total_exercises }}</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-secondary">Материалов</span>
+                        <span class="font-semibold">{{ module.total_materials }}</span>
+                    </div>
+                    <hr class="border-default">
+                    <div class="flex items-center justify-between">
+                        <span class="text-secondary">Общая длительность</span>
+                        <span class="font-semibold">{{ module.total_duration|default:"--" }} мин</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-secondary">Студентов</span>
+                        <span class="font-semibold">{{ module.enrolled_students }}</span>
+                    </div>
+                </div>
+            </div>
+
+           
+            <div class="card p-6">
+                <h2 class="text-lg font-semibold mb-4">Готовность модуля</h2>
+                <div class="space-y-4">
+                    <div>
+                        <div class="flex items-center justify-between text-sm mb-2">
+                            <span class="text-secondary">Заполненность</span>
+                            <span class="font-medium">{{ module.completion_percentage|default:0 }}%</span>
+                        </div>
+                        <div class="progress-bar h-2">
+                            <div class="progress-fill" style="width: {{ module.completion_percentage|default:0 }}%"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-2">
+                        <div class="flex items-center gap-2 text-sm {% if module.description %}text-green-600{% else %}text-muted{% endif %}">
+                            <i class="fas {% if module.description %}fa-check-circle{% else %}fa-circle{% endif %}"></i>
+                            <span>Описание добавлено</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-sm {% if module.cover_image %}text-green-600{% else %}text-muted{% endif %}">
+                            <i class="fas {% if module.cover_image %}fa-check-circle{% else %}fa-circle{% endif %}"></i>
+                            <span>Обложка загружена</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-sm {% if module.lessons.count > 0 %}text-green-600{% else %}text-muted{% endif %}">
+                            <i class="fas {% if module.lessons.count > 0 %}fa-check-circle{% else %}fa-circle{% endif %}"></i>
+                            <span>Добавлены уроки</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-sm {% if module.objectives.count > 0 %}text-green-600{% else %}text-muted{% endif %}">
+                            <i class="fas {% if module.objectives.count > 0 %}fa-check-circle{% else %}fa-circle{% endif %}"></i>
+                            <span>Указаны цели обучения</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+         
+            <div class="card p-6">
+                <h2 class="text-lg font-semibold mb-4">Информация</h2>
+                <div class="space-y-3 text-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-secondary">Создан</span>
+                        <span>{{ module.created_at|date:"d.m.Y" }}</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-secondary">Обновлён</span>
+                        <span>{{ module.updated_at|date:"d.m.Y" }}</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-secondary">Порядок</span>
+                        <span>{{ module.order }}</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-secondary">Последовательный</span>
+                        <span>{% if module.is_sequential %}Да{% else %}Нет{% endif %}</span>
+                    </div>
+                </div>
+            </div>
+
+            
+            <div class="card p-6 border-red-200 dark:border-red-900">
+                <h2 class="text-lg font-semibold mb-4 text-red-600">Опасная зона</h2>
+                <p class="text-sm text-secondary mb-4">Удаление модуля приведёт к удалению всех его уроков, тестов и материалов.</p>
+                <button onclick="confirmDelete()" class="w-full bg-red-500 hover:bg-red-600 text-white py-2.5 rounded-lg transition-colors">
+                    <i class="fas fa-trash mr-2"></i>Удалить модуль
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div id="delete-modal" class="fixed inset-0 z-50 hidden">
+    <div class="modal-backdrop absolute inset-0" onclick="closeDeleteModal()"></div>
+    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md">
+        <div class="card p-6">
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 rounded-full bg-red-100 dark:bg-red-900/30 mx-auto flex items-center justify-center mb-4">
+                    <i class="fas fa-exclamation-triangle text-2xl text-red-500"></i>
+                </div>
+                <h3 class="text-lg font-semibold mb-2">Удалить модуль "{{ module.title }}"?</h3>
+                <p class="text-secondary">Это действие нельзя отменить. Все {{ module.lessons.count }} уроков модуля будут удалены.</p>
+            </div>
+            <form action="{% url 'teachers:module_delete' module.pk %}" method="post">
+                {% csrf_token %}
+                <div class="flex gap-3">
+                    <button type="button" onclick="closeDeleteModal()" class="flex-1 btn-secondary py-2.5 rounded-lg">
+                        Отмена
+                    </button>
+                    <button type="submit" class="flex-1 bg-red-500 hover:bg-red-600 text-white py-2.5 rounded-lg transition-colors">
+                        Удалить
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+<script>
+  
+    const lessonsContainer = document.getElementById('lessons-sortable');
+    if (lessonsContainer && lessonsContainer.children.length > 0) {
+        new Sortable(lessonsContainer, {
+            animation: 150,
+            handle: '.cursor-move',
+            onEnd: function(evt) {
+                const lessons = Array.from(lessonsContainer.children).map((el, index) => ({
+                    id: el.dataset.lessonId,
+                    order: index + 1
+                }));
+                
+                fetch('{% url "teachers:reorder_lessons" module.pk %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    },
+                    body: JSON.stringify({ lessons })
+                }).then(response => {
+                    if (response.ok) {
+                        // Update order numbers
+                        lessonsContainer.querySelectorAll('[data-lesson-id]').forEach((el, index) => {
+                            el.querySelector('.w-10').textContent = index + 1;
+                        });
+                    }
+                });
+            }
+        });
+    }
+    
+    function confirmDelete() {
+        document.getElementById('delete-modal').classList.remove('hidden');
+    }
+    
+    function closeDeleteModal() {
+        document.getElementById('delete-modal').classList.add('hidden');
+    }
+    
+    function togglePublish() {
+        fetch('{% url "teachers:module_toggle_publish" module.pk %}', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}'
+            }
+        }).then(response => {
+            if (response.ok) {
+                location.reload();
+            }
+        });
+    }
+    
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeDeleteModal();
+    });
+</script>
+{% endblock %}

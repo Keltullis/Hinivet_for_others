@@ -1,0 +1,808 @@
+{% extends 'students/sidebar_student.html' %}
+
+{% block title %}Главная — Hinivet{% endblock %}
+
+{% block extra_css %}
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap');
+*, *::before, *::after { font-family: 'Nunito', sans-serif; }
+
+:root {
+    --dash-surface: #ffffff;
+    --dash-surface-2: #f7f8fb;
+    --dash-border: #e8edf2;
+    --dash-text: #1a1a2e;
+    --dash-muted: #8a9bb0;
+    --dash-faint: #b0bec8;
+    --dash-accent: #7c6aff;
+    --dash-accent-deep: #4d3cb7;
+    --dash-accent-soft: #f0edff;
+    --dash-accent-border: #d8d0ff;
+    --dash-track: #eef0f6;
+    --dash-green: #3a8c00;
+    --dash-green-soft: #eaf8e6;
+    --dash-blue: #1c7dbf;
+    --dash-blue-soft: #e6f4fd;
+    --dash-orange: #ff9600;
+    --dash-orange-soft: #fff3e0;
+    --dash-gold: #ffc800;
+    --dash-gold-soft: #fffbe6;
+}
+html.dark {
+    --dash-surface: #1b1c26;
+    --dash-surface-2: #232430;
+    --dash-border: #2c2d3a;
+    --dash-text: #edeef4;
+    --dash-muted: #9aa2b8;
+    --dash-faint: #6c7488;
+    --dash-accent-soft: rgba(124,106,255,.12);
+    --dash-accent-border: rgba(124,106,255,.25);
+    --dash-track: #2a2b38;
+    --dash-green-soft: rgba(58,140,0,.15);
+    --dash-blue-soft: rgba(28,125,191,.15);
+    --dash-orange-soft: rgba(197,112,0,.15);
+    --dash-gold-soft: rgba(197,112,0,.15);
+}
+
+
+.dash-hero {
+    border-radius: 20px;
+    overflow: hidden;
+    border: 1px solid var(--dash-border);
+    background: var(--dash-surface);
+    margin-bottom: 20px;
+}
+.dash-hero__top {
+    padding: 26px 28px 22px;
+    background:
+        radial-gradient(circle at 88% 15%, rgba(255,255,255,.18), transparent 45%),
+        radial-gradient(circle at 8% 95%, rgba(255,200,0,.16), transparent 40%),
+        linear-gradient(120deg, #7c6aff 0%, #9c8dff 60%, #b3a6ff 100%);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+.dash-hero__top::after {
+    content: '';
+    position: absolute; inset: 0;
+    background-image: radial-gradient(rgba(255,255,255,.13) 1.5px, transparent 1.5px);
+    background-size: 22px 22px;
+    opacity: .5;
+    pointer-events: none;
+}
+.dash-hero__greet { position: relative; z-index: 1; }
+.dash-hero__title {
+    font-size: 26px; font-weight: 900; color: #fff;
+    line-height: 1.2; text-wrap: balance;
+}
+.dash-hero__sub {
+    font-size: 14px; font-weight: 700; color: rgba(255,255,255,.85);
+    margin-top: 4px;
+}
+.dash-hero__badges {
+    position: relative; z-index: 1;
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.hero-chip {
+    display: flex; align-items: center; gap: 10px;
+    background: rgba(255,255,255,.16);
+    border: 1px solid rgba(255,255,255,.28);
+    backdrop-filter: blur(4px);
+    border-radius: 14px;
+    padding: 10px 16px;
+}
+.hero-chip__val { font-size: 20px; font-weight: 900; color: #fff; line-height: 1; }
+.hero-chip__lbl { font-size: 11px; font-weight: 700; color: rgba(255,255,255,.8); }
+
+.dash-hero__bottom {
+    display: flex; align-items: center; gap: 24px;
+    padding: 16px 28px;
+    flex-wrap: wrap;
+}
+.hero-level-badge {
+    display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+}
+.hero-level-badge__num {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: conic-gradient(#7c6aff, #ffc800, #7c6aff);
+    padding: 3px;
+}
+.hero-level-badge__inner {
+    width: 100%; height: 100%; border-radius: 50%;
+    background: var(--dash-surface);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 900; color: var(--dash-accent);
+}
+.hero-xp-wrap { flex: 1; min-width: 220px; }
+.hero-xp-head {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;
+}
+.hero-xp-label {
+    font-size: 11px; font-weight: 800; color: var(--dash-muted);
+    text-transform: uppercase; letter-spacing: .05em;
+}
+.hero-xp-val { font-size: 13px; font-weight: 800; color: var(--dash-accent); }
+.hero-xp-track {
+    height: 12px; background: var(--dash-track); border-radius: 12px; overflow: hidden;
+}
+.hero-xp-fill {
+    height: 100%; border-radius: 12px;
+    background: linear-gradient(90deg, #7c6aff, #9c8dff);
+    position: relative; overflow: hidden;
+    transition: width .6s cubic-bezier(.4,0,.2,1);
+}
+.hero-xp-fill::after {
+    content: ''; position: absolute; top: 0; left: -100%;
+    width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.5), transparent);
+    animation: dashShine 2.5s infinite;
+}
+@keyframes dashShine { 100% { left: 100%; } }
+.hero-xp-hint { font-size: 11px; font-weight: 700; color: var(--dash-faint); margin-top: 5px; }
+
+
+.dash-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 20px;
+    align-items: start;
+}
+@media (max-width: 1024px) { .dash-grid { grid-template-columns: 1fr; } }
+
+.dash-card {
+    background: var(--dash-surface);
+    border: 1px solid var(--dash-border);
+    border-radius: 18px;
+    padding: 20px;
+}
+.dash-card__head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px; gap: 10px;
+}
+.dash-card__title {
+    font-size: 16px; font-weight: 900; color: var(--dash-text);
+    display: flex; align-items: center; gap: 8px;
+}
+.dash-card__title svg { flex-shrink: 0; }
+.dash-link {
+    font-size: 12px; font-weight: 800; color: var(--dash-accent);
+    text-decoration: none; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 3px;
+    transition: gap .15s;
+}
+.dash-link:hover { gap: 6px; }
+
+
+.course-row {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px;
+    background: var(--dash-surface-2);
+    border: 1px solid transparent;
+    border-radius: 14px;
+    text-decoration: none; color: inherit;
+    transition: border-color .18s, box-shadow .18s, transform .18s;
+    margin-bottom: 10px;
+}
+.course-row:last-child { margin-bottom: 0; }
+.course-row:hover {
+    border-color: var(--dash-accent);
+    box-shadow: 0 6px 18px rgba(124,106,255,.14);
+    transform: translateY(-2px);
+}
+.course-img {
+    width: 58px; height: 58px; border-radius: 12px;
+    flex-shrink: 0; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+}
+.course-title {
+    font-size: 14px; font-weight: 800; color: var(--dash-text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.course-meta { font-size: 12px; color: var(--dash-muted); font-weight: 700; margin-top: 2px; }
+.prog-track {
+    height: 7px; background: var(--dash-track); border-radius: 7px;
+    overflow: hidden; margin-top: 7px;
+}
+.prog-fill {
+    height: 100%; border-radius: 7px;
+    background: linear-gradient(90deg, #7c6aff, #9c8dff);
+}
+.play-btn {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: var(--dash-accent);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 3px 0 var(--dash-accent-deep);
+    transition: background .2s, transform .1s;
+}
+.course-row:hover .play-btn { background: #6657e8; }
+.course-row:active .play-btn { transform: translateY(2px); box-shadow: 0 1px 0 var(--dash-accent-deep); }
+.course-pct {
+    font-size: 12px; font-weight: 900; color: var(--dash-accent);
+}
+
+
+.week-strip {
+    display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px;
+}
+.week-day {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding: 12px 4px 10px;
+    border-radius: 14px;
+    background: var(--dash-surface-2);
+    border: 1px solid transparent;
+}
+.week-day__dot {
+    width: 32px; height: 32px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--dash-track);
+    color: var(--dash-faint);
+}
+.week-day.done .week-day__dot {
+    background: var(--dash-orange-soft);
+}
+.week-day.today {
+    border-color: var(--dash-accent);
+    background: var(--dash-accent-soft);
+}
+.week-day.today .week-day__dot { background: var(--dash-accent); }
+.week-day__lbl {
+    font-size: 10px; font-weight: 800; color: var(--dash-muted);
+    text-transform: uppercase; letter-spacing: .04em;
+}
+.week-day.today .week-day__lbl { color: var(--dash-accent); }
+
+
+.stats-row {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+}
+@media (max-width: 640px) { .stats-row { grid-template-columns: repeat(2, 1fr); } }
+.stat-card {
+    display: flex; align-items: center; gap: 12px;
+    padding: 16px;
+    background: var(--dash-surface);
+    border: 1px solid var(--dash-border);
+    border-radius: 16px;
+    position: relative; overflow: hidden;
+    transition: transform .18s cubic-bezier(.4,0,.2,1), box-shadow .18s, border-color .18s;
+}
+.stat-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: var(--stat-color, var(--dash-accent));
+    border-radius: 3px 3px 0 0;
+    opacity: 0; transition: opacity .18s;
+}
+.stat-card:hover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(0,0,0,.08); }
+.stat-card:hover::before { opacity: 1; }
+.stat-card__icon {
+    width: 42px; height: 42px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+}
+.stat-card__val { font-size: 20px; font-weight: 900; color: var(--dash-text); line-height: 1.1; }
+.stat-card__lbl { font-size: 11px; font-weight: 700; color: var(--dash-muted); margin-top: 2px; }
+
+
+.ach-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px;
+    background: var(--dash-surface-2);
+    border-radius: 12px;
+    margin-bottom: 8px;
+    transition: transform .15s;
+}
+.ach-row:last-child { margin-bottom: 0; }
+.ach-row:hover { transform: translateX(3px); }
+.ach-icon {
+    width: 38px; height: 38px; border-radius: 12px;
+    background: var(--dash-gold-soft);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+}
+.ach-name {
+    font-size: 13px; font-weight: 800; color: var(--dash-text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ach-xp {
+    font-size: 11px; font-weight: 800; color: var(--dash-orange);
+    display: inline-flex; align-items: center; gap: 3px;
+}
+
+.notif-row {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 12px;
+    background: var(--dash-surface-2);
+    border-radius: 12px;
+    margin-bottom: 8px;
+}
+.notif-row:last-child { margin-bottom: 0; }
+.notif-icon {
+    width: 32px; height: 32px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+}
+.notif-title {
+    font-size: 12px; font-weight: 800; color: var(--dash-text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.notif-msg {
+    font-size: 11px; font-weight: 600; color: var(--dash-muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+
+.empty-mini { text-align: center; padding: 18px 0; }
+.empty-mini__icon {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: var(--dash-surface-2);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 8px;
+}
+.empty-mini__txt { font-size: 12px; font-weight: 700; color: var(--dash-faint); }
+
+
+.code-cta {
+    background: linear-gradient(135deg, var(--dash-accent-soft), transparent 70%), var(--dash-surface);
+    border: 1px solid var(--dash-accent-border);
+    border-radius: 18px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+}
+.code-cta::after {
+    content: '';
+    position: absolute; right: -30px; top: -30px;
+    width: 110px; height: 110px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(124,106,255,.14), transparent 70%);
+    pointer-events: none;
+}
+.code-cta__btn {
+    display: block; width: 100%; padding: 12px;
+    background: var(--dash-accent); color: #fff;
+    border-radius: 12px; font-size: 13px; font-weight: 900;
+    text-decoration: none; text-align: center;
+    box-shadow: 0 4px 0 var(--dash-accent-deep);
+    transition: transform .1s, box-shadow .1s, background .15s;
+}
+.code-cta__btn:hover { background: #6657e8; }
+.code-cta__btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--dash-accent-deep); }
+
+
+.quick-links { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.quick-link {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    padding: 16px 10px;
+    background: var(--dash-surface-2);
+    border: 1px solid transparent;
+    border-radius: 14px;
+    text-decoration: none;
+    transition: border-color .18s, transform .18s, box-shadow .18s;
+}
+.quick-link:hover {
+    border-color: var(--dash-accent);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(124,106,255,.12);
+}
+.quick-link__icon {
+    width: 38px; height: 38px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+}
+.quick-link__lbl { font-size: 12px; font-weight: 800; color: var(--dash-text); text-align: center; }
+
+
+.courses-empty {
+    text-align: center; padding: 36px 20px;
+    background: var(--dash-surface-2);
+    border-radius: 16px;
+}
+.courses-empty__btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.btn-primary {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 11px 22px;
+    background: var(--dash-accent); color: #fff;
+    border-radius: 12px; font-size: 13px; font-weight: 900;
+    text-decoration: none;
+    box-shadow: 0 4px 0 var(--dash-accent-deep);
+    transition: transform .1s, box-shadow .1s, background .15s;
+}
+.btn-primary:hover { background: #6657e8; }
+.btn-primary:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--dash-accent-deep); }
+.btn-soft {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 11px 22px;
+    background: var(--dash-accent-soft); color: var(--dash-accent);
+    border-radius: 12px; font-size: 13px; font-weight: 900;
+    text-decoration: none;
+    transition: background .15s;
+}
+.btn-soft:hover { background: var(--dash-accent-border); }
+
+.dash-col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+
+@media (max-width: 640px) {
+    .dash-hero__top { padding: 20px; }
+    .dash-hero__title { font-size: 21px; }
+    .dash-hero__bottom { padding: 14px 20px; gap: 14px; }
+    .week-strip { gap: 5px; }
+    .week-day { padding: 9px 2px 8px; }
+    .week-day__dot { width: 26px; height: 26px; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:1120px;margin:0 auto">
+
+   
+    <div class="dash-hero">
+        <div class="dash-hero__top">
+            <div class="dash-hero__greet">
+                <h1 class="dash-hero__title">
+                    Привет, {% if user.first_name %}{{ user.first_name }}{% else %}{{ user.username }}{% endif %}!
+                </h1>
+                <p class="dash-hero__sub">Готов продолжить обучение? Вперёд к новым достижениям</p>
+            </div>
+            <div class="dash-hero__badges">
+                <div class="hero-chip">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="#ffc800" stroke="#fff3d6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
+                    </svg>
+                    <div>
+                        <div class="hero-chip__val">{{ stats.streak_days|default:"0" }}</div>
+                        <div class="hero-chip__lbl">дней подряд</div>
+                    </div>
+                </div>
+                <div class="hero-chip">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="#ffc800" stroke="#fff3d6" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>
+                    </svg>
+                    <div>
+                        <div class="hero-chip__val">{{ stats.xp_points|default:"0" }}</div>
+                        <div class="hero-chip__lbl">всего XP</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="dash-hero__bottom">
+            <div class="hero-level-badge">
+                <div class="hero-level-badge__num">
+                    <div class="hero-level-badge__inner">{{ stats.level|default:"1" }}</div>
+                </div>
+                <div>
+                    <div style="font-size:13px;font-weight:900;color:var(--dash-text)">Уровень {{ stats.level|default:"1" }}</div>
+                    <div style="font-size:11px;font-weight:700;color:var(--dash-muted)">Так держать!</div>
+                </div>
+            </div>
+            <div class="hero-xp-wrap">
+                <div class="hero-xp-head">
+                    <span class="hero-xp-label">Прогресс уровня</span>
+                    <span class="hero-xp-val">{{ stats.current_level_xp|default:"0" }} / {{ stats.xp_for_next_level|default:"100" }} XP</span>
+                </div>
+                <div class="hero-xp-track">
+                    {% with p=stats.current_level_xp|default:0 t=stats.xp_for_next_level|default:100 %}
+                    <div class="hero-xp-fill" style="width:{% widthratio p t 100 %}%"></div>
+                    {% endwith %}
+                </div>
+                <div class="hero-xp-hint">До уровня {{ stats.level|default:1|add:1 }} осталось совсем немного — продолжай заниматься каждый день</div>
+            </div>
+        </div>
+    </div>
+
+   
+    <div class="dash-grid">
+
+       
+        <div class="dash-col">
+
+          
+            <div class="dash-card">
+                <div class="dash-card__head">
+                    <h2 class="dash-card__title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--dash-accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 7v14"/>
+                            <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>
+                        </svg>
+                        Продолжить обучение
+                    </h2>
+                    <a href="{% url 'students:my_courses' %}" class="dash-link">Все курсы <span aria-hidden="true">→</span></a>
+                </div>
+
+                {% if enrollments %}
+                    {% for enrollment in enrollments %}
+                    <a href="{% url 'students:course_learn' enrollment.course.pk %}" class="course-row">
+                        <div class="course-img">
+                            {% if enrollment.course.image %}
+                            <img src="{{ enrollment.course.image.url }}" alt="{{ enrollment.course.title }}" style="width:100%;height:100%;object-fit:cover">
+                            {% else %}
+                            <svg width="58" height="58" viewBox="0 0 56 56" fill="none" aria-hidden="true">
+                                <rect width="56" height="56" rx="12" fill="var(--dash-accent-soft)"/>
+                                <rect x="14" y="13" width="14" height="22" rx="3" fill="#7c6aff" opacity=".55"/>
+                                <rect x="29" y="13" width="14" height="22" rx="3" fill="#7c6aff"/>
+                                <rect x="16" y="16" width="9" height="2" rx="1" fill="white" opacity=".6"/>
+                                <rect x="16" y="20" width="7" height="2" rx="1" fill="white" opacity=".4"/>
+                                <rect x="31" y="16" width="9" height="2" rx="1" fill="white" opacity=".6"/>
+                                <rect x="31" y="20" width="7" height="2" rx="1" fill="white" opacity=".4"/>
+                                <path d="M14 35h28v2a3 3 0 01-3 3H17a3 3 0 01-3-3v-2z" fill="#7c6aff"/>
+                            </svg>
+                            {% endif %}
+                        </div>
+                        <div style="flex:1;min-width:0">
+                            <div class="course-title">{{ enrollment.course.title }}</div>
+                            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+                                <div class="course-meta">{{ enrollment.progress_percent }}% завершено</div>
+                                <span class="course-pct">{{ enrollment.progress_percent }}%</span>
+                            </div>
+                            <div class="prog-track"><div class="prog-fill" style="width:{{ enrollment.progress_percent }}%"></div></div>
+                        </div>
+                        <div class="play-btn">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="white" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                        </div>
+                    </a>
+                    {% endfor %}
+                {% else %}
+                <div class="courses-empty">
+                    <svg width="64" height="64" viewBox="0 0 64 64" fill="none" style="margin:0 auto 14px" aria-hidden="true">
+                        <circle cx="32" cy="32" r="32" fill="var(--dash-accent-soft)"/>
+                        <path d="M32 18a14 14 0 100 28 14 14 0 000-28z" fill="#c4b8ff"/>
+                        <path d="M32 20a12 12 0 100 24 12 12 0 000-24zm0 3l2.5 5 5.5.8-4 3.9.9 5.5L32 35.5l-4.9 2.7.9-5.5-4-3.9 5.5-.8L32 23z" fill="#7c6aff"/>
+                    </svg>
+                    <div style="font-size:16px;font-weight:900;color:var(--dash-text);margin-bottom:6px">Начни обучение!</div>
+                    <div style="font-size:13px;font-weight:600;color:var(--dash-muted);margin-bottom:18px">Выбери курс из каталога или введи код доступа</div>
+                    <div class="courses-empty__btns">
+                        <a href="{% url 'students:course_catalog' %}" class="btn-primary">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="18" x="3" y="3" rx="1"/><path d="M7 3v18"/><path d="M20.4 18.9c.2.5-.1 1.1-.6 1.3l-1.9.7c-.5.2-1.1-.1-1.3-.6L11.1 5.1c-.2-.5.1-1.1.6-1.3l1.9-.7c.5-.2 1.1.1 1.3.6Z"/></svg>
+                            Каталог курсов
+                        </a>
+                        <a href="{% url 'students:course_join_by_code' %}" class="btn-soft">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg>
+                            Ввести код
+                        </a>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+           
+            <div class="dash-card">
+                <div class="dash-card__head">
+                    <h2 class="dash-card__title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--dash-orange)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
+                        </svg>
+                        Активность недели
+                    </h2>
+                    <span style="font-size:12px;font-weight:800;color:var(--dash-muted)">Серия: {{ stats.streak_days|default:"0" }} дн.</span>
+                </div>
+                <div class="week-strip" id="weekStrip" data-streak="{{ stats.streak_days|default:'0' }}"></div>
+                <div style="font-size:12px;font-weight:700;color:var(--dash-faint);margin-top:12px;text-align:center">
+                    Занимайся каждый день, чтобы не потерять серию
+                </div>
+            </div>
+
+         
+            <div class="stats-row">
+                <div class="stat-card" style="--stat-color:#3a8c00">
+                    <div class="stat-card__icon" style="background:var(--dash-green-soft)">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3a8c00" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+                    </div>
+                    <div>
+                        <div class="stat-card__val">{{ stats.courses_completed|default:"0" }}</div>
+                        <div class="stat-card__lbl">Завершено</div>
+                    </div>
+                </div>
+                <div class="stat-card" style="--stat-color:#1c7dbf">
+                    <div class="stat-card__icon" style="background:var(--dash-blue-soft)">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1c7dbf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+                    </div>
+                    <div>
+                        <div class="stat-card__val">{{ stats.courses_in_progress|default:"0" }}</div>
+                        <div class="stat-card__lbl">В процессе</div>
+                    </div>
+                </div>
+                <div class="stat-card" style="--stat-color:#ff9600">
+                    <div class="stat-card__icon" style="background:var(--dash-orange-soft)">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="#ff9600" stroke="#ff9600" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="stat-card__val">{{ stats.streak_days|default:"0" }}</div>
+                        <div class="stat-card__lbl">Дней подряд</div>
+                    </div>
+                </div>
+                <div class="stat-card" style="--stat-color:#7c6aff">
+                    <div class="stat-card__icon" style="background:var(--dash-accent-soft)">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="#7c6aff" stroke="#7c6aff" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg>
+                    </div>
+                    <div>
+                        <div class="stat-card__val">{{ stats.level|default:"1" }}</div>
+                        <div class="stat-card__lbl">Уровень</div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+     
+        <div class="dash-col">
+
+          
+            <div class="dash-card">
+                <div class="dash-card__head">
+                    <h2 class="dash-card__title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M6 9H4.5a2.5 2.5 0 010-5H6"/><path d="M18 9h1.5a2.5 2.5 0 000-5H18"/>
+                            <path d="M4 22h16"/><path d="M10 22v-4a2 2 0 114 0v4"/><path d="M18 2H6v7a6 6 0 0012 0V2z"/>
+                        </svg>
+                        Последние награды
+                    </h2>
+                    <a href="{% url 'students:achievements' %}" class="dash-link">Все <span aria-hidden="true">→</span></a>
+                </div>
+                {% if recent_achievements %}
+                    {% for sa in recent_achievements %}
+                    <div class="ach-row">
+                        <div class="ach-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="#ffc800" stroke="#e6a800" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg>
+                        </div>
+                        <div style="flex:1;min-width:0">
+                            <div class="ach-name">{{ sa.achievement.name }}</div>
+                            <span class="ach-xp">
+                                <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>
+                                +{{ sa.achievement.xp_reward }} XP
+                            </span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                <div class="empty-mini">
+                    <div class="empty-mini__icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="var(--dash-faint)" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg>
+                    </div>
+                    <div class="empty-mini__txt">Пока нет наград — они впереди!</div>
+                </div>
+                {% endif %}
+            </div>
+
+          
+            <div class="dash-card">
+                <div class="dash-card__head">
+                    <h2 class="dash-card__title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--dash-blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/>
+                        </svg>
+                        Уведомления
+                    </h2>
+                    <button type="button" class="dash-link" data-ntf-toggle style="background:none;border:none;cursor:pointer;font:inherit;padding:0">Все <span aria-hidden="true">→</span></button>
+                </div>
+                {% if notifications %}
+                    {% for n in notifications %}
+                    <div class="notif-row">
+                        {% if n.notification_type == 'success' %}
+                        <div class="notif-icon" style="background:var(--dash-green-soft)">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3a8c00" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                        </div>
+                        {% elif n.notification_type == 'achievement' %}
+                        <div class="notif-icon" style="background:var(--dash-gold-soft)">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="#ffc800" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg>
+                        </div>
+                        {% else %}
+                        <div class="notif-icon" style="background:var(--dash-blue-soft)">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1c7dbf" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                        </div>
+                        {% endif %}
+                        <div style="flex:1;min-width:0">
+                            <div class="notif-title">{{ n.title }}</div>
+                            <div class="notif-msg">{{ n.message }}</div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                <div class="empty-mini">
+                    <div class="empty-mini__icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--dash-faint)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+                    </div>
+                    <div class="empty-mini__txt">Нет новых уведомлений</div>
+                </div>
+                {% endif %}
+            </div>
+
+         
+            <div class="dash-card">
+                <div class="dash-card__head" style="margin-bottom:12px">
+                    <h2 class="dash-card__title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--dash-accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>
+                        Быстрый доступ
+                    </h2>
+                </div>
+                <div class="quick-links">
+                    <a href="{% url 'students:course_catalog' %}" class="quick-link">
+                        <div class="quick-link__icon" style="background:var(--dash-accent-soft)">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7c6aff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="18" x="3" y="3" rx="1"/><path d="M7 3v18"/><path d="M20.4 18.9c.2.5-.1 1.1-.6 1.3l-1.9.7c-.5.2-1.1-.1-1.3-.6L11.1 5.1c-.2-.5.1-1.1.6-1.3l1.9-.7c.5-.2 1.1.1 1.3.6Z"/></svg>
+                        </div>
+                        <span class="quick-link__lbl">Каталог курсов</span>
+                    </a>
+                    <a href="{% url 'students:my_courses' %}" class="quick-link">
+                        <div class="quick-link__icon" style="background:var(--dash-blue-soft)">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1c7dbf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>
+                        </div>
+                        <span class="quick-link__lbl">Мои курсы</span>
+                    </a>
+                    <a href="{% url 'students:achievements' %}" class="quick-link">
+                        <div class="quick-link__icon" style="background:var(--dash-gold-soft)">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15"/><path d="M11 12 5.12 2.2"/><path d="m13 12 5.88-9.8"/><path d="M8 7h8"/><circle cx="12" cy="17" r="5"/><path d="M12 18v-2h-.5"/></svg>
+                        </div>
+                        <span class="quick-link__lbl">Достижения</span>
+                    </a>
+                    <a href="{% url 'students:profile' %}" class="quick-link">
+                        <div class="quick-link__icon" style="background:var(--dash-green-soft)">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3a8c00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662"/></svg>
+                        </div>
+                        <span class="quick-link__lbl">Мой профиль</span>
+                    </a>
+                </div>
+            </div>
+
+          
+            <div class="code-cta">
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;position:relative;z-index:1">
+                    <div style="width:38px;height:38px;border-radius:12px;background:var(--dash-accent);display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(124,106,255,.3)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="white"/></svg>
+                    </div>
+                    <div style="font-size:15px;font-weight:900;color:var(--dash-text)">Есть код доступа?</div>
+                </div>
+                <div style="font-size:12px;font-weight:700;color:var(--dash-muted);margin-bottom:14px;position:relative;z-index:1">
+                    Введи код, чтобы присоединиться к закрытому курсу от преподавателя
+                </div>
+                <a href="{% url 'students:course_join_by_code' %}" class="code-cta__btn">Ввести код</a>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+
+(function buildWeekStrip() {
+    const strip = document.getElementById('weekStrip');
+    if (!strip) return;
+
+    const streak = parseInt(strip.dataset.streak || '0', 10);
+    const dayNames = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+    const today = new Date();
+
+    const flameSVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="#ff9600" stroke="#ff9600" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>';
+    const flameWhiteSVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="#ffffff" stroke="#ffffff" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>';
+    const dashSVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/></svg>';
+
+    let html = '';
+    for (let i = 6; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - i);
+        const isToday = i === 0;
+        
+        const isDone = streak > 0 && i < streak;
+
+        let cls = 'week-day';
+        if (isToday) cls += ' today';
+        if (isDone) cls += ' done';
+
+        let icon;
+        if (isToday && isDone) icon = flameWhiteSVG;
+        else if (isDone) icon = flameSVG;
+        else icon = dashSVG;
+
+        html += '<div class="' + cls + '">' +
+            '<div class="week-day__dot">' + icon + '</div>' +
+            '<span class="week-day__lbl">' + (isToday ? 'Сегодня' : dayNames[d.getDay()]) + '</span>' +
+        '</div>';
+    }
+    strip.innerHTML = html;
+})();
+</script>
+{% endblock %}

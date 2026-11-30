@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Политика конфиденциальности — Hinivet</title>
+    <meta name="robots" content="noindex">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root{
+            --bg:#F4F1FC; --card:#FFFFFF; --border:#E9E4F7;
+            --text:#17102B; --muted:#6A6183; --body:#4A4460;
+            --accent:#6D28D9; --accent-soft:rgba(109,40,217,.08);
+            --accent-grad:linear-gradient(135deg,#8B5CF6,#6D28D9);
+        }
+        @media (prefers-color-scheme: dark){
+            :root{
+                --bg:#12101A; --card:#1B1826; --border:#2B2740;
+                --text:#F1EEFB; --muted:#9A92B8; --body:#C9C3DE;
+                --accent:#9384FF; --accent-soft:rgba(147,132,255,.12);
+                --accent-grad:linear-gradient(135deg,#9384FF,#7C6AFF);
+            }
+        }
+        *{margin:0;padding:0;box-sizing:border-box}
+        html{scroll-behavior:smooth}
+        body{
+            font-family:'Manrope',system-ui,sans-serif;
+            background:var(--bg); color:var(--text); min-height:100svh;
+        }
+
+        
+        .lg-header{
+            position:sticky; top:0; z-index:50;
+            background:color-mix(in srgb, var(--bg) 85%, transparent);
+            backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+            border-bottom:1px solid var(--border);
+        }
+        .lg-header-in{
+            max-width:1080px; margin:0 auto; padding:14px 20px;
+            display:flex; align-items:center; justify-content:space-between; gap:16px;
+        }
+        .lg-logo{
+            font-family:'Unbounded',sans-serif; font-size:19px; font-weight:800;
+            color:var(--text); text-decoration:none; letter-spacing:.5px;
+        }
+        .lg-header-nav{display:flex; gap:6px}
+        .lg-header-nav a{
+            padding:8px 14px; border-radius:10px; font-size:13px; font-weight:700;
+            color:var(--muted); text-decoration:none; transition:color .15s, background .15s;
+        }
+        .lg-header-nav a:hover{color:var(--text); background:var(--accent-soft)}
+        .lg-header-nav a.active{color:var(--accent); background:var(--accent-soft)}
+
+       
+        .lg-hero{max-width:1080px; margin:0 auto; padding:48px 20px 8px}
+        .lg-kicker{
+            display:inline-flex; align-items:center; gap:8px;
+            font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+            color:var(--accent); margin-bottom:12px;
+        }
+        .lg-kicker svg{flex:none}
+        h1{
+            font-family:'Unbounded',sans-serif; font-size:clamp(24px,4.5vw,38px);
+            font-weight:800; letter-spacing:-.01em; line-height:1.15; text-wrap:balance;
+        }
+        .lg-updated{color:var(--muted); font-size:13.5px; font-weight:600; margin-top:10px}
+
+       
+        .lg-summary{
+            max-width:1080px; margin:28px auto 0; padding:0 20px;
+            display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px;
+        }
+        .lg-sum-card{
+            background:var(--card); border:1px solid var(--border); border-radius:16px;
+            padding:16px 18px; display:flex; gap:12px; align-items:flex-start;
+        }
+        .lg-sum-card svg{flex:none; margin-top:2px; color:var(--accent)}
+        .lg-sum-card b{display:block; font-size:13.5px; margin-bottom:3px}
+        .lg-sum-card span{font-size:12.5px; line-height:1.55; color:var(--muted); font-weight:600}
+
+       
+        .lg-layout{
+            max-width:1080px; margin:36px auto 72px; padding:0 20px;
+            display:grid; grid-template-columns:240px 1fr; gap:40px; align-items:start;
+        }
+        .lg-toc{
+            position:sticky; top:76px;
+            display:flex; flex-direction:column; gap:2px;
+        }
+        .lg-toc-title{
+            font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase;
+            color:var(--muted); padding:0 12px; margin-bottom:8px;
+        }
+        .lg-toc a{
+            padding:7px 12px; border-radius:9px; font-size:13px; font-weight:600;
+            color:var(--muted); text-decoration:none; border-left:2px solid transparent;
+            transition:color .15s, background .15s;
+        }
+        .lg-toc a:hover{color:var(--text); background:var(--accent-soft)}
+        .lg-toc a.current{color:var(--accent); background:var(--accent-soft); font-weight:800}
+
+        .lg-content{
+            background:var(--card); border:1px solid var(--border); border-radius:20px;
+            padding:clamp(24px,4vw,44px); min-width:0;
+        }
+        .lg-content section{scroll-margin-top:90px}
+        .lg-content section + section{margin-top:36px; padding-top:32px; border-top:1px solid var(--border)}
+        h2{
+            font-size:19px; font-weight:800; margin-bottom:14px;
+            display:flex; align-items:baseline; gap:10px;
+        }
+        h2 .num{
+            font-family:'Unbounded',sans-serif; font-size:13px; color:var(--accent);
+        }
+        h3{font-size:15px; font-weight:800; margin:18px 0 8px}
+        p,li{font-size:14.5px; line-height:1.75; color:var(--body); margin-bottom:10px}
+        ul{padding-left:22px; margin-bottom:12px}
+        li{margin-bottom:6px}
+        a{color:var(--accent)}
+        .lg-note{
+            background:var(--accent-soft); border:1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+            border-radius:12px; padding:14px 16px; margin:14px 0;
+            font-size:13.5px; line-height:1.65; color:var(--body);
+        }
+        .lg-note b{color:var(--text)}
+
+        
+        .lg-table{width:100%; border-collapse:collapse; margin:14px 0; font-size:13.5px}
+        .lg-table th{
+            text-align:left; padding:10px 14px; font-size:11.5px; font-weight:800;
+            letter-spacing:.06em; text-transform:uppercase; color:var(--muted);
+            border-bottom:2px solid var(--border);
+        }
+        .lg-table td{
+            padding:12px 14px; line-height:1.6; color:var(--body);
+            border-bottom:1px solid var(--border); vertical-align:top;
+        }
+        .lg-table tr:last-child td{border-bottom:none}
+        .lg-table td:first-child{font-weight:700; color:var(--text); white-space:nowrap}
+        @media (max-width:560px){
+            .lg-table td:first-child{white-space:normal}
+            .lg-table th,.lg-table td{padding:8px 10px}
+        }
+
+       
+        .lg-actions{
+            max-width:1080px; margin:0 auto 64px; padding:0 20px;
+            display:flex; flex-wrap:wrap; justify-content:center; gap:12px;
+        }
+        .lg-actions a{
+            display:inline-flex; align-items:center; gap:8px;
+            padding:12px 26px; border-radius:14px; font-weight:700; font-size:14px;
+            text-decoration:none; transition:transform .15s, box-shadow .15s;
+        }
+        .lg-actions .primary{
+            background:var(--accent-grad); color:#fff;
+            box-shadow:0 12px 28px -10px rgba(109,40,217,.5);
+        }
+        .lg-actions .secondary{
+            background:var(--card); border:1px solid var(--border); color:var(--text);
+        }
+        .lg-actions a:hover{transform:translateY(-2px)}
+
+        @media (max-width: 860px){
+            .lg-layout{grid-template-columns:1fr; gap:20px}
+            .lg-toc{
+                position:static; flex-direction:row; flex-wrap:wrap; gap:6px;
+                background:var(--card); border:1px solid var(--border);
+                border-radius:14px; padding:12px;
+            }
+            .lg-toc-title{display:none}
+            .lg-toc a{border-left:none; padding:6px 10px; font-size:12px}
+        }
+        @media print{
+            .lg-header,.lg-toc,.lg-actions{display:none}
+            .lg-content{border:none; padding:0}
+            body{background:#fff; color:#000}
+        }
+    </style>
+</head>
+<body>
+
+<header class="lg-header">
+    <div class="lg-header-in">
+        <a class="lg-logo" href="/">Hinivet</a>
+        <nav class="lg-header-nav" aria-label="Правовые документы">
+            <a href="{% url 'terms' %}">Условия</a>
+            <a href="{% url 'privacy' %}" class="active">Конфиденциальность</a>
+        </nav>
+    </div>
+</header>
+
+<div class="lg-hero">
+    <span class="lg-kicker">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
+        Правовой документ
+    </span>
+    <h1>Политика конфиденциальности</h1>
+    <p class="lg-updated">Последнее обновление: {% now "d.m.Y" %} · Соответствует требованиям 152-ФЗ «О персональных данных»</p>
+</div>
+
+<div class="lg-summary" aria-label="Кратко о главном">
+    <div class="lg-sum-card">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <div><b>Минимум данных</b><span>Собираем только то, что нужно для обучения</span></div>
+    </div>
+    <div class="lg-sum-card">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m13.11 7.664 1.78 2.672"/><path d="m14.162 12.788-3.324 1.108"/><path d="m20 4-6.06 1.515"/><path d="M3.304 13.965A2 2 0 1 0 5 17h14a2 2 0 1 0-1.696-3.035"/><circle cx="12" cy="5" r="2"/><circle cx="6.5" cy="10" r="2"/><circle cx="17.5" cy="10" r="2"/></svg>
+        <div><b>Никакой рекламы</b><span>Нет рекламных рассылок, трекеров и продажи данных</span></div>
+    </div>
+    <div class="lg-sum-card">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+        <div><b>Полный контроль</b><span>Вы можете запросить, исправить или удалить свои данные</span></div>
+    </div>
+</div>
+
+<div class="lg-layout">
+    <nav class="lg-toc" aria-label="Оглавление">
+        <span class="lg-toc-title">Содержание</span>
+        <a href="#operator">1. Оператор данных</a>
+        <a href="#data">2. Какие данные собираем</a>
+        <a href="#purposes">3. Цели обработки</a>
+        <a href="#legal">4. Правовое основание</a>
+        <a href="#cookies">5. Cookies</a>
+        <a href="#sharing">6. Передача третьим лицам</a>
+        <a href="#security">7. Хранение и защита</a>
+        <a href="#retention">8. Сроки хранения</a>
+        <a href="#rights">9. Ваши права</a>
+        <a href="#minors">10. Данные несовершеннолетних</a>
+        <a href="#changes">11. Изменения политики</a>
+        <a href="#contacts">12. Контакты</a>
+    </nav>
+
+    <main class="lg-content">
+        <section id="operator">
+            <h2><span class="num">01</span>Оператор персональных данных</h2>
+            <p>Оператором персональных данных является администрация образовательной платформы Hinivet (далее — «Оператор», «мы»). Контакт для обращений по вопросам персональных данных: <a href="mailto:hinivet.support@gmail.com">hinivet.support@gmail.com</a>.</p>
+         
+            <p>Настоящая Политика описывает, какие данные мы собираем, для чего они используются и какие права есть у вас как у субъекта персональных данных.</p>
+        </section>
+
+        <section id="data">
+            <h2><span class="num">02</span>Какие данные мы собираем</h2>
+            <table class="lg-table">
+                <thead>
+                    <tr><th>Категория</th><th>Данные</th><th>Когда собираются</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Учётные</td>
+                        <td>Адрес электронной почты, имя пользователя</td>
+                        <td>При регистрации</td>
+                    </tr>
+                    <tr>
+                        <td>Профиль</td>
+                        <td>Имя, фамилия, фотография профиля</td>
+                        <td>Добровольно, при заполнении профиля</td>
+                    </tr>
+                    <tr>
+                        <td>Безопасность</td>
+                        <td>Пароль (только в виде необратимого хэша), IP-адрес</td>
+                        <td>При регистрации и входе</td>
+                    </tr>
+                    <tr>
+                        <td>Учебные</td>
+                        <td>Пройденные уроки, результаты упражнений и тестов, время занятий, серии активности</td>
+                        <td>В процессе обучения</td>
+                    </tr>
+                    <tr>
+                        <td>Технические</td>
+                        <td>Cookies сессии, события контроля тестирования (переключение вкладок, попытки копирования)</td>
+                        <td>Во время работы с Платформой</td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="lg-note"><b>Пароль никогда не хранится в открытом виде.</b> Он преобразуется в необратимый криптографический хэш — восстановить исходный пароль из него невозможно, в том числе администрации.</div>
+        </section>
+
+        <section id="purposes">
+            <h2><span class="num">03</span>Цели обработки</h2>
+            <ul>
+                <li>предоставление доступа к учебным материалам, курсам, тестам и иным функциям Платформы;</li>
+                <li>учёт учебного прогресса и формирование статистики для преподавателей;</li>
+                <li>отправка служебных писем: коды подтверждения регистрации и восстановления пароля, важные уведомления о работе Платформы;</li>
+                <li>обеспечение безопасности: защита от подбора паролей, спам-регистраций и несанкционированного доступа;</li>
+                <li>контроль честности прохождения тестирования в рамках учебного процесса.</li>
+            </ul>
+            <p>Мы не отправляем рекламных рассылок, не используем данные в маркетинговых целях и не осуществляем профилирование в целях, не связанных с обучением.</p>
+        </section>
+
+        <section id="legal">
+            <h2><span class="num">04</span>Правовое основание</h2>
+            <p>Обработка персональных данных осуществляется на основании вашего согласия, которое вы даёте, отмечая соответствующий пункт при регистрации, в соответствии со ст. 6 Федерального закона от 27.07.2006 № 152-ФЗ «О персональных данных».</p>
+            <p>Согласие может быть отозвано в любой момент — см. раздел <a href="#rights">«Ваши права»</a>.</p>
+        </section>
+
+        <section id="cookies">
+            <h2><span class="num">05</span>Cookies</h2>
+            <p>Платформа использует cookies исключительно в служебных целях:</p>
+            <ul>
+                <li><b>Сессионные cookies</b> — для поддержания авторизованной сессии (чтобы вам не приходилось входить заново на каждой странице);</li>
+                <li><b>CSRF-cookies</b> — для защиты форм от межсайтовой подделки запросов.</li>
+            </ul>
+            <p>Сторонняя аналитика, рекламные трекеры и cookies третьих лиц не используются. Отключение cookies в браузере сделает вход на Платформу невозможным.</p>
+        </section>
+
+        <section id="sharing">
+            <h2><span class="num">06</span>Передача данных третьим лицам</h2>
+            <p>Персональные данные не продаются и не передаются третьим лицам, за исключением следующих случаев:</p>
+            <ul>
+                <li><b>Почтовый сервис</b> — для отправки служебных писем передаётся только адрес электронной почты получателя;</li>
+                <li><b>Преподаватели</b> — видят учебный прогресс и результаты своих студентов в рамках учебного процесса;</li>
+                <li><b>Требования закона</b> — по мотивированному запросу уполномоченных государственных органов в случаях, прямо предусмотренных законодательством РФ.</li>
+            </ul>
+        </section>
+
+        <section id="security">
+            <h2><span class="num">07</span>Хранение и защита</h2>
+            <ul>
+                <li>данные хранятся на защищённом сервере, физический и удалённый доступ к которому ограничен;</li>
+                <li>пароли хранятся исключительно в хэшированном виде с использованием современных алгоритмов;</li>
+                <li>соединение с Платформой защищено протоколом HTTPS;</li>
+                <li>доступ сотрудников к данным ограничен принципом минимальной необходимости;</li>
+                <li>применяется защита от типовых атак: SQL-инъекций, XSS, CSRF, подбора паролей.</li>
+            </ul>
+        </section>
+
+        <section id="retention">
+            <h2><span class="num">08</span>Сроки хранения</h2>
+            <table class="lg-table">
+                <thead>
+                    <tr><th>Данные</th><th>Срок хранения</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Учётная запись и профиль</td><td>До удаления учётной записи</td></tr>
+                    <tr><td>Учебный прогресс</td><td>В течение срока действия учётной записи</td></tr>
+                    <tr><td>Cookies сессии</td><td>До завершения сессии или выхода из аккаунта</td></tr>
+                    <tr><td>Технические журналы безопасности</td><td>Ограниченный срок, необходимый для расследования инцидентов</td></tr>
+                </tbody>
+            </table>
+            <p>После удаления учётной записи персональные данные удаляются или обезличиваются, за исключением сведений, срок хранения которых установлен законодательством.</p>
+        </section>
+
+        <section id="rights">
+            <h2><span class="num">09</span>Ваши права</h2>
+            <p>В соответствии со ст. 14 152-ФЗ вы вправе:</p>
+            <ul>
+                <li>получить сведения о том, какие ваши персональные данные обрабатываются и с какой целью;</li>
+                <li>требовать уточнения данных, если они неполны, устарели или неточны;</li>
+                <li>требовать блокирования или удаления данных, обрабатываемых с нарушением;</li>
+                <li>отозвать согласие на обработку — в этом случае учётная запись будет удалена;</li>
+                <li>обжаловать действия Оператора в уполномоченный орган по защите прав субъектов персональных данных (Роскомнадзор) или в судебном порядке.</li>
+            </ul>
+            <div class="lg-note"><b>Как реализовать свои права:</b> направьте запрос на <a href="mailto:hinivet.support@gmail.com">hinivet.support@gmail.com</a> с адреса электронной почты, привязанного к вашей учётной записи. Мы ответим в срок, установленный законом.</div>
+        </section>
+
+        <section id="minors">
+            <h2><span class="num">10</span>Данные несовершеннолетних</h2>
+            <p>Платформа используется в рамках образовательного процесса учебного заведения. Если пользователь не достиг возраста, с которого допускается самостоятельное согласие на обработку персональных данных, согласие предоставляется его законным представителем в порядке, установленном учебным заведением.</p>
+        </section>
+
+        <section id="changes">
+            <h2><span class="num">11</span>Изменения политики</h2>
+            <p>Актуальная версия Политики всегда доступна на этой странице; дата последнего обновления указана в начале документа. О существенных изменениях пользователи уведомляются при входе на Платформу или через встроенные уведомления.</p>
+        </section>
+
+        <section id="contacts">
+            <h2><span class="num">12</span>Контакты</h2>
+            <p>По вопросам обработки персональных данных и настоящей Политики:</p>
+            <ul>
+                <li>Электронная почта: <a href="mailto:hinivet.support@gmail.com">hinivet.support@gmail.com</a></li>
+                <li>Служба поддержки внутри Платформы — раздел «Поддержка» в личном кабинете.</li>
+            </ul>
+        </section>
+    </main>
+</div>
+
+<div class="lg-actions">
+    <a class="primary" href="{% url 'users:register' %}">&larr; Вернуться к регистрации</a>
+    <a class="secondary" href="/">На главную</a>
+    <a class="secondary" href="{% url 'terms' %}">Условия использования</a>
+</div>
+
+<script>
+    (function () {
+        var links = Array.prototype.slice.call(document.querySelectorAll('.lg-toc a'));
+        var sections = links.map(function (l) {
+            return document.getElementById(l.getAttribute('href').slice(1));
+        }).filter(Boolean);
+        if (!('IntersectionObserver' in window) || !sections.length) return;
+        var observer = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+                if (entry.isIntersecting) {
+                    links.forEach(function (l) {
+                        l.classList.toggle('current', l.getAttribute('href') === '#' + entry.target.id);
+                    });
+                }
+            });
+        }, { rootMargin: '-20% 0px -70% 0px' });
+        sections.forEach(function (s) { observer.observe(s); });
+    })();
+</script>
+
+</body>
+</html>

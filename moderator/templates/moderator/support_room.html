@@ -1,0 +1,307 @@
+{% extends 'moderator/base.html' %}
+
+{% block title %}Поддержка — {{ teacher.get_full_name|default:teacher.username }}{% endblock %}
+
+{% block content %}
+<style>
+  .sup-shell { max-width:860px; display:flex; flex-direction:column; height:calc(100vh - 60px); }
+
+  .sup-head {
+    background:var(--panel); border:1px solid var(--border); border-radius:14px 14px 0 0;
+    padding:14px 18px; display:flex; align-items:center; gap:12px;
+  }
+
+ 
+  .sup-msgs {
+    flex:1; overflow-y:auto; background:var(--bg);
+    border-left:1px solid var(--border); border-right:1px solid var(--border);
+    padding:16px;
+    display:block;
+  }
+  .sup-msgs::-webkit-scrollbar { width:5px; }
+  .sup-msgs::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
+
+  .sup-msg-row { display:block; margin-bottom:10px; max-width:75%; line-height:1.4; }
+  .sup-msg-row.mine { margin-left:auto; text-align:right; }
+  .sup-msg-row.theirs { margin-right:auto; text-align:left; }
+
+  .sup-bubble {
+    display:inline-block; padding:9px 14px;
+    border-radius:14px; font-size:13.5px; font-weight:500;
+    line-height:1.4;
+    word-break:break-word;
+    white-space:pre-line;
+    max-width:100%; text-align:left;
+    vertical-align:top;
+  }
+  .sup-mine { background:var(--accent); color:#fff; border-bottom-right-radius:4px; }
+  .sup-other { background:var(--panel2); color:var(--text); border:1px solid var(--border); border-bottom-left-radius:4px; }
+
+  .sup-meta { display:block; font-size:10px; font-weight:700; color:var(--muted); padding:2px 4px 0; line-height:1.2; }
+
+ 
+  .sup-bubble.img { padding:4px; overflow:hidden; line-height:0; white-space:normal; }
+  .sup-bubble.img img { max-width:280px; max-height:320px; display:block; border-radius:12px; cursor:zoom-in; }
+  .sup-bubble.img img.error { display:none; }
+  .sup-bubble.img .img-fallback {
+    padding:8px 12px; border-radius:10px;
+    background:rgba(0,0,0,.08); color:inherit;
+    font-size:12.5px; font-weight:600; line-height:1.4;
+    display:none;
+  }
+  .sup-bubble.img.broken .img-fallback { display:inline-block; }
+
+  .sup-file { display:inline-flex; align-items:center; gap:10px; text-decoration:none; color:inherit; }
+  .sup-file:hover { text-decoration:none; }
+  .sup-file-icon {
+    width:32px; height:32px; border-radius:9px;
+    background:rgba(255,255,255,.22); color:#fff;
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .sup-bubble.sup-other .sup-file-icon { background:var(--accent-soft); color:var(--accent); }
+  .sup-file-info { min-width:0; text-align:left; }
+  .sup-file-name { font-size:12.5px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:220px; }
+  .sup-file-size { font-size:10.5px; font-weight:600; opacity:.8; margin-top:1px; }
+
+  .sup-form {
+    background:var(--panel); border:1px solid var(--border);
+    border-radius:0 0 14px 14px; padding:12px 14px;
+  }
+  .sup-input {
+    width:100%; resize:none; background:var(--panel2); border:1px solid var(--border);
+    color:var(--text); border-radius:12px; padding:10px 14px; font-size:13.5px;
+    outline:none; max-height:120px; font-family:inherit;
+  }
+  .sup-input:focus { border-color:var(--accent); }
+  .sup-send { width:42px; height:42px; border-radius:12px; background:var(--accent); border:none; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .sup-send:disabled { opacity:.4; cursor:default; }
+</style>
+
+<div class="sup-shell">
+  <div class="sup-head">
+    <a href="{% url 'moderator:support' %}" class="mod-btn mod-btn-outline" style="padding:7px 12px">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+      Назад
+    </a>
+    {% if teacher.avatar %}
+    <img src="{{ teacher.avatar.url }}" alt="" class="avatar-sm" style="width:38px;height:38px">
+    {% else %}
+    <span class="avatar-sm" style="width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;font-weight:800;color:var(--accent)">{{ teacher.username|slice:":1"|upper }}</span>
+    {% endif %}
+    <div style="min-width:0">
+      <div style="font-weight:800">{{ teacher.get_full_name|default:teacher.username }}</div>
+      <div class="muted" style="font-size:11.5px">@{{ teacher.username }} · чат тех. поддержки</div>
+    </div>
+    <p id="typingIndicator" class="muted" style="margin-left:auto;font-size:12px;visibility:hidden">печатает...</p>
+  </div>
+
+  <div class="sup-msgs" id="messagesBox">
+    {% for msg in chat_messages %}
+    <div class="sup-msg-row {% if msg.sender_id == request.user.id %}mine{% else %}theirs{% endif %}" data-message-id="{{ msg.pk }}">
+      {% if msg.is_deleted %}
+        <div class="sup-bubble sup-other" style="opacity:.6;font-style:italic">Сообщение удалено</div>
+      {% elif msg.message_type == 'image' and msg.file %}
+        <div class="sup-bubble img {% if msg.sender_id == request.user.id %}sup-mine{% else %}sup-other{% endif %}">
+          <img src="{{ msg.file.url }}" alt="Вложение"
+               onclick="if(!this.classList.contains('error')) window.open(this.src, '_blank')"
+               onerror="this.classList.add('error'); this.parentElement.classList.add('broken');">
+          <span class="img-fallback">Изображение недоступно ({{ msg.file_name|default:'файл' }})</span>
+        </div>
+      {% elif msg.message_type == 'file' and msg.file %}
+        <div class="sup-bubble {% if msg.sender_id == request.user.id %}sup-mine{% else %}sup-other{% endif %}">
+          <a href="{{ msg.file.url }}" class="sup-file" download target="_blank" rel="noopener">
+            <div class="sup-file-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>
+            </div>
+            <div class="sup-file-info">
+              <div class="sup-file-name">{{ msg.file_name }}</div>
+              <div class="sup-file-size">{{ msg.file_size_display }}</div>
+            </div>
+          </a>
+        </div>
+      {% else %}
+        <div class="sup-bubble {% if msg.sender_id == request.user.id %}sup-mine{% else %}sup-other{% endif %}">
+          {{ msg.content|default:"—" }}
+        </div>
+      {% endif %}
+      <span class="sup-meta">{{ msg.created_at|date:"d.m H:i" }}</span>
+    </div>
+    {% empty %}
+    <div id="emptyState" style="padding:60px 20px;text-align:center">
+      <p class="muted" style="font-weight:700">Преподаватель ещё не писал в поддержку.</p>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="sup-form">
+    <form id="messageForm" style="display:flex;align-items:flex-end;gap:10px">
+      <textarea id="messageInput" rows="1" placeholder="Ответ преподавателю..." class="sup-input" maxlength="5000"></textarea>
+      <button type="submit" id="sendBtn" class="sup-send" disabled>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+    </form>
+    <p id="connStatus" class="muted" style="font-size:10px;font-weight:700;margin-top:6px">Подключение...</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  var roomId = {{ room.pk }};
+  var me = {{ request.user.id }};
+
+  var messagesBox = document.getElementById('messagesBox');
+  var form = document.getElementById('messageForm');
+  var input = document.getElementById('messageInput');
+  var sendBtn = document.getElementById('sendBtn');
+  var connStatus = document.getElementById('connStatus');
+  var typingIndicator = document.getElementById('typingIndicator');
+
+  var socket = null;
+  var reconnectDelay = 1000;
+  var typingTimeout = null;
+  var typingSent = false;
+
+  function scrollToBottom() { messagesBox.scrollTop = messagesBox.scrollHeight; }
+
+  function escapeHtml(text) {
+    var div = document.createElement('div');
+    div.textContent = text == null ? '' : String(text);
+    return div.innerHTML;
+  }
+
+  function normalizeText(s) {
+    s = (s == null ? '' : String(s)).replace(/\r\n?/g, '\n');
+    s = s.replace(/\n{3,}/g, '\n\n');
+    s = s.replace(/[ \t]+\n/g, '\n');
+    s = s.replace(/[ \t]{4,}/g, '   ');
+    return s.replace(/^\s+|\s+$/g, '');
+  }
+
+  function bubbleHtml(data) {
+    var mine = data.sender_id === me;
+    var side = mine ? 'sup-mine' : 'sup-other';
+
+    if (data.is_deleted) {
+      return '<div class="sup-bubble sup-other" style="opacity:.6;font-style:italic">Сообщение удалено</div>';
+    }
+    if (data.message_type === 'image' && data.file_url) {
+      return '<div class="sup-bubble img ' + side + '">'
+        + '<img src="' + escapeHtml(data.file_url) + '" alt="Вложение" '
+        + 'onclick="if(!this.classList.contains(\'error\')) window.open(this.src, \'_blank\')" '
+        + 'onerror="this.classList.add(\'error\'); this.parentElement.classList.add(\'broken\');">'
+        + '<span class="img-fallback">Изображение недоступно (' + escapeHtml(data.file_name || 'файл') + ')</span>'
+        + '</div>';
+    }
+    if (data.message_type === 'file' && data.file_url) {
+      return '<div class="sup-bubble ' + side + '">'
+        + '<a href="' + escapeHtml(data.file_url) + '" class="sup-file" target="_blank" rel="noopener" download>'
+        + '<div class="sup-file-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V9z"/><polyline points="13 2 13 9 20 9"/></svg></div>'
+        + '<div class="sup-file-info"><div class="sup-file-name">' + escapeHtml(data.file_name) + '</div>'
+        + '<div class="sup-file-size">' + escapeHtml(data.file_size) + '</div></div>'
+        + '</a></div>';
+    }
+    return '<div class="sup-bubble ' + side + '">' + escapeHtml(data.content || '—') + '</div>';
+  }
+
+  function appendMessage(data) {
+    var empty = document.getElementById('emptyState');
+    if (empty) empty.remove();
+    var mine = data.sender_id === me;
+    var wrap = document.createElement('div');
+    wrap.className = 'sup-msg-row ' + (mine ? 'mine' : 'theirs');
+    wrap.dataset.messageId = data.message_id;
+    wrap.innerHTML = bubbleHtml(data)
+      + '<span class="sup-meta">' + escapeHtml(data.created_at) + '</span>';
+    messagesBox.appendChild(wrap);
+    scrollToBottom();
+  }
+
+  function connect() {
+    var proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
+    socket = new WebSocket(proto + '://' + window.location.host + '/ws/chats/' + roomId + '/');
+
+    socket.onopen = function () {
+      reconnectDelay = 1000;
+      connStatus.textContent = 'В сети';
+      connStatus.style.color = 'var(--good)';
+      sendBtn.disabled = !input.value.trim();
+      socket.send(JSON.stringify({ type: 'read' }));
+    };
+
+    socket.onmessage = function (e) {
+      var data;
+      try { data = JSON.parse(e.data); } catch (err) { return; }
+      if (data.type === 'message') {
+        appendMessage(data);
+        if (data.sender_id !== me && document.hasFocus()) {
+          socket.send(JSON.stringify({ type: 'read' }));
+        }
+        typingIndicator.style.visibility = 'hidden';
+      } else if (data.type === 'typing') {
+        if (data.sender_id === me) return;
+        typingIndicator.style.visibility = data.is_typing ? 'visible' : 'hidden';
+      }
+    };
+
+    socket.onclose = function () {
+      connStatus.textContent = 'Соединение потеряно. Переподключение...';
+      connStatus.style.color = 'var(--bad)';
+      sendBtn.disabled = true;
+      setTimeout(connect, reconnectDelay);
+      reconnectDelay = Math.min(reconnectDelay * 2, 15000);
+    };
+  }
+
+  function sendMessage() {
+    var content = normalizeText(input.value);
+    if (!content || !socket || socket.readyState !== WebSocket.OPEN) return;
+    socket.send(JSON.stringify({ type: 'message', content: content }));
+    input.value = '';
+    input.style.height = 'auto';
+    sendBtn.disabled = true;
+    if (typingSent) {
+      socket.send(JSON.stringify({ type: 'typing', is_typing: false }));
+      typingSent = false;
+    }
+  }
+
+  form.addEventListener('submit', function (e) { e.preventDefault(); sendMessage(); });
+
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      if (e.isComposing || e.keyCode === 229) return;
+      e.preventDefault();
+      sendMessage();
+    }
+  });
+
+  input.addEventListener('input', function () {
+    sendBtn.disabled = !normalizeText(input.value) || !socket || socket.readyState !== WebSocket.OPEN;
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+    if (socket && socket.readyState === WebSocket.OPEN) {
+      if (!typingSent) {
+        socket.send(JSON.stringify({ type: 'typing', is_typing: true }));
+        typingSent = true;
+      }
+      clearTimeout(typingTimeout);
+      typingTimeout = setTimeout(function () {
+        if (socket && socket.readyState === WebSocket.OPEN) {
+          socket.send(JSON.stringify({ type: 'typing', is_typing: false }));
+        }
+        typingSent = false;
+      }, 2000);
+    }
+  });
+
+  window.addEventListener('focus', function () {
+    if (socket && socket.readyState === WebSocket.OPEN) {
+      socket.send(JSON.stringify({ type: 'read' }));
+    }
+  });
+
+  scrollToBottom();
+  connect();
+})();
+</script>
+{% endblock %}

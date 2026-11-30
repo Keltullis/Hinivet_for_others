@@ -1,0 +1,831 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+
+{% block title %}{{ display_name }} — Чаты{% endblock %}
+
+{% block content %}
+<style>
+.cr-shell { max-width:900px; margin:0 auto; height:calc(100vh - 104px); display:flex; flex-direction:column; }
+@media (max-width: 1023px) { .cr-shell { height:calc(100vh - 160px); } }
+
+.cr-header {
+    background:var(--surface);
+    border:1px solid var(--border); border-bottom:none;
+    border-radius:16px 16px 0 0;
+    padding:12px 18px;
+    display:flex; align-items:center; gap:12px;
+}
+.cr-icon-btn {
+    width:36px; height:36px; border-radius:11px;
+    display:inline-flex; align-items:center; justify-content:center;
+    border:none; cursor:pointer; flex-shrink:0;
+    background:var(--surface-2); color:var(--text-secondary);
+    text-decoration:none;
+    transition:background .15s, color .15s, transform .1s;
+}
+.cr-icon-btn:hover { background:var(--accent-softer); color:var(--accent); transform:translateY(-1px); }
+.cr-icon-btn.danger:hover { background:var(--danger-soft); color:var(--danger-text); }
+.cr-icon-btn svg { stroke:currentColor; fill:none; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+
+.cr-avatar-wrap { position:relative; flex-shrink:0; }
+.cr-avatar { width:40px; height:40px; border-radius:12px; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+.cr-avatar img { width:100%; height:100%; object-fit:cover; display:block; }
+.cr-avatar--accent { background:linear-gradient(135deg, var(--accent), var(--accent-2, #5a4acc)); }
+.cr-avatar--group { background:var(--accent-soft); color:var(--accent); }
+.cr-avatar-placeholder { width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-weight:800; color:#fff; font-size:15px; }
+
+.cr-status-dot {
+    position:absolute; right:-2px; bottom:-2px;
+    width:12px; height:12px; border-radius:50%;
+    border:2.5px solid var(--surface);
+}
+.cr-status-dot.online { background:#3ac569; }
+.cr-status-dot.offline { background:var(--text-faint); }
+
+.cr-head-info { flex:1; min-width:0; }
+.cr-head-name { font-size:14px; font-weight:800; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cr-head-sub { font-size:11.5px; font-weight:700; color:var(--text-muted); margin-top:2px; height:14px; display:flex; align-items:center; gap:6px; }
+.cr-head-sub .online-text { color:#3ac569; }
+.cr-head-sub .offline-text { color:var(--text-faint); }
+.cr-typing { font-size:11.5px; font-weight:700; color:var(--accent); display:none; }
+
+.cr-messages {
+    flex:1; overflow-y:auto;
+    background:var(--app-bg);
+    border-left:1px solid var(--border); border-right:1px solid var(--border);
+    padding:16px 18px;
+    display:block;
+}
+.cr-messages::-webkit-scrollbar { width:6px; }
+.cr-messages::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
+.cr-messages::-webkit-scrollbar-track { background:transparent; }
+
+.cr-msg-group { display:block; max-width:75%; margin-bottom:10px; line-height:1.4; }
+.cr-msg-group.mine { margin-left:auto; text-align:right; }
+.cr-msg-group.theirs { margin-right:auto; text-align:left; }
+
+.cr-sender { display:block; font-size:11px; font-weight:800; color:var(--accent); padding:0 4px; line-height:1.2; }
+
+.cr-bubble-row {
+    display:inline-flex;
+    align-items:flex-end;
+    gap:6px;
+    max-width:100%;
+    vertical-align:top;
+    line-height:1.4;
+}
+.cr-bubble-row.mine { flex-direction:row-reverse; }
+
+.cr-bubble {
+    padding:8px 13px; border-radius:16px;
+    font-size:14px; font-weight:600; line-height:1.35;
+    word-break:break-word;
+    white-space:pre-line;
+    max-width:100%; position:relative;
+    display:inline-block;
+    text-align:left;
+}
+.cr-bubble.mine { background:var(--accent); color:#fff; border-bottom-right-radius:4px; }
+.cr-bubble.theirs { background:var(--surface); color:var(--text-main); border:1px solid var(--border); border-bottom-left-radius:4px; }
+.cr-bubble.deleted { opacity:.6; font-style:italic; font-weight:500; }
+
+.cr-meta { display:block; font-size:10px; font-weight:700; color:var(--text-faint); padding:0 4px; line-height:1.2; }
+.cr-meta .edited { opacity:.8; }
+
+.cr-actions { display:inline-flex; align-items:center; gap:2px; opacity:0; transition:opacity .15s; }
+.cr-msg-group:hover .cr-actions { opacity:1; }
+.cr-action-btn {
+    width:26px; height:26px; border-radius:8px; border:none; cursor:pointer;
+    background:var(--surface-2); color:var(--text-muted);
+    display:flex; align-items:center; justify-content:center;
+    transition:background .15s, color .15s;
+}
+.cr-action-btn:hover { background:var(--accent-soft); color:var(--accent); }
+.cr-action-btn.danger:hover { background:var(--danger-soft); color:var(--danger-text); }
+.cr-action-btn svg { stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+
+.cr-bubble-image { padding:4px; overflow:hidden; line-height:0; }
+.cr-bubble-image img { max-width:280px; max-height:320px; display:block; border-radius:12px; cursor:zoom-in; }
+.cr-bubble-image img.error { display:none; }
+.cr-bubble-image .img-fallback {
+    padding:8px 12px; border-radius:12px;
+    background:rgba(0,0,0,.08); color:inherit;
+    font-size:12.5px; font-weight:600; line-height:1.4;
+    display:none;
+}
+.cr-bubble-image.broken .img-fallback { display:inline-block; }
+
+.cr-bubble-file { display:inline-flex; align-items:center; gap:10px; text-decoration:none; color:inherit; }
+.cr-bubble-file:hover { text-decoration:none; }
+.cr-file-icon {
+    width:36px; height:36px; border-radius:10px;
+    background:rgba(255,255,255,.2);
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+}
+.cr-bubble.theirs .cr-file-icon { background:var(--accent-soft); color:var(--accent); }
+.cr-file-info { min-width:0; text-align:left; }
+.cr-file-name { font-size:13px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:200px; line-height:1.2; }
+.cr-file-size { font-size:11px; font-weight:600; opacity:.75; margin-top:1px; line-height:1.2; }
+
+.cr-inputbar {
+    background:var(--surface);
+    border:1px solid var(--border); border-top:none;
+    border-radius:0 0 16px 16px;
+    padding:12px 16px;
+}
+
+.cr-attachments { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
+.cr-attachments:empty { display:none; }
+.cr-attachment {
+    display:flex; align-items:center; gap:8px;
+    padding:6px 10px 6px 6px;
+    background:var(--surface-2); border:1px solid var(--border);
+    border-radius:10px; max-width:220px;
+}
+.cr-attachment-thumb {
+    width:36px; height:36px; border-radius:8px;
+    background:var(--accent-soft); color:var(--accent);
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0; overflow:hidden;
+}
+.cr-attachment-thumb img { width:100%; height:100%; object-fit:cover; }
+.cr-attachment-name { font-size:12px; font-weight:800; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:120px; }
+.cr-attachment-size { font-size:10.5px; color:var(--text-muted); font-weight:600; }
+.cr-attachment-remove {
+    width:22px; height:22px; border-radius:6px; border:none; cursor:pointer;
+    background:var(--danger-soft); color:var(--danger-text);
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+    margin-left:auto;
+}
+
+.cr-input-row { display:flex; align-items:flex-end; gap:8px; }
+.cr-textarea {
+    flex:1; resize:none;
+    font-size:14px; font-weight:600;
+    border:1px solid var(--border); border-radius:14px;
+    padding:11px 16px; max-height:140px; outline:none;
+    background:var(--surface-2); color:var(--text-main);
+    font-family:inherit;
+    transition:border-color .15s, background .15s, box-shadow .15s;
+}
+.cr-textarea:focus { border-color:var(--accent); background:var(--surface); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent); }
+.cr-textarea::placeholder { color:var(--text-faint); }
+
+.cr-attach-btn, .cr-send-btn {
+    width:40px; height:40px; border-radius:12px; border:none; cursor:pointer; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    transition:background .15s, filter .15s, transform .1s;
+}
+.cr-attach-btn { background:var(--surface-2); color:var(--text-secondary); }
+.cr-attach-btn:hover { background:var(--accent-soft); color:var(--accent); }
+.cr-send-btn { background:var(--accent); color:#fff; }
+.cr-send-btn:hover:not(:disabled) { filter:brightness(1.08); transform:translateY(-1px); }
+.cr-send-btn:disabled { opacity:.45; cursor:not-allowed; }
+.cr-attach-btn svg, .cr-send-btn svg { stroke:currentColor; fill:none; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+
+.cr-foot-status {
+    font-size:10.5px; font-weight:700; color:var(--text-faint);
+    margin-top:6px; padding:0 4px; height:12px;
+    display:flex; align-items:center; gap:6px;
+}
+.cr-foot-status .dot { width:6px; height:6px; border-radius:50%; background:var(--ok-text); display:none; }
+.cr-foot-status.disconnected .dot { background:var(--danger-text); display:inline-block; }
+.cr-foot-status.disconnected { color:var(--danger-text); }
+
+.cr-members { display:none; background:var(--surface); border:1px solid var(--border); border-bottom:1px solid var(--border); padding:14px 18px; }
+.cr-members.show { display:block; }
+.cr-members__title { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; color:var(--text-faint); margin:0 0 10px; }
+.cr-members__list { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+.cr-member-chip { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:var(--text-main); background:var(--surface-2); padding:6px 12px; border-radius:20px; }
+.cr-member-chip .chip-dot { width:7px; height:7px; border-radius:50%; background:var(--text-faint); }
+.cr-member-chip .chip-dot.online { background:#3ac569; }
+
+.cr-edit-row { display:flex; gap:8px; align-items:flex-end; width:100%; }
+.cr-edit-input {
+    flex:1; resize:none;
+    font-size:14px; font-weight:600;
+    border:1px solid var(--border); border-radius:12px;
+    padding:9px 14px; max-height:120px; outline:none;
+    background:var(--surface); color:var(--text-main);
+    font-family:inherit;
+}
+.cr-edit-input:focus { border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent); }
+.cr-edit-save, .cr-edit-cancel {
+    width:34px; height:34px; border-radius:10px; border:none; cursor:pointer; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+}
+.cr-edit-save { background:var(--ok-text); color:#fff; }
+.cr-edit-cancel { background:var(--surface-2); color:var(--text-muted); }
+</style>
+
+<div class="cr-shell">
+
+    <div class="cr-header">
+        <a href="{% url 'chats:chat_list' %}" class="cr-icon-btn" title="Назад">
+            <svg width="16" height="16" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        </a>
+
+        {% if room.is_support %}
+        <div class="cr-avatar-wrap">
+            <div class="cr-avatar cr-avatar--accent">
+                {% if support_avatar %}
+                <img src="{{ support_avatar }}" alt="">
+                {% else %}
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0118 0v6"/><path d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z"/></svg>
+                {% endif %}
+            </div>
+            <span id="supportDot" class="cr-status-dot {% if support_online %}online{% else %}offline{% endif %}"></span>
+        </div>
+        {% elif room.is_group %}
+        <div class="cr-avatar cr-avatar--group">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+        </div>
+        {% else %}
+        <div class="cr-avatar-wrap">
+            <div class="cr-avatar cr-avatar--accent">
+                {% if other.avatar %}
+                <img src="{{ other.avatar.url }}" alt="">
+                {% else %}
+                <div class="cr-avatar-placeholder">{{ display_name|slice:":1"|upper }}</div>
+                {% endif %}
+            </div>
+            <span id="otherDot" class="cr-status-dot {% if other_online %}online{% else %}offline{% endif %}"></span>
+        </div>
+        {% endif %}
+
+        <div class="cr-head-info">
+            <div class="cr-head-name">{{ display_name }}</div>
+            <div class="cr-head-sub">
+                {% if room.is_support %}
+                    <span id="supportStatusText" class="{% if support_online %}online-text{% else %}offline-text{% endif %}">
+                        {% if support_online %}онлайн{% else %}оффлайн{% endif %}
+                    </span>
+                {% elif room.is_group %}
+                    <span>{{ room.participants.count }} участников</span>
+                {% elif other %}
+                    <span id="otherStatusText" class="{% if other_online %}online-text{% else %}offline-text{% endif %}">
+                        {% if other_online %}онлайн{% else %}оффлайн{% endif %}
+                    </span>
+                {% endif %}
+                <span id="typingIndicator" class="cr-typing">печатает...</span>
+            </div>
+        </div>
+
+        {% if room.is_group %}
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+            <button id="membersBtn" class="cr-icon-btn" title="Участники">
+                <svg width="17" height="17" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+            </button>
+            <form method="post" action="{% url 'chats:leave_room' room.pk %}" onsubmit="return confirm('Покинуть чат «{{ room.name }}»?')">
+                {% csrf_token %}
+                <button type="submit" class="cr-icon-btn danger" title="Покинуть">
+                    <svg width="17" height="17" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                </button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if room.is_group %}
+    <div id="membersPanel" class="cr-members">
+        <p class="cr-members__title">Участники</p>
+        <div class="cr-members__list">
+            {% for p in room.participants.all %}
+            <span class="cr-member-chip">
+                <span class="chip-dot{% for k, v in participants_online.items %}{% if k == p.pk and v %} online{% endif %}{% endfor %}"></span>
+                {{ p.get_full_name|default:p.username }}{% if p == request.user %} (вы){% endif %}
+            </span>
+            {% endfor %}
+        </div>
+        {% if is_admin and available_teachers %}
+        <form method="post" action="{% url 'chats:group_add_participants' room.pk %}" class="cr-edit-row" style="flex-wrap:wrap">
+            {% csrf_token %}
+            <select name="teachers" multiple size="3" class="cr-edit-input" style="max-height:84px">
+                {% for t in available_teachers %}
+                <option value="{{ t.pk }}">{{ t.get_full_name|default:t.username }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="cr-attach-btn" style="width:auto;padding:0 14px;font-weight:800;font-size:13px;color:#fff;background:var(--accent)">
+                Добавить выбранных
+            </button>
+            <p style="font-size:11px;color:var(--text-faint);font-weight:600;width:100%;margin:4px 0 0">Удерживайте Ctrl/Cmd для выбора нескольких</p>
+        </form>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <div id="messagesBox" class="cr-messages">
+        {% for msg in chat_messages %}
+            {% if msg.is_deleted %}
+            <div class="cr-msg-group {% if msg.sender_id == request.user.id %}mine{% else %}theirs{% endif %}" data-message-id="{{ msg.pk }}">
+                <div class="cr-bubble {% if msg.sender_id == request.user.id %}mine{% else %}theirs{% endif %} deleted">Сообщение удалено</div>
+            </div>
+            {% else %}
+            <div class="cr-msg-group {% if msg.sender_id == request.user.id %}mine{% else %}theirs{% endif %}" data-message-id="{{ msg.pk }}" data-type="{{ msg.message_type }}">
+                {% if room.is_support and msg.sender_id != request.user.id %}<span class="cr-sender">Тех. поддержка</span>{% elif room.is_group and msg.sender_id != request.user.id %}<span class="cr-sender">{{ msg.sender.get_full_name|default:msg.sender.username }}</span>{% endif %}
+                <div class="cr-bubble-row {% if msg.sender_id == request.user.id %}mine{% endif %}">
+                    {% if msg.sender_id == request.user.id and msg.message_type == 'text' %}<div class="cr-actions"><button type="button" class="cr-action-btn" data-action="edit" data-id="{{ msg.pk }}" title="Редактировать"><svg width="13" height="13" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></button><button type="button" class="cr-action-btn danger" data-action="delete" data-id="{{ msg.pk }}" title="Удалить"><svg width="13" height="13" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg></button></div>{% endif %}<div class="cr-bubble {% if msg.sender_id == request.user.id %}mine{% else %}theirs{% endif %}{% if msg.message_type == 'image' %} cr-bubble-image{% endif %}">{% if msg.message_type == 'image' and msg.file %}<img src="{{ msg.file.url }}" alt="Вложение" data-lightbox onerror="this.classList.add('error'); this.parentElement.classList.add('broken');"><span class="img-fallback">Изображение недоступно ({{ msg.file_name|default:'файл' }})</span>{% elif msg.message_type == 'file' and msg.file %}<a href="{{ msg.file.url }}" class="cr-bubble-file" download target="_blank" rel="noopener"><div class="cr-file-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V9z"/><polyline points="13 2 13 9 20 9"/></svg></div><div class="cr-file-info"><div class="cr-file-name">{{ msg.file_name }}</div><div class="cr-file-size">{{ msg.file_size_display }}</div></div></a>{% else %}{{ msg.content }}{% endif %}</div>
+                </div>
+                <span class="cr-meta">{{ msg.created_at|date:"H:i" }}{% if msg.is_edited %} <span class="edited">· изменено</span>{% endif %}</span>
+            </div>
+            {% endif %}
+        {% empty %}
+            <div id="emptyState" style="padding:60px 20px;text-align:center;line-height:1.4">
+                {% if room.is_support %}
+                <p style="font-size:14px;font-weight:800;color:var(--text-main);margin:0">Здравствуйте!</p>
+                <p style="font-size:13px;font-weight:600;color:var(--text-muted);margin:6px 0 0">Опишите вопрос — поддержка ответит здесь.</p>
+                {% else %}
+                <p style="font-size:13px;font-weight:700;color:var(--text-faint);margin:0">Сообщений пока нет — напишите первым!</p>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+
+    <div class="cr-inputbar">
+        <div id="attachments" class="cr-attachments"></div>
+
+        <form id="messageForm" class="cr-input-row" autocomplete="off">
+            {% csrf_token %}
+            <input type="file" id="fileInput" multiple style="display:none">
+            <button type="button" id="attachBtn" class="cr-attach-btn" title="Прикрепить файлы">
+                <svg width="18" height="18" viewBox="0 0 24 24"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/></svg>
+            </button>
+            <textarea id="messageInput" rows="1" placeholder="Сообщение..." maxlength="5000" class="cr-textarea"></textarea>
+            <button type="submit" id="sendBtn" class="cr-send-btn" disabled title="Отправить">
+                <svg width="18" height="18" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </button>
+        </form>
+        <div id="connStatus" class="cr-foot-status">
+            <span class="dot"></span>
+            <span id="connText"></span>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    'use strict';
+
+    var cfg = {
+        roomId: {{ room.pk }},
+        currentUserId: {{ request.user.id }},
+        isGroup: {{ room.is_group|yesno:"true,false" }},
+        isSupport: {{ room.is_support|yesno:"true,false" }},
+        maxFiles: {{ max_files_per_message|default:5 }},
+        uploadUrl: "{% url 'chats:message_upload' room.pk %}",
+        editUrlTpl: "{% url 'chats:message_edit' 99999 %}",
+        deleteUrlTpl: "{% url 'chats:message_delete' 99999 %}",
+        supportStatusUrl: "{% url 'chats:support_status' %}",
+        csrf: (document.querySelector('input[name=csrfmiddlewaretoken]') || {}).value || '',
+    };
+
+    var messagesBox = document.getElementById('messagesBox');
+    var form = document.getElementById('messageForm');
+    var input = document.getElementById('messageInput');
+    var sendBtn = document.getElementById('sendBtn');
+    var connStatus = document.getElementById('connStatus');
+    var connText = document.getElementById('connText');
+    var typingIndicator = document.getElementById('typingIndicator');
+    var fileInput = document.getElementById('fileInput');
+    var attachBtn = document.getElementById('attachBtn');
+    var attachmentsBox = document.getElementById('attachments');
+    var membersBtn = document.getElementById('membersBtn');
+    var membersPanel = document.getElementById('membersPanel');
+
+    var pendingFiles = [];
+    var socket = null;
+    var reconnectDelay = 1000;
+    var typingTimeout = null;
+    var typingSent = false;
+    var typingUsers = {};
+
+    function fixUrl(tpl, id) { return tpl.replace(/99999/g, id); }
+
+    function escapeHtml(s) {
+        var d = document.createElement('div');
+        d.textContent = s == null ? '' : String(s);
+        return d.innerHTML;
+    }
+
+    function normalizeText(s) {
+        s = (s == null ? '' : String(s)).replace(/\r\n?/g, '\n');
+        s = s.replace(/\n{3,}/g, '\n\n');
+        s = s.replace(/[ \t]+\n/g, '\n');
+        s = s.replace(/[ \t]{4,}/g, '   ');
+        return s.replace(/^\s+|\s+$/g, '');
+    }
+
+    function formatBytes(b) {
+        if (b < 1024) return b + ' Б';
+        if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' КБ';
+        return (b / 1024 / 1024).toFixed(1) + ' МБ';
+    }
+
+    function scrollBottom() { messagesBox.scrollTop = messagesBox.scrollHeight; }
+
+    function actionsHtml(msgId) {
+        return '<div class="cr-actions">'
+            + '<button type="button" class="cr-action-btn" data-action="edit" data-id="' + msgId + '" title="Редактировать">'
+            + '<svg width="13" height="13" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></button>'
+            + '<button type="button" class="cr-action-btn danger" data-action="delete" data-id="' + msgId + '" title="Удалить">'
+            + '<svg width="13" height="13" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg></button>'
+            + '</div>';
+    }
+
+    function messageHtml(data) {
+        var mine = data.sender_id === cfg.currentUserId;
+        var isDeleted = !!data.is_deleted;
+        var html = '';
+
+        if (!mine && !isDeleted && (cfg.isGroup || cfg.isSupport)) {
+            var label = cfg.isSupport ? 'Тех. поддержка' : (data.sender_name || '');
+            html += '<span class="cr-sender">' + escapeHtml(label) + '</span>';
+        }
+
+        if (isDeleted) {
+            return html + '<div class="cr-bubble ' + (mine ? 'mine' : 'theirs') + ' deleted">Сообщение удалено</div>';
+        }
+
+        html += '<div class="cr-bubble-row ' + (mine ? 'mine' : '') + '">';
+
+        if (mine && data.message_type === 'text') html += actionsHtml(data.message_id);
+
+        var cls = 'cr-bubble ' + (mine ? 'mine' : 'theirs') + (data.message_type === 'image' ? ' cr-bubble-image' : '');
+
+        if (data.message_type === 'image' && data.file_url) {
+            html += '<div class="' + cls + '">'
+                + '<img src="' + escapeHtml(data.file_url) + '" alt="Вложение" data-lightbox '
+                + 'onerror="this.classList.add(\'error\'); this.parentElement.classList.add(\'broken\');">'
+                + '<span class="img-fallback">Изображение недоступно (' + escapeHtml(data.file_name || 'файл') + ')</span>'
+                + '</div>';
+        } else if (data.message_type === 'file' && data.file_url) {
+            html += '<div class="' + cls + '">'
+                + '<a href="' + escapeHtml(data.file_url) + '" class="cr-bubble-file" target="_blank" rel="noopener" download>'
+                + '<div class="cr-file-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V9z"/><polyline points="13 2 13 9 20 9"/></svg></div>'
+                + '<div class="cr-file-info"><div class="cr-file-name">' + escapeHtml(data.file_name) + '</div>'
+                + '<div class="cr-file-size">' + escapeHtml(data.file_size) + '</div></div>'
+                + '</a></div>';
+        } else {
+            html += '<div class="' + cls + '">' + escapeHtml(data.content) + '</div>';
+        }
+
+        html += '</div>';
+        html += '<span class="cr-meta">' + escapeHtml(data.created_at);
+        if (data.is_edited) html += ' <span class="edited">· изменено</span>';
+        html += '</span>';
+        return html;
+    }
+
+    function appendMessage(data) {
+        var empty = document.getElementById('emptyState');
+        if (empty) empty.remove();
+
+        var mine = data.sender_id === cfg.currentUserId;
+        var wrap = document.createElement('div');
+        wrap.className = 'cr-msg-group ' + (mine ? 'mine' : 'theirs');
+        wrap.dataset.messageId = data.message_id;
+        wrap.dataset.type = data.message_type || 'text';
+        wrap.innerHTML = messageHtml(data);
+        messagesBox.appendChild(wrap);
+        scrollBottom();
+    }
+
+    function findMessageEl(id) { return messagesBox.querySelector('[data-message-id="' + id + '"]'); }
+
+    document.addEventListener('click', function (e) {
+        var img = e.target.closest('[data-lightbox]');
+        if (img && img.tagName === 'IMG' && !img.classList.contains('error')) window.open(img.src, '_blank');
+    });
+
+    function renderTyping() {
+        var names = Object.keys(typingUsers).map(function (k) {
+            var n = typingUsers[k];
+            return (n && String(n).trim()) ? n : 'Собеседник';
+        });
+        if (names.length === 0) { typingIndicator.style.display = 'none'; }
+        else {
+            typingIndicator.textContent = cfg.isGroup ? (names.join(', ') + ' печатает...') : 'печатает...';
+            typingIndicator.style.display = 'inline';
+        }
+    }
+
+    function connect() {
+        var proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
+        socket = new WebSocket(proto + '://' + window.location.host + '/ws/chats/' + cfg.roomId + '/');
+
+        socket.onopen = function () {
+            reconnectDelay = 1000;
+            connStatus.classList.remove('disconnected');
+            connText.textContent = '';
+            updateSendBtn();
+            socket.send(JSON.stringify({ type: 'read' }));
+        };
+
+        socket.onmessage = function (e) {
+            var data;
+            try { data = JSON.parse(e.data); } catch (err) { return; }
+
+            if (data.type === 'message') {
+                appendMessage(data);
+                if (data.sender_id !== cfg.currentUserId && document.hasFocus()) {
+                    socket.send(JSON.stringify({ type: 'read' }));
+                }
+                delete typingUsers[data.sender_id];
+                renderTyping();
+            } else if (data.type === 'typing') {
+                if (data.is_typing) typingUsers[data.sender_id] = data.sender_name || 'Собеседник';
+                else delete typingUsers[data.sender_id];
+                renderTyping();
+            } else if (data.type === 'message_edited') {
+                var el = findMessageEl(data.message_id);
+                if (el) {
+                    var b = el.querySelector('.cr-bubble');
+                    if (b) b.textContent = data.content;
+                    var m = el.querySelector('.cr-meta');
+                    if (m && !m.querySelector('.edited')) {
+                        m.insertAdjacentHTML('beforeend', ' <span class="edited">· изменено</span>');
+                    }
+                }
+            } else if (data.type === 'message_deleted') {
+                var el2 = findMessageEl(data.message_id);
+                if (el2) {
+                    var row = el2.querySelector('.cr-bubble-row');
+                    if (row) row.remove();
+                    var meta = el2.querySelector('.cr-meta');
+                    if (meta) meta.remove();
+                    var mine2 = el2.classList.contains('mine');
+                    el2.insertAdjacentHTML('beforeend',
+                        '<div class="cr-bubble ' + (mine2 ? 'mine' : 'theirs') + ' deleted">Сообщение удалено</div>');
+                }
+            }
+        };
+
+        socket.onclose = function () {
+            connStatus.classList.add('disconnected');
+            connText.textContent = 'Соединение потеряно. Переподключение...';
+            sendBtn.disabled = true;
+            setTimeout(connect, reconnectDelay);
+            reconnectDelay = Math.min(reconnectDelay * 2, 15000);
+        };
+    }
+
+    function sendText() {
+        var content = normalizeText(input.value);
+        if (!content || !socket || socket.readyState !== WebSocket.OPEN) return;
+        socket.send(JSON.stringify({ type: 'message', content: content }));
+        input.value = '';
+        input.style.height = 'auto';
+        if (typingSent) {
+            socket.send(JSON.stringify({ type: 'typing', is_typing: false }));
+            typingSent = false;
+        }
+        updateSendBtn();
+    }
+
+    function uploadOne(file) {
+        var fd = new FormData();
+        fd.append('file', file);
+        return fetch(cfg.uploadUrl, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': cfg.csrf, 'X-Requested-With': 'XMLHttpRequest' },
+            body: fd
+        }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+          .then(function (res) {
+              if (!res.ok || res.d.error) console.warn('upload error:', res.d && res.d.error);
+          });
+    }
+
+    function uploadAll(files, text) {
+        var chain = Promise.resolve();
+        files.forEach(function (f) { chain = chain.then(function () { return uploadOne(f); }); });
+        return chain.then(function () { if (text) sendText(); });
+    }
+
+    function updateSendBtn() {
+        var hasText = normalizeText(input.value).length > 0;
+        var hasFiles = pendingFiles.length > 0;
+        var wsOk = socket && socket.readyState === WebSocket.OPEN;
+        sendBtn.disabled = !(hasText || hasFiles) || !wsOk;
+    }
+
+    function renderAttachments() {
+        attachmentsBox.innerHTML = '';
+        pendingFiles.forEach(function (f, idx) {
+            var wrap = document.createElement('div');
+            wrap.className = 'cr-attachment';
+
+            wrap.innerHTML = '<div class="cr-attachment-thumb">'
+                + '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M13 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>'
+                + '</div>'
+                + '<div style="min-width:0">'
+                + '<div class="cr-attachment-name">' + escapeHtml(f.name) + '</div>'
+                + '<div class="cr-attachment-size">' + formatBytes(f.size) + '</div>'
+                + '</div>'
+                + '<button type="button" class="cr-attachment-remove" data-idx="' + idx + '" title="Убрать">'
+                + '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'
+                + '</button>';
+
+            if (f.type.indexOf('image/') === 0) {
+                var reader = new FileReader();
+                reader.onload = (function (imgWrap) {
+                    return function (e) { imgWrap.innerHTML = '<img src="' + e.target.result + '">'; };
+                })(wrap.querySelector('.cr-attachment-thumb'));
+                reader.readAsDataURL(f);
+            }
+
+            attachmentsBox.appendChild(wrap);
+        });
+        updateSendBtn();
+    }
+
+    attachmentsBox.addEventListener('click', function (e) {
+        var btn = e.target.closest('.cr-attachment-remove');
+        if (!btn) return;
+        var i = parseInt(btn.dataset.idx, 10);
+        if (!isNaN(i)) { pendingFiles.splice(i, 1); renderAttachments(); }
+    });
+
+    attachBtn.addEventListener('click', function () { fileInput.click(); });
+
+    fileInput.addEventListener('change', function () {
+        var picked = Array.prototype.slice.call(this.files || []);
+        picked.forEach(function (f) {
+            if (pendingFiles.length >= cfg.maxFiles) {
+                alert('Можно прикрепить не больше ' + cfg.maxFiles + ' файлов');
+                return;
+            }
+            if (f.size > 20 * 1024 * 1024) {
+                alert(f.name + ': файл больше 20 МБ');
+                return;
+            }
+            pendingFiles.push(f);
+        });
+        fileInput.value = '';
+        renderAttachments();
+    });
+
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var text = normalizeText(input.value);
+        var files = pendingFiles.slice();
+
+        if (files.length === 0 && !text) return;
+        if (files.length > 0) {
+            pendingFiles = [];
+            renderAttachments();
+            input.value = '';
+            input.style.height = 'auto';
+            uploadAll(files, text).then(updateSendBtn);
+        } else {
+            sendText();
+        }
+    });
+
+    input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            if (e.isComposing || e.keyCode === 229) return;
+            e.preventDefault();
+            form.requestSubmit();
+        }
+    });
+
+    input.addEventListener('input', function () {
+        input.style.height = 'auto';
+        input.style.height = Math.min(input.scrollHeight, 140) + 'px';
+        updateSendBtn();
+
+        if (socket && socket.readyState === WebSocket.OPEN) {
+            if (!typingSent) {
+                socket.send(JSON.stringify({ type: 'typing', is_typing: true }));
+                typingSent = true;
+            }
+            clearTimeout(typingTimeout);
+            typingTimeout = setTimeout(function () {
+                if (socket && socket.readyState === WebSocket.OPEN) {
+                    socket.send(JSON.stringify({ type: 'typing', is_typing: false }));
+                }
+                typingSent = false;
+            }, 2000);
+        }
+    });
+
+    window.addEventListener('focus', function () {
+        if (socket && socket.readyState === WebSocket.OPEN) {
+            socket.send(JSON.stringify({ type: 'read' }));
+        }
+    });
+
+    messagesBox.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        var action = btn.dataset.action;
+        var id = parseInt(btn.dataset.id, 10);
+        if (isNaN(id)) return;
+        if (action === 'edit') startEdit(id);
+        else if (action === 'delete') deleteMsg(id);
+    });
+
+    function startEdit(msgId) {
+        var el = findMessageEl(msgId);
+        if (!el) return;
+        var bubble = el.querySelector('.cr-bubble');
+        var row = el.querySelector('.cr-bubble-row');
+        if (!bubble || !row) return;
+
+        var originalText = normalizeText(bubble.textContent || '');
+        row.dataset.originalHtml = row.innerHTML;
+
+        row.innerHTML =
+            '<div class="cr-edit-row">'
+            + '<textarea class="cr-edit-input" data-edit-input="' + msgId + '" rows="1">' + escapeHtml(originalText) + '</textarea>'
+            + '<button type="button" class="cr-edit-save" data-edit-save="' + msgId + '"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg></button>'
+            + '<button type="button" class="cr-edit-cancel" data-edit-cancel="' + msgId + '"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>'
+            + '</div>';
+
+        var ta = row.querySelector('[data-edit-input="' + msgId + '"]');
+        if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+    }
+
+    function cancelEdit(msgId) {
+        var el = findMessageEl(msgId);
+        if (!el) return;
+        var row = el.querySelector('.cr-bubble-row');
+        if (!row) return;
+        if (row.dataset.originalHtml) row.innerHTML = row.dataset.originalHtml;
+    }
+
+    function renderBubbleWithContent(msgId, newText, edited) {
+        var el = findMessageEl(msgId);
+        if (!el) return;
+        var row = el.querySelector('.cr-bubble-row');
+        if (!row) return;
+        row.innerHTML = actionsHtml(msgId) + '<div class="cr-bubble mine">' + escapeHtml(newText) + '</div>';
+        var m = el.querySelector('.cr-meta');
+        if (m && edited && !m.querySelector('.edited')) {
+            m.insertAdjacentHTML('beforeend', ' <span class="edited">· изменено</span>');
+        }
+    }
+
+    function saveEdit(msgId) {
+        var el = findMessageEl(msgId);
+        if (!el) return;
+        var ta = el.querySelector('[data-edit-input="' + msgId + '"]');
+        if (!ta) return;
+        var newText = normalizeText(ta.value);
+        if (!newText) return;
+
+        var url = fixUrl(cfg.editUrlTpl, msgId);
+        var fd = new FormData();
+        fd.append('content', newText);
+
+        fetch(url, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': cfg.csrf, 'X-Requested-With': 'XMLHttpRequest' },
+            body: fd
+        }).then(function (r) { return r.json(); }).then(function (d) {
+            if (d.error) { alert(d.error); return; }
+            renderBubbleWithContent(msgId, newText, true);
+        }).catch(function (err) { console.error('edit error:', err); });
+    }
+
+    function deleteMsg(msgId) {
+        if (!confirm('Удалить это сообщение?')) return;
+        var url = fixUrl(cfg.deleteUrlTpl, msgId);
+        fetch(url, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': cfg.csrf, 'X-Requested-With': 'XMLHttpRequest' }
+        }).then(function (r) { return r.json(); }).then(function (d) {
+            if (d.error) alert(d.error);
+        }).catch(function (err) { console.error('delete error:', err); });
+    }
+
+    messagesBox.addEventListener('click', function (e) {
+        var saveBtn = e.target.closest('[data-edit-save]');
+        if (saveBtn) { saveEdit(parseInt(saveBtn.dataset.editSave, 10)); return; }
+        var cancelBtn = e.target.closest('[data-edit-cancel]');
+        if (cancelBtn) { cancelEdit(parseInt(cancelBtn.dataset.editCancel, 10)); return; }
+    });
+
+    {% if room.is_support %}
+    setInterval(function () {
+        fetch(cfg.supportStatusUrl).then(function (r) { return r.json(); }).then(function (d) {
+            var dot = document.getElementById('supportDot');
+            var txt = document.getElementById('supportStatusText');
+            if (dot) dot.className = 'cr-status-dot ' + (d.online ? 'online' : 'offline');
+            if (txt) {
+                txt.textContent = d.online ? 'онлайн' : 'оффлайн';
+                txt.className = d.online ? 'online-text' : 'offline-text';
+            }
+        }).catch(function () {});
+    }, 30000);
+    {% endif %}
+
+    if (membersBtn && membersPanel) {
+        membersBtn.addEventListener('click', function () { membersPanel.classList.toggle('show'); });
+    }
+
+    scrollBottom();
+    connect();
+    updateSendBtn();
+})();
+</script>
+{% endblock %}

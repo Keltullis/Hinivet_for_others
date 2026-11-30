@@ -1,0 +1,388 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+
+{% block title %}Моё расписание — Hinivet{% endblock %}
+
+{% block extra_css %}
+<style>
+    .sch-wrap { max-width: 1180px; margin: 0 auto; }
+
+    .sch-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 20px; }
+    .sch-title { display: flex; align-items: center; gap: 12px; }
+    .sch-title-icon {
+        width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0;
+        display: flex; align-items: center; justify-content: center;
+        background: linear-gradient(135deg, #7c6aff, #9384ff); color: #fff;
+    }
+    .sch-title h1 { font-size: 20px; font-weight: 800; color: var(--text-main); margin: 0; }
+    .sch-title p { font-size: 12.5px; color: var(--text-muted); margin: 2px 0 0; }
+
+    .sch-week-nav { display: flex; align-items: center; gap: 8px; }
+    .sch-week-label { font-size: 13px; font-weight: 700; color: var(--text-main); min-width: 150px; text-align: center; }
+    .sch-nav-btn {
+        width: 34px; height: 34px; border-radius: 10px; cursor: pointer;
+        border: 1.5px solid var(--border); background: var(--surface);
+        color: var(--text-main); display: flex; align-items: center; justify-content: center;
+        transition: border-color .15s; text-decoration: none;
+    }
+    .sch-nav-btn:hover { border-color: var(--accent, #7c6aff); }
+    .sch-today-btn {
+        padding: 8px 14px; border-radius: 10px; font-size: 12.5px; font-weight: 700;
+        border: 1.5px solid var(--border); background: var(--surface);
+        color: var(--text-main); cursor: pointer; text-decoration: none;
+        transition: border-color .15s;
+    }
+    .sch-today-btn:hover { border-color: var(--accent, #7c6aff); }
+
+    .sch-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+    .sch-day {
+        background: var(--surface); border: 1px solid var(--border);
+        border-radius: 14px; padding: 12px; min-height: 200px;
+        display: flex; flex-direction: column; gap: 8px;
+    }
+    .sch-day.today { border-color: var(--accent, #7c6aff); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #7c6aff) 14%, transparent); }
+    .sch-day-head { display: flex; align-items: baseline; justify-content: space-between; padding: 2px 4px 8px; border-bottom: 1px solid var(--border); }
+    .sch-day-name { font-size: 12.5px; font-weight: 800; color: var(--text-main); }
+    .sch-day.today .sch-day-name { color: var(--accent, #7c6aff); }
+    .sch-day-date { font-size: 11.5px; font-weight: 700; color: var(--text-muted); }
+    .sch-day-empty { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 11.5px; color: var(--text-faint); padding: 8px 4px; }
+
+    .sch-entry {
+        border-radius: 11px; padding: 9px 11px; position: relative;
+        border: 1px solid var(--border);
+        border-left: 4px solid var(--entry-color, var(--accent, #7c6aff));
+        background: color-mix(in srgb, var(--entry-color, var(--accent, #7c6aff)) 6%, var(--surface));
+        display: flex; flex-direction: column; gap: 4px;
+    }
+    .sch-entry-time { font-size: 11px; font-weight: 800; color: var(--entry-color, var(--accent, #7c6aff)); }
+    .sch-entry-title { font-size: 12.5px; font-weight: 700; color: var(--text-main); line-height: 1.35; padding-right: 40px; }
+    .sch-entry-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
+    .sch-badge {
+        font-size: 10px; font-weight: 800; padding: 2.5px 7px; border-radius: 999px;
+        background: color-mix(in srgb, var(--entry-color, var(--accent, #7c6aff)) 14%, transparent);
+        color: var(--entry-color, var(--accent, #7c6aff));
+    }
+    .sch-entry-actions { position: absolute; top: 7px; right: 7px; display: flex; gap: 4px; }
+    .sch-entry-btn {
+        width: 24px; height: 24px; border-radius: 7px; cursor: pointer;
+        border: none; background: transparent; color: var(--text-faint);
+        display: flex; align-items: center; justify-content: center;
+        transition: background .15s, color .15s;
+    }
+    .sch-entry-btn:hover { background: color-mix(in srgb, var(--text-main) 8%, transparent); color: var(--text-main); }
+    .sch-entry-btn.danger:hover { color: #ff4b4b; }
+
+    .sch-entry[data-type="lesson"]        { --entry-color: var(--accent, #7c6aff); }
+    .sch-entry[data-type="consultation"]  { --entry-color: #2ec971; }
+    .sch-entry[data-type="exam"]          { --entry-color: #ff4b4b; }
+    .sch-entry[data-type="speaking"]      { --entry-color: #ff9600; }
+    .sch-entry[data-type="event"]         { --entry-color: #1c7dbf; }
+    .sch-entry[data-type="other"]         { --entry-color: #7a8699; }
+
+    .sch-add-btn {
+        display: flex; align-items: center; justify-content: center; gap: 6px;
+        padding: 8px; border-radius: 10px; cursor: pointer; margin-top: auto;
+        border: 1.5px dashed var(--border); background: transparent;
+        color: var(--text-muted); font-size: 12px; font-weight: 700; font-family: inherit;
+        transition: border-color .15s, color .15s;
+    }
+    .sch-add-btn:hover { border-color: var(--accent, #7c6aff); color: var(--accent, #7c6aff); }
+
+   
+    .sch-modal-overlay {
+        position: fixed; inset: 0; z-index: 100; display: none;
+        align-items: center; justify-content: center; padding: 16px;
+        background: rgba(0,0,0,.45); backdrop-filter: blur(3px);
+    }
+    .sch-modal-overlay.open { display: flex; }
+    .sch-modal {
+        width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto;
+        background: var(--surface); border: 1px solid var(--border);
+        border-radius: 18px; padding: 22px;
+    }
+    .sch-modal h2 { font-size: 16px; font-weight: 800; color: var(--text-main); margin: 0 0 16px; }
+    .sch-field { margin-bottom: 13px; }
+    .sch-field label { display: block; font-size: 12px; font-weight: 800; color: var(--text-muted); margin-bottom: 5px; }
+    .sch-field input, .sch-field select, .sch-field textarea {
+        width: 100%; padding: 10px 12px; border: 1.5px solid var(--border);
+        border-radius: 10px; background: var(--surface); color: var(--text-main);
+        font-size: 13px; font-weight: 600; font-family: inherit;
+    }
+    .sch-field input:focus, .sch-field select:focus, .sch-field textarea:focus { outline: none; border-color: var(--accent, #7c6aff); }
+    .sch-field textarea { min-height: 64px; resize: vertical; }
+    .sch-row { display: flex; gap: 10px; }
+    .sch-row .sch-field { flex: 1; }
+    .sch-check { display: flex; align-items: center; gap: 8px; margin-bottom: 13px; cursor: pointer; }
+    .sch-check input { width: 16px; height: 16px; accent-color: var(--accent, #7c6aff); }
+    .sch-check span { font-size: 13px; font-weight: 700; color: var(--text-main); }
+    .sch-modal-error { display: none; font-size: 12px; font-weight: 700; color: #ff4b4b; margin-bottom: 12px; }
+    .sch-modal-error.show { display: block; }
+    .sch-modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 6px; }
+    .sch-btn {
+        padding: 10px 18px; border-radius: 10px; font-size: 13px; font-weight: 800;
+        font-family: inherit; cursor: pointer; border: none; transition: opacity .15s;
+    }
+    .sch-btn:hover { opacity: .88; }
+    .sch-btn-primary { background: linear-gradient(135deg, #7c6aff, #9384ff); color: #fff; }
+    .sch-btn-ghost { background: transparent; border: 1.5px solid var(--border); color: var(--text-main); }
+
+    @media (max-width: 1024px) { .sch-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 720px)  { .sch-grid { grid-template-columns: repeat(2, 1fr); } .sch-head { flex-direction: column; align-items: stretch; } .sch-week-nav { justify-content: center; } }
+    @media (max-width: 480px)  { .sch-grid { grid-template-columns: 1fr; } .sch-day { min-height: auto; } .sch-row { flex-direction: column; gap: 0; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="sch-wrap">
+
+    <div class="sch-head">
+        <div class="sch-title">
+            <div class="sch-title-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
+            </div>
+            <div>
+                <h1>Моё расписание</h1>
+                <p>Занятия, которые видят ваши студенты</p>
+            </div>
+        </div>
+        <div class="sch-week-nav">
+            <a class="sch-nav-btn" href="?week={{ week_offset|add:'-1' }}" aria-label="Предыдущая неделя">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            </a>
+            <span class="sch-week-label">{{ week_start|date:"j E" }} — {{ week_end|date:"j E" }}</span>
+            <a class="sch-nav-btn" href="?week={{ week_offset|add:'1' }}" aria-label="Следующая неделя">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </a>
+            {% if week_offset != 0 %}<a class="sch-today-btn" href="{% url 'schedule:my' %}">Сегодня</a>{% endif %}
+        </div>
+    </div>
+
+    <div class="sch-grid">
+        {% for day in week %}
+        <div class="sch-day {% if day.is_today %}today{% endif %}">
+            <div class="sch-day-head">
+                <span class="sch-day-name">{{ day.name }}</span>
+                <span class="sch-day-date">{{ day.date|date:"j E" }}</span>
+            </div>
+            {% for entry in day.entries %}
+            <div class="sch-entry" data-type="{{ entry.entry_type }}"
+                 data-id="{{ entry.pk }}"
+                 data-date="{{ entry.date|date:'Y-m-d' }}"
+                 data-start="{{ entry.start_time|time:'H:i' }}"
+                 data-end="{{ entry.end_time|time:'H:i' }}"
+                 data-title="{{ entry.title }}"
+                 data-desc="{{ entry.description }}"
+                 data-online="{{ entry.is_online|yesno:'1,0' }}"
+                 data-link="{{ entry.link }}">
+                <div class="sch-entry-actions">
+                    <button type="button" class="sch-entry-btn" onclick="schEdit(this)" aria-label="Редактировать">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></svg>
+                    </button>
+                    <button type="button" class="sch-entry-btn danger" onclick="schDelete(this)" aria-label="Удалить">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                    </button>
+                </div>
+                <span class="sch-entry-time">{{ entry.start_time|time:"H:i" }} – {{ entry.end_time|time:"H:i" }}</span>
+                <span class="sch-entry-title">{{ entry.title }}</span>
+                <div class="sch-entry-badges">
+                    <span class="sch-badge">{{ entry.get_entry_type_display }}</span>
+                    {% if entry.is_online %}<span class="sch-badge">Онлайн</span>{% endif %}
+                </div>
+            </div>
+            {% empty %}
+            <div class="sch-day-empty">Занятий нет</div>
+            {% endfor %}
+            <button type="button" class="sch-add-btn" onclick="schAdd('{{ day.date|date:'Y-m-d' }}')">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                Добавить
+            </button>
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+
+
+<div class="sch-modal-overlay" id="schModal">
+    <div class="sch-modal" role="dialog" aria-modal="true" aria-labelledby="schModalTitle">
+        <h2 id="schModalTitle">Новое занятие</h2>
+        <div class="sch-modal-error" id="schModalError"></div>
+
+        <input type="hidden" id="schEntryId">
+        <div class="sch-field">
+            <label for="schTitle">Название</label>
+            <input type="text" id="schTitle" maxlength="120" placeholder="Например: Грамматика — Present Perfect">
+        </div>
+        <div class="sch-row">
+            <div class="sch-field">
+                <label for="schDate">Дата</label>
+                <input type="date" id="schDate">
+            </div>
+            <div class="sch-field">
+                <label for="schType">Тип</label>
+                <select id="schType">
+                    {% for value, label in entry_types %}
+                    <option value="{{ value }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <div class="sch-row">
+            <div class="sch-field">
+                <label for="schStart">Начало</label>
+                <input type="time" id="schStart" value="10:00">
+            </div>
+            <div class="sch-field">
+                <label for="schEnd">Конец</label>
+                <input type="time" id="schEnd" value="11:00">
+            </div>
+        </div>
+        <div class="sch-field">
+            <label for="schDesc">Описание (необязательно)</label>
+            <textarea id="schDesc" maxlength="500" placeholder="Тема, домашнее задание, аудитория..."></textarea>
+        </div>
+        <label class="sch-check">
+            <input type="checkbox" id="schOnline">
+            <span>Онлайн-занятие</span>
+        </label>
+        <div class="sch-field" id="schLinkField" style="display:none">
+            <label for="schLink">Ссылка на встречу</label>
+            <input type="text" id="schLink" maxlength="500" placeholder="https://meet.google.com/...">
+        </div>
+
+        <div class="sch-modal-actions">
+            <button type="button" class="sch-btn sch-btn-ghost" onclick="schClose()">Отмена</button>
+            <button type="button" class="sch-btn sch-btn-primary" id="schSaveBtn" onclick="schSave()">Сохранить</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    window.schGetCookie = function (name) {
+        const v = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+        return v ? v.pop() : '';
+    };
+})();
+
+const schModal = document.getElementById('schModal');
+const schError = document.getElementById('schModalError');
+
+function schShowError(msg) {
+    schError.textContent = msg;
+    schError.classList.add('show');
+}
+
+function schOpen() {
+    schError.classList.remove('show');
+    schModal.classList.add('open');
+    document.getElementById('schTitle').focus();
+}
+
+function schClose() {
+    schModal.classList.remove('open');
+}
+
+schModal.addEventListener('click', function (e) {
+    if (e.target === schModal) schClose();
+});
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') schClose();
+});
+
+document.getElementById('schOnline').addEventListener('change', function () {
+    document.getElementById('schLinkField').style.display = this.checked ? '' : 'none';
+});
+
+function schAdd(dateStr) {
+    document.getElementById('schModalTitle').textContent = 'Новое занятие';
+    document.getElementById('schEntryId').value = '';
+    document.getElementById('schTitle').value = '';
+    document.getElementById('schDate').value = dateStr;
+    document.getElementById('schType').value = 'lesson';
+    document.getElementById('schStart').value = '10:00';
+    document.getElementById('schEnd').value = '11:00';
+    document.getElementById('schDesc').value = '';
+    document.getElementById('schOnline').checked = false;
+    document.getElementById('schLink').value = '';
+    document.getElementById('schLinkField').style.display = 'none';
+    schOpen();
+}
+
+function schEdit(btn) {
+    const card = btn.closest('.sch-entry');
+    document.getElementById('schModalTitle').textContent = 'Редактировать занятие';
+    document.getElementById('schEntryId').value = card.dataset.id;
+    document.getElementById('schTitle').value = card.dataset.title;
+    document.getElementById('schDate').value = card.dataset.date;
+    document.getElementById('schType').value = card.dataset.type;
+    document.getElementById('schStart').value = card.dataset.start;
+    document.getElementById('schEnd').value = card.dataset.end;
+    document.getElementById('schDesc').value = card.dataset.desc;
+    const online = card.dataset.online === '1';
+    document.getElementById('schOnline').checked = online;
+    document.getElementById('schLink').value = card.dataset.link;
+    document.getElementById('schLinkField').style.display = online ? '' : 'none';
+    schOpen();
+}
+
+function schSave() {
+    const id = document.getElementById('schEntryId').value;
+    const payload = {
+        title: document.getElementById('schTitle').value,
+        date: document.getElementById('schDate').value,
+        entry_type: document.getElementById('schType').value,
+        start_time: document.getElementById('schStart').value,
+        end_time: document.getElementById('schEnd').value,
+        description: document.getElementById('schDesc').value,
+        is_online: document.getElementById('schOnline').checked,
+        link: document.getElementById('schOnline').checked
+            ? document.getElementById('schLink').value : ''
+    };
+    const url = id
+        ? '{% url "schedule:entry_create" %}'.replace('add/', id + '/update/')
+        : '{% url "schedule:entry_create" %}';
+
+    const saveBtn = document.getElementById('schSaveBtn');
+    saveBtn.disabled = true;
+
+    fetch(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': schGetCookie('csrftoken')
+        },
+        body: JSON.stringify(payload)
+    })
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+        saveBtn.disabled = false;
+        if (data.success) {
+            window.location.reload();
+        } else {
+            schShowError(data.error || 'Не удалось сохранить.');
+        }
+    })
+    .catch(function () {
+        saveBtn.disabled = false;
+        schShowError('Ошибка сети. Попробуйте ещё раз.');
+    });
+}
+
+function schDelete(btn) {
+    if (!confirm('Удалить это занятие из расписания?')) return;
+    const card = btn.closest('.sch-entry');
+    const id = card.dataset.id;
+    fetch('{% url "schedule:entry_create" %}'.replace('add/', id + '/delete/'), {
+        method: 'POST',
+        headers: { 'X-CSRFToken': schGetCookie('csrftoken') }
+    })
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+        if (data.success) window.location.reload();
+    })
+    .catch(function () {});
+}
+</script>
+{% endblock %}

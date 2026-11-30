@@ -1,0 +1,512 @@
+{% extends 'students/sidebar_student.html' %}
+{% load static %}
+
+{% block title %}{{ exercise.title }} - Сопоставление{% endblock %}
+
+{% block extra_css %}
+<style>
+  .mt-wrap { max-width: 760px; margin: 0 auto; }
+
+ 
+  .mt-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted, #8a9bb0);
+    text-decoration: none;
+    margin-bottom: 16px;
+    transition: color .15s, gap .15s;
+  }
+  .mt-back:hover { color: var(--accent, #7c6aff); gap: 9px; }
+
+  
+  .mt-header {
+    position: relative;
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #e8edf2);
+    border-radius: 20px;
+    padding: 22px 24px;
+    margin-bottom: 20px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.04);
+  }
+  .mt-header::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--accent, #7c6aff), var(--accent-2, #5a4acc));
+  }
+  .mt-header-icon {
+    flex-shrink: 0;
+    width: 52px; height: 52px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--accent, #7c6aff), var(--accent-2, #5a4acc));
+    color: #fff;
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--accent, #7c6aff) 30%, transparent);
+  }
+  .mt-header h1 {
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--text-main, #1a1a2e);
+    margin: 0 0 4px;
+    text-wrap: balance;
+  }
+  .mt-header p {
+    font-size: 13px;
+    color: var(--text-muted, #8a9bb0);
+    font-weight: 600;
+    margin: 0;
+    text-wrap: pretty;
+  }
+
+ 
+  .mt-card {
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #e8edf2);
+    border-radius: 20px;
+    padding: 28px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.04);
+  }
+
+ 
+  .mt-progress-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .mt-progress-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--text-muted, #8a9bb0);
+  }
+  .mt-progress-count {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--text-main, #1a1a2e);
+    font-variant-numeric: tabular-nums;
+  }
+  .mt-progress-count.done { color: var(--success, #3a8c00); }
+  .mt-progress-track {
+    height: 10px;
+    background: var(--surface-2, #f0f3f7);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+  .mt-progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent, #7c6aff), var(--accent-2, #5a4acc));
+    position: relative;
+    transition: width .35s cubic-bezier(.4,0,.2,1), background .3s;
+    overflow: hidden;
+  }
+  .mt-progress-fill.done {
+    background: linear-gradient(90deg, var(--success, #3a8c00), color-mix(in srgb, var(--success, #3a8c00) 70%, #fff));
+  }
+  .mt-progress-fill::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent);
+    animation: mt-shine 2s infinite;
+  }
+  @keyframes mt-shine {
+    0% { transform: translateX(-100%); }
+    60%, 100% { transform: translateX(100%); }
+  }
+
+ 
+  .mt-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  .mt-col-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    color: var(--text-faint, #b0bec8);
+    margin-bottom: 14px;
+  }
+  .mt-col-title svg { color: var(--accent, #7c6aff); }
+  .mt-col-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+ 
+  .match-item {
+    position: relative;
+    padding: 14px 18px;
+    background: var(--surface-2, #f9f9fb);
+    border: 2px solid var(--border, #e8edf2);
+    border-radius: 14px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-main, #1a1a2e);
+    text-align: center;
+    transition: border-color .15s, background .15s, color .15s, transform .12s, box-shadow .15s, opacity .2s;
+    user-select: none;
+    font-family: inherit;
+  }
+  .match-item:hover:not(.matched):not(.selected) {
+    border-color: color-mix(in srgb, var(--accent, #7c6aff) 45%, var(--border, #e8edf2));
+    background: color-mix(in srgb, var(--accent, #7c6aff) 6%, var(--surface, #fff));
+    transform: translateY(-1px);
+  }
+  .match-item.selected {
+    border-color: var(--accent, #7c6aff);
+    background: color-mix(in srgb, var(--accent, #7c6aff) 10%, var(--surface, #fff));
+    color: var(--accent, #7c6aff);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--accent, #7c6aff) 20%, transparent);
+  }
+  .match-item.matched {
+    border-color: color-mix(in srgb, var(--success, #3a8c00) 40%, transparent);
+    background: color-mix(in srgb, var(--success, #3a8c00) 7%, var(--surface, #fff));
+    color: var(--success, #3a8c00);
+    cursor: default;
+    opacity: .8;
+    animation: mt-match-pop .3s cubic-bezier(.34,1.56,.64,1);
+  }
+  .match-item.matched::after {
+    content: '';
+    position: absolute;
+    top: 50%; right: 12px;
+    width: 14px; height: 14px;
+    transform: translateY(-50%);
+    background-color: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  @keyframes mt-match-pop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.04); }
+    100% { transform: scale(1); }
+  }
+  .match-item.wrong {
+    border-color: var(--danger, #ff4b4b);
+    background: color-mix(in srgb, var(--danger, #ff4b4b) 8%, var(--surface, #fff));
+    color: var(--danger, #ff4b4b);
+    animation: mt-shake .35s;
+  }
+  @keyframes mt-shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+  }
+
+ 
+  .mt-check-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 24px auto 0;
+    padding: 12px 32px;
+    background: var(--accent, #7c6aff);
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background .15s, transform .15s, box-shadow .15s;
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--accent, #7c6aff) 25%, transparent);
+  }
+  .mt-check-btn:hover {
+    background: var(--accent-2, #5a4acc);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--accent, #7c6aff) 32%, transparent);
+  }
+  .mt-check-btn:active { transform: translateY(0); }
+
+ 
+  .result-message {
+    margin-top: 20px;
+    padding: 16px 18px;
+    border-radius: 14px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 800;
+    animation: mt-pop .3s cubic-bezier(.34,1.56,.64,1);
+  }
+  @keyframes mt-pop {
+    from { opacity: 0; transform: scale(.95); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .result-correct {
+    background: color-mix(in srgb, var(--success, #3a8c00) 10%, var(--surface, #fff));
+    color: var(--success, #3a8c00);
+    border: 1px solid color-mix(in srgb, var(--success, #3a8c00) 35%, transparent);
+  }
+  .result-progress {
+    background: color-mix(in srgb, var(--warning, #f5a623) 12%, var(--surface, #fff));
+    color: color-mix(in srgb, var(--warning, #9a7000) 90%, var(--text-main, #1a1a2e));
+    border: 1px solid color-mix(in srgb, var(--warning, #f5a623) 40%, transparent);
+  }
+
+ 
+  .mt-instruction {
+    display: flex;
+    justify-content: center;
+    margin-top: 20px;
+  }
+  .mt-instruction-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted, #8a9bb0);
+    text-align: center;
+  }
+  .mt-instruction-row svg {
+    flex-shrink: 0;
+    color: var(--accent, #7c6aff);
+  }
+
+ 
+  .mt-toast {
+    position: fixed;
+    top: 20px; right: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--success, #3a8c00);
+    color: #fff;
+    padding: 14px 20px;
+    border-radius: 14px;
+    font-weight: 800;
+    font-size: 14px;
+    z-index: 1000;
+    box-shadow: 0 10px 30px rgba(0,0,0,.18);
+    animation: mt-slide-in .35s cubic-bezier(.34,1.56,.64,1);
+  }
+  @keyframes mt-slide-in {
+    from { transform: translateX(110%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+
+  @media (max-width: 560px) {
+    .mt-card { padding: 20px; }
+    .mt-grid { gap: 12px; }
+    .match-item { padding: 12px 12px; font-size: 13px; }
+    .match-item.matched::after { display: none; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="mt-wrap">
+  <a href="{% url 'students:course_learn' item.module.course.pk %}" class="mt-back">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+    Назад к курсу
+  </a>
+
+  <div class="mt-header">
+    <div class="mt-header-icon">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4" width="7" height="6" rx="1.5"/>
+        <rect x="14" y="4" width="7" height="6" rx="1.5"/>
+        <rect x="3" y="14" width="7" height="6" rx="1.5"/>
+        <rect x="14" y="14" width="7" height="6" rx="1.5"/>
+        <path d="M10 7h4"/><path d="M10 17h4"/>
+      </svg>
+    </div>
+    <div>
+      <h1>{{ exercise.title }}</h1>
+      <p>{{ exercise.description|default:'Соедините слова с их переводами' }}</p>
+    </div>
+  </div>
+
+  <div class="mt-card">
+    <div class="mt-progress-top">
+      <span class="mt-progress-label">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+        </svg>
+        Собрано пар
+      </span>
+      <span class="mt-progress-count" id="progressCount">0 / {{ exercise.config.pairs|length }}</span>
+    </div>
+    <div class="mt-progress-track">
+      <div class="mt-progress-fill" id="progressFill"></div>
+    </div>
+
+    <div class="mt-grid" id="matchingGame">
+      <div>
+        <p class="mt-col-title">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/>
+          </svg>
+          Слова
+        </p>
+        <div id="leftItems" class="mt-col-list">
+          {% for pair in exercise.config.pairs %}
+          <div class="match-item left-item" data-index="{{ forloop.counter0 }}">{{ pair.left }}</div>
+          {% endfor %}
+        </div>
+      </div>
+      <div>
+        <p class="mt-col-title">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/>
+          </svg>
+          Переводы
+        </p>
+        <div id="rightItems" class="mt-col-list">
+          {% for pair in exercise.config.pairs|dictsort:"right" %}
+          <div class="match-item right-item" data-orig-index="{{ forloop.counter0 }}" data-right="{{ pair.right }}">{{ pair.right }}</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <button type="button" class="mt-check-btn" onclick="checkMatching()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      Проверить
+    </button>
+
+    <div id="resultMessage" style="display:none"></div>
+
+    <div class="mt-instruction">
+      <span class="mt-instruction-row">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11.24V7.5a2.5 2.5 0 0 1 5 0v3.74"/><path d="M14 10.5a2.5 2.5 0 0 1 5 0V14a8 8 0 0 1-16 0v-2.5a2.5 2.5 0 0 1 5 0"/></svg>
+        Нажмите на слово слева, затем на его перевод справа
+      </span>
+    </div>
+  </div>
+</div>
+
+<script>
+  const pairsData = [{% for pair in exercise.config.pairs %}{"left":"{{ pair.left|escapejs }}","right":"{{ pair.right|escapejs }}","index":{{ forloop.counter0 }}}{% if not forloop.last %},{% endif %}{% endfor %}];
+  const rightTextToIndex = {};
+  pairsData.forEach(p => rightTextToIndex[p.right] = p.index);
+
+  let selectedLeft = null;
+  const matches = {};
+  const totalPairs = {{ exercise.config.pairs|length }};
+  let submitted = false;
+
+  document.querySelectorAll('.left-item').forEach(el => {
+    el.addEventListener('click', () => {
+      if (el.classList.contains('matched')) return;
+      document.querySelectorAll('.left-item').forEach(e => e.classList.remove('selected'));
+      if (selectedLeft && selectedLeft === el) { selectedLeft = null; return; }
+      el.classList.add('selected');
+      selectedLeft = el;
+    });
+  });
+
+  document.querySelectorAll('.right-item').forEach(el => {
+    el.addEventListener('click', () => {
+      if (!selectedLeft || el.classList.contains('matched')) return;
+      const leftIndex = parseInt(selectedLeft.dataset.index);
+      const rightIndex = rightTextToIndex[el.dataset.right];
+
+      if (leftIndex === rightIndex) {
+        el.classList.add('matched');
+        selectedLeft.classList.remove('selected');
+        selectedLeft.classList.add('matched');
+        matches[leftIndex] = el.dataset.right;
+        selectedLeft = null;
+        updateProgress();
+      } else {
+        el.classList.add('wrong');
+        selectedLeft.classList.add('wrong');
+        setTimeout(() => {
+          el.classList.remove('wrong');
+          selectedLeft && selectedLeft.classList.remove('wrong', 'selected');
+          selectedLeft = null;
+        }, 700);
+      }
+    });
+  });
+
+  function updateProgress() {
+    const done = Object.keys(matches).length;
+    const countEl = document.getElementById('progressCount');
+    const fillEl = document.getElementById('progressFill');
+
+    countEl.textContent = `${done} / ${totalPairs}`;
+    const pct = totalPairs > 0 ? Math.round((done / totalPairs) * 100) : 0;
+    fillEl.style.width = pct + '%';
+
+    const allDone = totalPairs > 0 && done === totalPairs;
+    countEl.classList.toggle('done', allDone);
+    fillEl.classList.toggle('done', allDone);
+
+    if (allDone) completeExercise();
+  }
+
+  function checkMatching() {
+    const done = Object.keys(matches).length;
+    const resultDiv = document.getElementById('resultMessage');
+    resultDiv.style.display = 'block';
+    if (done === totalPairs) {
+      resultDiv.className = 'result-message result-correct';
+      resultDiv.textContent = 'Отлично! Все пары собраны правильно!';
+      completeExercise();
+    } else {
+      resultDiv.className = 'result-message result-progress';
+      resultDiv.textContent = `Собрано ${done} из ${totalPairs} пар. Продолжайте!`;
+    }
+  }
+
+  function showToast() {
+    if (document.querySelector('.mt-toast')) return;
+    const toast = document.createElement('div');
+    toast.className = 'mt-toast';
+    toast.innerHTML = `
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      Упражнение выполнено!
+    `;
+    document.body.appendChild(toast);
+  }
+
+  function completeExercise() {
+    if (submitted) return;
+    submitted = true;
+    showToast();
+    
+    const answers = Object.entries(matches).map(([leftIndex, rightText]) => ({
+      index: parseInt(leftIndex, 10),
+      right: rightText
+    }));
+    fetch("{% url 'students:exercise_submit' item.pk %}", {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+      body: JSON.stringify({ answers: answers })
+    }).then(() => {
+      setTimeout(() => { window.location.href = "{% url 'students:course_learn' item.module.course.pk %}"; }, 1500);
+    });
+  }
+</script>
+{% endblock %}

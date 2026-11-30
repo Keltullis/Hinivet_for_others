@@ -1,0 +1,1881 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+{% load static %}
+
+{% block title %}Конструктор курса - {{ course.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+  
+    :root {
+        --ok-soft: #eaf8e6;
+        --ok-text: #3a8c00;
+        --ok-border: #b8edaa;
+        --ok-bar: #7fd66a;
+        --warn-soft: #fffbe6;
+        --warn-text: #9a7000;
+        --warn-border: #ffe999;
+        --danger-soft: #fff0f0;
+        --danger-text: #e05151;
+        --danger-strong: #c0392b;
+        --orange-soft: #fff3e0;
+        --orange-text: #c57000;
+        --pink-soft: #fde8f5;
+        --pink-text: #b0309a;
+        --blue-soft: #e6f4fd;
+        --blue-text: #1c7dbf;
+        --live-soft: #e5f9ee;
+        --live-text: #0a7c52;
+        --live-accent: #12b76a;
+        --live-bg: #f4fff8;
+        --live-border: #cdeede;
+    }
+    html.dark {
+        --ok-soft: rgba(127,214,106,.16);
+        --ok-text: #8fdc78;
+        --ok-border: rgba(127,214,106,.35);
+        --ok-bar: #6cc457;
+        --warn-soft: rgba(255,214,90,.14);
+        --warn-text: #e6c35c;
+        --warn-border: rgba(255,214,90,.35);
+        --danger-soft: rgba(224,81,81,.14);
+        --danger-text: #f08585;
+        --danger-strong: #f08585;
+        --orange-soft: rgba(255,160,60,.14);
+        --orange-text: #f0a860;
+        --pink-soft: rgba(240,90,190,.14);
+        --pink-text: #ef8fd4;
+        --blue-soft: rgba(60,160,240,.14);
+        --blue-text: #6fbdf0;
+        --live-soft: rgba(18,183,106,.16);
+        --live-text: #55d69a;
+        --live-accent: #16c877;
+        --live-bg: rgba(18,183,106,.08);
+        --live-border: rgba(18,183,106,.25);
+    }
+
+    .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+    }
+
+    
+    .stepper {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 18px 20px;
+        display: flex;
+        align-items: flex-start;
+        gap: 0;
+    }
+    .step {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        position: relative;
+        min-width: 0;
+    }
+    .step:not(:last-child)::after {
+        content: '';
+        position: absolute;
+        top: 16px;
+        left: calc(50% + 22px);
+        right: calc(-50% + 22px);
+        height: 2.5px;
+        background: var(--border);
+        border-radius: 2px;
+    }
+    .step.done:not(:last-child)::after { background: var(--ok-bar); }
+    .step-circle {
+        width: 32px; height: 32px;
+        border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 13px; font-weight: 900;
+        background: var(--track); color: var(--text-muted);
+        border: 2.5px solid transparent;
+        margin-bottom: 8px;
+        flex-shrink: 0;
+        z-index: 1;
+    }
+    .step.current .step-circle { background: var(--accent); color: white; box-shadow: 0 0 0 4px var(--accent-soft); }
+    .step.done .step-circle { background: var(--ok-soft); color: var(--ok-text); }
+    .step-title { font-size: 12px; font-weight: 800; color: var(--text-muted); }
+    .step.current .step-title { color: var(--accent); }
+    .step.done .step-title { color: var(--ok-text); }
+    .step-sub { font-size: 10px; font-weight: 600; color: var(--text-faint); display: none; }
+    @media (min-width: 640px) { .step-sub { display: block; } }
+
+    
+    .checklist-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 18px;
+    }
+    .check-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 9px 0;
+    }
+    .check-row:not(:last-child) { border-bottom: 1px dashed var(--track); }
+    .check-dot {
+        width: 22px; height: 22px;
+        border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        flex-shrink: 0;
+        margin-top: 1px;
+    }
+    .check-dot.done { background: var(--ok-soft); }
+    .check-dot.todo { background: var(--track); }
+    .check-label { font-size: 13px; font-weight: 800; color: var(--text-main); }
+    .check-row.is-done .check-label { color: var(--text-muted); text-decoration: line-through; }
+    .check-hint { font-size: 11px; color: var(--text-muted); font-weight: 600; line-height: 1.4; }
+    .check-details { font-size: 11px; color: var(--danger-strong); font-weight: 700; margin-top: 2px; }
+    .checklist-progress-track {
+        height: 8px; border-radius: 6px; background: var(--track); overflow: hidden; margin-top: 12px;
+    }
+    .checklist-progress-fill {
+        height: 100%; border-radius: 6px; background: var(--ok-bar); transition: width .3s;
+    }
+
+    
+    .modal-label {
+        display: block;
+        font-size: 11px;
+        font-weight: 800;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: .05em;
+        margin-bottom: 6px;
+    }
+    .modal-input {
+        width: 100%;
+        padding: 10px 14px;
+        background: var(--surface-2);
+        border: 1.5px solid var(--border);
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-main);
+        outline: none;
+        transition: border-color .15s, box-shadow .15s;
+        font-family: 'Nunito', sans-serif;
+        box-sizing: border-box;
+    }
+    .modal-input::placeholder { color: var(--text-faint); }
+    .modal-input:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px var(--accent-softer);
+        background: var(--surface);
+    }
+    textarea.modal-input { resize: vertical; min-height: 80px; }
+
+    .btn-primary {
+        background: var(--accent);
+        color: white;
+        font-weight: 800;
+        font-size: 13px;
+        padding: 10px 20px;
+        border-radius: 10px;
+        border: none;
+        cursor: pointer;
+        font-family: 'Nunito', sans-serif;
+        transition: filter .15s, transform .1s;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .btn-primary:hover { filter: brightness(.92); transform: translateY(-1px); }
+
+    .btn-secondary {
+        background: var(--surface);
+        color: var(--text-secondary);
+        font-weight: 800;
+        font-size: 13px;
+        padding: 10px 20px;
+        border-radius: 10px;
+        border: 1.5px solid var(--border);
+        cursor: pointer;
+        font-family: 'Nunito', sans-serif;
+        transition: background .15s;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .btn-secondary:hover { background: var(--surface-2); }
+
+    .btn-publish {
+        background: var(--ok-soft);
+        color: var(--ok-text);
+        font-weight: 800;
+        font-size: 13px;
+        padding: 10px 18px;
+        border-radius: 10px;
+        border: 1.5px solid var(--ok-border);
+        cursor: pointer;
+        font-family: 'Nunito', sans-serif;
+        transition: filter .15s;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .btn-publish:hover { filter: brightness(.95); }
+    .btn-publish.not-ready { background: var(--track); color: var(--text-faint); border-color: var(--border); }
+
+    .btn-unpublish {
+        background: var(--warn-soft);
+        color: var(--warn-text);
+        font-weight: 800;
+        font-size: 13px;
+        padding: 10px 18px;
+        border-radius: 10px;
+        border: 1.5px solid var(--warn-border);
+        cursor: pointer;
+        font-family: 'Nunito', sans-serif;
+        transition: filter .15s;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .btn-unpublish:hover { filter: brightness(.95); }
+
+   
+    .module-card {
+        background: var(--surface);
+        border: 1.5px solid var(--border);
+        border-radius: 16px;
+        overflow: hidden;
+        transition: box-shadow .2s;
+    }
+    .module-card:hover { box-shadow: 0 4px 16px rgba(124,106,255,.08); }
+
+    .module-header {
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+    .module-number {
+        width: 44px; height: 44px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, var(--accent-soft), var(--blue-soft));
+        display: flex; align-items: center; justify-content: center;
+        font-size: 18px; font-weight: 900; color: var(--accent);
+        flex-shrink: 0;
+    }
+    .module-actions button,
+    .module-actions a {
+        padding: 6px 8px;
+        border-radius: 8px;
+        border: none;
+        background: transparent;
+        cursor: pointer;
+        transition: background .15s;
+        display: inline-flex; align-items: center;
+        font-family: 'Nunito', sans-serif;
+    }
+    .module-actions .action-edit:hover { background: var(--blue-soft); }
+    .module-actions .action-delete:hover { background: var(--danger-soft); }
+    .module-actions .action-toggle:hover { background: var(--track); }
+
+    .badge-empty-module {
+        background: var(--danger-soft); color: var(--danger-strong);
+        font-size: 10px; font-weight: 800;
+        padding: 2px 8px; border-radius: 20px;
+    }
+
+    .item-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 16px;
+        background: var(--surface-2);
+        border-radius: 12px;
+        transition: background .15s;
+    }
+    .item-row:hover { background: var(--accent-softer); }
+    .item-row:hover .item-actions { opacity: 1; }
+
+    
+    .unlock-panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 16px 18px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+    .unlock-panel-head { display: flex; flex-direction: column; gap: 4px; min-width: 220px; flex: 1; }
+    .unlock-panel-title {
+        display: flex; align-items: center; gap: 8px;
+        font-size: 14px; font-weight: 800; color: var(--text-main);
+    }
+    .unlock-panel-title svg { color: var(--accent); flex-shrink: 0; }
+    .unlock-seg {
+        display: flex; gap: 4px;
+        background: var(--track);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 4px;
+    }
+    .unlock-seg-btn {
+        display: flex; align-items: center; gap: 6px;
+        padding: 8px 14px;
+        border: none; border-radius: 9px;
+        background: transparent;
+        color: var(--text-muted);
+        font-size: 12.5px; font-weight: 700;
+        font-family: inherit;
+        cursor: pointer;
+        transition: background .15s, color .15s;
+        white-space: nowrap;
+    }
+    .unlock-seg-btn:hover { color: var(--text-main); }
+    .unlock-seg-btn.active {
+        background: var(--surface);
+        color: var(--accent);
+        box-shadow: 0 1px 4px rgba(0,0,0,.08);
+    }
+    .unlock-seg-desc { width: 100%; }
+
+    
+    .sessions-strip {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        border-bottom: 1px dashed var(--border);
+        background: color-mix(in srgb, var(--accent) 4%, var(--surface));
+    }
+    .sessions-strip-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: .06em;
+        color: var(--text-muted);
+        margin-right: 4px;
+    }
+    .sessions-strip-label svg { color: var(--accent); flex-shrink: 0; }
+    .session-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 6px 10px;
+        background: var(--surface);
+        border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+        border-radius: 10px;
+        font-size: 12px;
+        font-weight: 800;
+        color: var(--text-main);
+        max-width: 100%;
+    }
+    .session-chip .sc-icon {
+        display: inline-flex;
+        color: var(--accent);
+        flex-shrink: 0;
+    }
+    .session-chip .sc-count {
+        font-size: 10px;
+        font-weight: 800;
+        color: var(--accent);
+        background: color-mix(in srgb, var(--accent) 12%, transparent);
+        border-radius: 999px;
+        padding: 2px 7px;
+        flex-shrink: 0;
+    }
+    .session-chip .sc-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 20px; height: 20px;
+        border: none;
+        background: transparent;
+        cursor: pointer;
+        border-radius: 6px;
+        color: var(--text-faint);
+        transition: color .15s, background .15s;
+        padding: 0;
+    }
+    .session-chip .sc-btn:hover { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+    .session-chip .sc-btn.sc-del:hover { color: var(--danger-text, #ff4b4b); background: color-mix(in srgb, #ff4b4b 10%, transparent); }
+    .btn-add-session {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        background: transparent;
+        border: 1.5px dashed color-mix(in srgb, var(--accent) 40%, var(--border));
+        border-radius: 10px;
+        font-size: 12px;
+        font-weight: 800;
+        color: var(--accent);
+        cursor: pointer;
+        font-family: inherit;
+        transition: background .15s, border-color .15s;
+    }
+    .btn-add-session:hover {
+        background: color-mix(in srgb, var(--accent) 8%, transparent);
+        border-color: var(--accent);
+    }
+    .item-session-select {
+        max-width: 130px;
+        padding: 4px 6px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface);
+        color: var(--text-muted);
+        font-size: 11px;
+        font-weight: 700;
+        font-family: inherit;
+        cursor: pointer;
+        outline: none;
+        transition: border-color .15s, color .15s;
+    }
+    .item-session-select:hover, .item-session-select:focus { border-color: var(--accent); color: var(--accent); }
+    .item-session-select.in-session { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); color: var(--accent); }
+
+   
+    .session-modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(10,10,20,.55);
+        backdrop-filter: blur(3px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 1200;
+        padding: 20px;
+    }
+    .session-modal-overlay.show { display: flex; }
+    .session-modal {
+        width: 100%;
+        max-width: 440px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 24px;
+        box-shadow: 0 24px 60px rgba(0,0,0,.25);
+    }
+    .session-modal h3 {
+        font-size: 16px;
+        font-weight: 900;
+        color: var(--text-main);
+        margin: 0 0 16px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .session-modal label {
+        display: block;
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: .05em;
+        color: var(--text-muted);
+        margin: 0 0 6px;
+    }
+    .session-modal input[type="text"] {
+        width: 100%;
+        padding: 10px 14px;
+        border: 1.5px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface);
+        color: var(--text-main);
+        font-size: 14px;
+        font-weight: 600;
+        font-family: inherit;
+        outline: none;
+        margin-bottom: 14px;
+        transition: border-color .15s, box-shadow .15s;
+    }
+    .session-modal input[type="text"]:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+    }
+    .session-icon-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 18px;
+    }
+    .session-icon-opt {
+        width: 42px; height: 42px;
+        border: 1.5px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        color: var(--text-muted);
+        transition: border-color .15s, color .15s, background .15s;
+    }
+    .session-icon-opt:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); color: var(--accent); }
+    .session-icon-opt.selected {
+        border-color: var(--accent);
+        color: var(--accent);
+        background: color-mix(in srgb, var(--accent) 10%, transparent);
+    }
+    .session-modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+    .session-modal-error {
+        display: none;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--danger-text, #ff4b4b);
+        margin: -6px 0 12px;
+    }
+    @media (max-width: 640px) {
+        .unlock-seg { width: 100%; }
+        .unlock-seg-btn { flex: 1; justify-content: center; padding: 8px 6px; }
+    }
+
+  
+    .act-open { color: var(--text-faint); }
+    .act-open:hover { background: var(--accent-soft); color: var(--accent); }
+    .act-open.is-on { color: var(--success-text, #16a34a); opacity: 1; }
+    .badge-open {
+        display: inline-flex; align-items: center; gap: 4px;
+        margin-left: 8px; padding: 2px 8px;
+        border-radius: 999px;
+        background: color-mix(in srgb, #22c55e 14%, transparent);
+        color: #16a34a;
+        font-size: 10.5px; font-weight: 800;
+        white-space: nowrap;
+    }
+    html.dark .badge-open, [data-theme="dark"] .badge-open { color: #4ade80; }
+    .item-icon {
+        width: 38px; height: 38px;
+        border-radius: 10px;
+        display: flex; align-items: center; justify-content: center;
+        flex-shrink: 0;
+    }
+    .item-icon.si-yellow { background: var(--warn-soft); }
+    .item-icon.si-orange { background: var(--orange-soft); }
+    .item-icon.si-red    { background: var(--danger-soft); }
+    .item-icon.si-pink   { background: var(--pink-soft); }
+    .item-icon.si-blue   { background: var(--blue-soft); }
+    .item-icon.si-yellow svg { stroke: var(--warn-text); }
+    .item-icon.si-orange svg { stroke: var(--orange-text); }
+    .item-icon.si-red    svg { stroke: var(--danger-strong); }
+    .item-icon.si-pink   svg { stroke: var(--pink-text); }
+    .item-icon.si-blue   svg { stroke: var(--blue-text); }
+    .item-actions {
+        opacity: 0;
+        transition: opacity .15s;
+        display: flex; gap: 4px;
+    }
+    .item-actions button,
+    .item-actions a {
+        padding: 5px 7px;
+        border-radius: 7px;
+        border: none;
+        background: transparent;
+        cursor: pointer;
+        transition: background .15s;
+        display: inline-flex; align-items: center;
+        font-family: 'Nunito', sans-serif;
+    }
+    .item-actions .act-edit:hover  { background: var(--blue-soft); }
+    .item-actions .act-del:hover   { background: var(--danger-soft); }
+    .item-actions .act-drag        { cursor: grab; }
+    .item-actions .act-drag:hover  { background: var(--track); }
+
+   
+    @media (hover: none) {
+        .item-actions { opacity: 1; }
+    }
+
+    .btn-add-item {
+        width: 100%;
+        padding: 12px;
+        border: 2px dashed var(--border);
+        border-radius: 12px;
+        background: transparent;
+        color: var(--text-muted);
+        font-weight: 700;
+        font-size: 13px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        transition: border-color .15s, color .15s, background .15s;
+        font-family: 'Nunito', sans-serif;
+    }
+    .btn-add-item:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-softer); }
+
+    .btn-add-module {
+        width: 100%;
+        padding: 20px;
+        border: 2px dashed color-mix(in srgb, var(--accent) 40%, var(--border));
+        border-radius: 16px;
+        background: transparent;
+        color: var(--accent);
+        font-weight: 800;
+        font-size: 14px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        transition: background .15s, border-color .15s;
+        font-family: 'Nunito', sans-serif;
+        margin-top: 16px;
+    }
+    .btn-add-module:hover { background: var(--accent-softer); border-color: var(--accent); }
+
+    .badge-published { background: var(--ok-soft); color: var(--ok-text); font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 20px; }
+    .badge-draft     { background: var(--warn-soft); color: var(--warn-text); font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 20px; }
+
+    .badge-review {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        background: var(--accent-softer);
+        color: var(--accent);
+        font-size: 10px;
+        font-weight: 800;
+        padding: 2px 8px;
+        border-radius: 20px;
+        margin-left: 6px;
+    }
+
+    .banner-code {
+        background: var(--accent-softer);
+        border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+        border-radius: 14px;
+        padding: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+    .banner-live {
+        background: var(--live-bg);
+        border: 1px solid var(--live-border);
+        border-radius: 14px;
+        padding: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+   
+    .modal-overlay {
+        position: fixed; inset: 0;
+        background: rgba(0,0,0,.45);
+        backdrop-filter: blur(3px);
+        z-index: 1000;
+        display: flex; align-items: center; justify-content: center;
+        padding: 16px;
+    }
+    .modal-box {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        width: 100%;
+        max-width: 440px;
+        box-shadow: 0 20px 60px rgba(0,0,0,.25);
+    }
+    .modal-header {
+        padding: 18px 22px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .modal-body { padding: 22px; }
+    .modal-footer {
+        padding: 14px 22px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+    }
+    .modal-close {
+        background: none; border: none; cursor: pointer; padding: 4px;
+        color: var(--text-faint); transition: color .15s;
+        display: flex; align-items: center;
+    }
+    .modal-close:hover { color: var(--text-main); }
+
+    
+    .modal-tabs {
+        display: flex;
+        gap: 6px;
+        padding: 14px 22px 0;
+    }
+    .modal-tab {
+        flex: 1;
+        padding: 10px 12px;
+        border: none;
+        border-radius: 10px;
+        background: var(--track);
+        color: var(--text-muted);
+        font-size: 13px;
+        font-weight: 800;
+        cursor: pointer;
+        font-family: 'Nunito', sans-serif;
+        transition: background .15s, color .15s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+    .modal-tab.active { background: var(--accent-soft); color: var(--accent); }
+
+    .type-btn {
+        padding: 14px;
+        background: var(--surface-2);
+        border: 1.5px solid var(--border);
+        border-radius: 12px;
+        cursor: pointer;
+        text-align: left;
+        transition: border-color .15s, background .15s;
+        font-family: 'Nunito', sans-serif;
+    }
+    .type-btn:hover { background: var(--surface); }
+    .type-btn.type-lesson:hover   { border-color: var(--warn-border); }
+    .type-btn.type-exercise:hover { border-color: var(--orange-text); }
+    .type-btn.type-test:hover     { border-color: var(--danger-text); }
+    .type-btn.type-video:hover    { border-color: var(--pink-text); }
+    .type-btn.type-material:hover { border-color: var(--blue-text); }
+
+   
+    .lib-type-chip {
+        padding: 7px 12px;
+        border: 1.5px solid var(--border);
+        border-radius: 20px;
+        background: var(--surface);
+        color: var(--text-secondary);
+        font-size: 12px;
+        font-weight: 800;
+        cursor: pointer;
+        font-family: 'Nunito', sans-serif;
+        transition: all .15s;
+        white-space: nowrap;
+    }
+    .lib-type-chip.active { background: var(--accent); color: white; border-color: var(--accent); }
+    .lib-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        border: 1.5px solid var(--border);
+        border-radius: 12px;
+        cursor: pointer;
+        transition: border-color .15s, background .15s;
+    }
+    .lib-item:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); background: var(--accent-softer); }
+    .lib-item .lib-add-btn {
+        margin-left: auto;
+        padding: 6px 12px;
+        background: var(--accent-soft);
+        color: var(--accent);
+        border: none;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 800;
+        cursor: pointer;
+        font-family: 'Nunito', sans-serif;
+        flex-shrink: 0;
+        transition: filter .15s;
+    }
+    .lib-item .lib-add-btn:hover { filter: brightness(.95); }
+
+    .delete-overlay {
+        position: fixed; inset: 0;
+        background: rgba(0,0,0,.5);
+        backdrop-filter: blur(4px);
+        z-index: 1100;
+        display: flex; align-items: center; justify-content: center;
+        padding: 16px;
+        visibility: hidden; opacity: 0;
+        transition: all .2s;
+    }
+    .delete-overlay.active { visibility: visible; opacity: 1; }
+    .delete-box {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        max-width: 400px;
+        width: 100%;
+        padding: 32px 28px;
+        text-align: center;
+        box-shadow: 0 20px 60px rgba(0,0,0,.25);
+    }
+    .delete-icon {
+        width: 64px; height: 64px; border-radius: 50%;
+        background: var(--danger-soft);
+        display: flex; align-items: center; justify-content: center;
+        margin: 0 auto 18px;
+    }
+    .btn-delete-confirm {
+        flex: 1;
+        background: #e05151;
+        color: white;
+        font-weight: 800;
+        font-size: 13px;
+        padding: 12px;
+        border-radius: 12px;
+        border: none;
+        cursor: pointer;
+        font-family: 'Nunito', sans-serif;
+        transition: background .15s;
+    }
+    .btn-delete-confirm:hover { background: #c94040; }
+    .btn-delete-cancel {
+        flex: 1;
+        background: var(--surface);
+        color: var(--text-secondary);
+        font-weight: 800;
+        font-size: 13px;
+        padding: 12px;
+        border-radius: 12px;
+        border: 1.5px solid var(--border);
+        cursor: pointer;
+        font-family: 'Nunito', sans-serif;
+        transition: background .15s;
+    }
+    .btn-delete-cancel:hover { background: var(--surface-2); }
+
+    .sortable-ghost { opacity: .35; background: var(--accent-soft); border-radius: 12px; }
+
+    .toast-message {
+        position: fixed;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--text-main);
+        color: var(--app-bg);
+        font-size: 13px;
+        font-weight: 700;
+        padding: 12px 22px;
+        border-radius: 12px;
+        z-index: 2000;
+        box-shadow: 0 8px 30px rgba(0,0,0,.25);
+    }
+
+    
+    .t-main   { color: var(--text-main); }
+    .t-muted  { color: var(--text-muted); }
+    .t-faint  { color: var(--text-faint); }
+    .back-link { color: var(--text-faint); transition: color .15s; display: flex; align-items: center; }
+    .back-link:hover { color: var(--text-main); }
+    .icon-tile {
+        border-radius: 10px;
+        display: flex; align-items: center; justify-content: center;
+        flex-shrink: 0;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto" style="display:flex;flex-direction:column;gap:20px">
+
+    
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap">
+                <a href="{% url 'teachers:course_list' %}" class="back-link">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+                </a>
+                <h1 class="t-main" style="font-size:22px;font-weight:900">{{ course.title }}</h1>
+                {% if course.is_published %}
+                <span class="badge-published">✓ Опубликован</span>
+                {% else %}
+                <span class="badge-draft">✏ Черновик</span>
+                {% endif %}
+            </div>
+            <p class="t-muted" style="font-size:14px;font-weight:600">Следуйте шагам ниже — и курс будет готов к публикации</p>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <a href="{% url 'teachers:course_edit' course.pk %}" class="btn-secondary">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                Настройки курса
+            </a>
+            <a href="{% url 'teachers:course_preview' course.pk %}" class="btn-secondary">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                Посмотреть глазами студента
+            </a>
+            <a href="{% url 'teachers:course_export' course.pk %}" class="btn-secondary" title="Экспортировать курс в PDF">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Экспорт PDF
+            </a>
+            <button type="button" class="btn-secondary" onclick="openVersionHistory('course', {{ course.pk }})" title="История изменений курса">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 106 5.3L3 8"/><path d="M12 7v5l4 2"/></svg>
+                История
+            </button>
+            <form method="post" action="{% url 'teachers:duplicate_content' 'course' course.pk %}" style="display:inline" onsubmit="return confirm('Создать полную копию курса «{{ course.title|escapejs }}»?')">
+                {% csrf_token %}
+                <button type="submit" class="btn-secondary" title="Создать копию всего курса">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                    Дублировать
+                </button>
+            </form>
+            <form method="post" action="{% url 'teachers:course_publish' course.pk %}" style="display:inline">
+                {% csrf_token %}
+                {% if course.is_published %}
+                <button type="submit" class="btn-unpublish">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                    Снять с публикации
+                </button>
+                {% else %}
+                <button type="submit" class="btn-publish {% if not course_is_ready %}not-ready{% endif %}" {% if not course_is_ready %}title="Сначала выполните шаги из чеклиста справа"{% endif %}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+                    Опубликовать курс
+                </button>
+                {% endif %}
+            </form>
+        </div>
+    </div>
+
+   
+    <div class="stepper">
+        <div class="step {% if builder_step > 1 %}done{% elif builder_step == 1 %}current{% endif %}">
+            <div class="step-circle">
+                {% if builder_step > 1 %}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>{% else %}1{% endif %}
+            </div>
+            <span class="step-title">Модули</span>
+            <span class="step-sub">Разделы курса</span>
+        </div>
+        <div class="step {% if builder_step > 2 %}done{% elif builder_step == 2 %}current{% endif %}">
+            <div class="step-circle">
+                {% if builder_step > 2 %}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>{% else %}2{% endif %}
+            </div>
+            <span class="step-title">Наполнение</span>
+            <span class="step-sub">Уроки, тесты, видео</span>
+        </div>
+        <div class="step {% if builder_step > 3 %}done{% elif builder_step == 3 %}current{% endif %}">
+            <div class="step-circle">
+                {% if builder_step > 3 %}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>{% else %}3{% endif %}
+            </div>
+            <span class="step-title">Публикация</span>
+            <span class="step-sub">Курс станет виден студентам</span>
+        </div>
+        <div class="step {% if builder_step == 4 %}done{% endif %}">
+            <div class="step-circle">
+                {% if builder_step == 4 %}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>{% else %}4{% endif %}
+            </div>
+            <span class="step-title">Готово</span>
+            <span class="step-sub">Поделитесь кодом доступа</span>
+        </div>
+    </div>
+
+    
+    {% if course.access_code and course.is_published %}
+    <div class="banner-code">
+        <div style="display:flex;align-items:center;gap:12px">
+            <div class="icon-tile" style="width:40px;height:40px;background:var(--accent-soft)">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+            </div>
+            <div>
+                <p class="t-muted" style="font-size:11px;font-weight:700">Код доступа к курсу</p>
+                <p class="t-main" style="font-size:18px;font-weight:900;letter-spacing:.2em">{{ course.access_code }}</p>
+                <p class="t-muted" style="font-size:11px;font-weight:600">Перешлите этот код студентам для записи</p>
+            </div>
+        </div>
+        <button onclick="copyAccessCode('{{ course.access_code }}')" class="btn-secondary" style="font-size:12px;padding:8px 14px">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            Копировать
+        </button>
+    </div>
+    {% endif %}
+
+    
+    {% if course.is_published %}
+    {% include "live_lessons/includes/builder_live_banner.html" with course=course %}
+    {% endif %}
+
+  
+    <div class="unlock-panel">
+        <div class="unlock-panel-head">
+            <div class="unlock-panel-title">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+                Порядок открытия заданий
+            </div>
+            <p class="t-muted" style="font-size:12px;font-weight:600;margin:0">Как студенты получают доступ к содержимому. Меняется мгновенно, прогресс не сбрасывается.</p>
+        </div>
+        <div class="unlock-seg" id="unlockSeg" data-current="{{ course.unlock_mode }}">
+            <button type="button" class="unlock-seg-btn {% if course.unlock_mode == 'sequential' %}active{% endif %}" data-mode="sequential">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18"/><path d="m15 6 6 6-6 6"/></svg>
+                По порядку
+            </button>
+            <button type="button" class="unlock-seg-btn {% if course.unlock_mode == 'module' %}active{% endif %}" data-mode="module">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+                По модулям
+            </button>
+            <button type="button" class="unlock-seg-btn {% if course.unlock_mode == 'free' %}active{% endif %}" data-mode="free">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+                Всё открыто
+            </button>
+        </div>
+        <p class="unlock-seg-desc t-muted" id="unlockSegDesc" style="font-size:12px;font-weight:600;margin:8px 0 0"></p>
+    </div>
+
+   
+    <div style="display:grid;grid-template-columns:1fr;gap:20px" class="lg:grid-cols-[1fr_300px]">
+
+       
+        <div style="min-width:0">
+            <div style="display:flex;flex-direction:column;gap:14px" id="modulesContainer">
+                {% for module in modules %}
+                <div class="module-card" data-module-id="{{ module.pk }}">
+                    <div class="module-header">
+                        <div style="display:flex;align-items:center;gap:12px">
+                            <div class="module-number">{{ forloop.counter }}</div>
+                            <div>
+                                <h3 class="t-main" style="font-size:15px;font-weight:800">{{ module.title }}</h3>
+                                <p class="t-muted" style="font-size:12px;font-weight:600">
+                                    {{ module.items.count }} элементов
+                                    {% if module.items.count == 0 %}
+                                    <span class="badge-empty-module">пустой — добавьте содержимое</span>
+                                    {% endif %}
+                                </p>
+                            </div>
+                        </div>
+                        <div class="module-actions" style="display:flex;align-items:center;gap:4px">
+                            <button onclick="toggleModule({{ module.pk }})" class="action-toggle" title="Свернуть/развернуть">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2.5" stroke-linecap="round" id="moduleChevron{{ module.pk }}"><path d="M6 9l6 6 6-6"/></svg>
+                            </button>
+                            <a href="{% url 'teachers:module_edit' module.pk %}" class="action-edit" title="Редактировать">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--blue-text)" stroke-width="2" stroke-linecap="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                            </a>
+                            <button onclick="showDeleteModal({{ module.pk }}, 'module', '{{ module.title|escapejs }}', '{% url 'teachers:module_delete' module.pk %}')" class="action-delete" title="Удалить">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--danger-text)" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                  
+                    <div class="sessions-strip" data-sessions-strip="{{ module.pk }}">
+                        <span class="sessions-strip-label">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><rect x="3" y="8" width="18" height="8" rx="2"/><path d="M7 8V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2"/></svg>
+                            Сессии
+                        </span>
+                        {% for s in module.sessions.all %}
+                        <span class="session-chip" data-session-chip="{{ s.pk }}">
+                            <span class="sc-icon" data-session-icon="{{ s.icon }}"></span>
+                            <span class="sc-title">{{ s.title }}</span>
+                            <span class="sc-count" data-session-count="{{ s.pk }}">{{ s.items.count }}</span>
+                            <button type="button" class="sc-btn" title="Редактировать сессию"
+                                    onclick="openSessionModal({{ module.pk }}, {{ s.pk }}, '{{ s.title|escapejs }}', '{{ s.description|escapejs }}', '{{ s.icon }}')">
+                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                            </button>
+                            <button type="button" class="sc-btn sc-del" title="Удалить сессию (элементы вернутся в модуль)"
+                                    onclick="deleteSession({{ s.pk }}, '{{ s.title|escapejs }}')">
+                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                            </button>
+                        </span>
+                        {% endfor %}
+                        <button type="button" class="btn-add-session" onclick="openSessionModal({{ module.pk }})">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                            Сессия
+                        </button>
+                    </div>
+
+                    <div style="padding:14px 16px;display:flex;flex-direction:column;gap:8px" class="sortable-items" id="moduleItems{{ module.pk }}" data-module-id="{{ module.pk }}">
+                        {% for item in module.items.all %}
+                        <div class="item-row" data-item-id="{{ item.pk }}">
+                            <div class="item-icon
+                                {% if item.item_type == 'lesson' %}si-yellow{% endif %}
+                                {% if item.item_type == 'exercise' %}si-orange{% endif %}
+                                {% if item.item_type == 'test' %}si-red{% endif %}
+                                {% if item.item_type == 'video' %}si-pink{% endif %}
+                                {% if item.item_type == 'material' %}si-blue{% endif %}">
+                                {% if item.item_type == 'lesson' %}
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                                {% elif item.item_type == 'exercise' %}
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><rect x="2" y="6" width="6" height="13" rx="2"/><rect x="9" y="2" width="6" height="17" rx="2"/><rect x="16" y="9" width="6" height="10" rx="2"/></svg>
+                                {% elif item.item_type == 'test' %}
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+                                {% elif item.item_type == 'video' %}
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+                                {% elif item.item_type == 'material' %}
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>
+                                {% endif %}
+                            </div>
+                            <div style="flex:1;min-width:0">
+                                <div style="display:flex;align-items:center;flex-wrap:wrap">
+                                    <p class="t-main" style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ item.title }}</p>
+                                    {% if item.review_setting.requires_review and course.visibility == 'private' %}
+                                    <span class="badge-review">
+                                        <i class="fas fa-user-check"></i> С проверкой
+                                    </span>
+                                    {% endif %}
+                                    <span class="badge-open" data-item-badge="{{ item.pk }}" {% if not item.is_always_open %}style="display:none"{% endif %}>
+                                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+                                        Всегда открыт
+                                    </span>
+                                </div>
+                                <p class="t-muted" style="font-size:11px;font-weight:600">
+                                    {% if item.item_type == 'lesson' %}Урок
+                                    {% elif item.item_type == 'exercise' %}Упражнение
+                                    {% elif item.item_type == 'test' %}Тест
+                                    {% elif item.item_type == 'video' %}Видеоурок
+                                    {% elif item.item_type == 'material' %}Материал{% endif %}
+                                </p>
+                            </div>
+                            <div class="item-actions">
+                                <select class="item-session-select {% if item.session_id %}in-session{% endif %}"
+                                        data-item-session="{{ item.pk }}"
+                                        title="Сессия: элемент проходится внутри занятия, а не отдельной карточкой"
+                                        onchange="assignItemToSession(this, {{ item.pk }})">
+                                    <option value="">Без сессии</option>
+                                    {% for s in module.sessions.all %}
+                                    <option value="{{ s.pk }}" {% if item.session_id == s.pk %}selected{% endif %}>{{ s.title|truncatechars:24 }}</option>
+                                    {% endfor %}
+                                </select>
+                                <button type="button"
+                                        class="act-open {% if item.is_always_open %}is-on{% endif %}"
+                                        data-item-open="{{ item.pk }}"
+                                        data-url="{% url 'teachers:toggle_item_open' item.pk %}"
+                                        title="{% if item.is_always_open %}Всегда открыт — нажмите, чтобы вернуть общий порядок{% else %}Открыть для студентов сразу, вне общего порядка{% endif %}">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ico-locked" {% if item.is_always_open %}style="display:none"{% endif %}><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ico-open" {% if not item.is_always_open %}style="display:none"{% endif %}><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+                                </button>
+                                <a href="{% url 'teachers:module_item_edit' item.pk %}" class="act-edit">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--blue-text)" stroke-width="2" stroke-linecap="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                </a>
+                                <button onclick="showDeleteModal({{ item.pk }}, 'item', '{{ item.title|escapejs }}', '{% url 'teachers:delete_module_item' item.pk %}')" class="act-del">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--danger-text)" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+                                </button>
+                                <div class="act-drag" title="Перетащить">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-faint)" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="5" r="1" fill="currentColor"/><circle cx="9" cy="12" r="1" fill="currentColor"/><circle cx="9" cy="19" r="1" fill="currentColor"/><circle cx="15" cy="5" r="1" fill="currentColor"/><circle cx="15" cy="12" r="1" fill="currentColor"/><circle cx="15" cy="19" r="1" fill="currentColor"/></svg>
+                                </div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div style="text-align:center;padding:24px 0;color:var(--text-faint)">
+                            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--border)" stroke-width="1.5" stroke-linecap="round" style="margin:0 auto 8px"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
+                            <p style="font-size:13px;font-weight:600">В этом модуле пока нет элементов</p>
+                            <p class="t-faint" style="font-size:12px;font-weight:600">Нажмите кнопку ниже, чтобы добавить урок, тест или видео</p>
+                        </div>
+                        {% endfor %}
+
+                        <button onclick="openAddItemModal({{ module.pk }})" class="btn-add-item">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                            Добавить элемент
+                        </button>
+                    </div>
+                </div>
+                {% empty %}
+                <div style="background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:60px 24px;text-align:center">
+                    <div class="icon-tile" style="width:72px;height:72px;border-radius:50%;background:var(--accent-soft);margin:0 auto 16px">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round"><rect x="2" y="3" width="6" height="6" rx="1"/><rect x="9" y="3" width="6" height="6" rx="1"/><rect x="16" y="3" width="6" height="6" rx="1"/><rect x="2" y="12" width="6" height="6" rx="1"/><rect x="9" y="12" width="6" height="6" rx="1"/><rect x="16" y="12" width="6" height="6" rx="1"/></svg>
+                    </div>
+                    <h3 class="t-main" style="font-size:18px;font-weight:900;margin-bottom:8px">Шаг 1: добавьте первый модуль</h3>
+                    <p class="t-muted" style="font-size:14px;font-weight:600;margin-bottom:8px;max-width:420px;margin-left:auto;margin-right:auto">Модуль — это раздел курса, например «Неделя 1» или «Введение». Внутри модулей будут уроки, тесты и видео.</p>
+                    <p class="t-faint" style="font-size:13px;font-weight:600;margin-bottom:24px">Это займёт меньше минуты.</p>
+                    <button onclick="openAddModuleModal()" class="btn-primary">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        Создать первый модуль
+                    </button>
+                </div>
+                {% endfor %}
+            </div>
+
+            {% if modules %}
+            <button onclick="openAddModuleModal()" class="btn-add-module">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Добавить новый модуль
+            </button>
+            {% endif %}
+        </div>
+
+     
+        <div>
+            <div class="checklist-card" style="position:sticky;top:84px">
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+                    <div class="icon-tile" style="width:34px;height:34px;background:var(--accent-soft)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="t-main" style="font-size:14px;font-weight:900">Что осталось сделать</h3>
+                        <p class="t-muted" style="font-size:11px;font-weight:600">Ваш путь к публикации курса</p>
+                    </div>
+                </div>
+
+                <div style="margin-top:8px">
+                    {% for item in checklist %}
+                    <div class="check-row {% if item.done %}is-done{% endif %}">
+                        <div class="check-dot {% if item.done %}done{% else %}todo{% endif %}">
+                            {% if item.done %}
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--ok-text)" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+                            {% else %}
+                            <div style="width:8px;height:8px;border-radius:50%;background:var(--border)"></div>
+                            {% endif %}
+                        </div>
+                        <div style="min-width:0">
+                            <p class="check-label">{{ item.label }}</p>
+                            {% if not item.done %}
+                            <p class="check-hint">{{ item.hint }}</p>
+                            {% if item.details %}
+                            <p class="check-details">
+                                {% for d in item.details %}«{{ d }}»{% if not forloop.last %}, {% endif %}{% endfor %}
+                            </p>
+                            {% endif %}
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+              
+                <div class="checklist-progress-track" id="checklistTrack">
+                    <div class="checklist-progress-fill" id="checklistFill" style="width:0%"></div>
+                </div>
+                <p class="t-muted" style="font-size:11px;font-weight:700;margin-top:6px;text-align:center" id="checklistCounter"></p>
+
+                {% if course_is_ready and not course.is_published %}
+                <form method="post" action="{% url 'teachers:course_publish' course.pk %}" style="margin-top:12px">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-publish" style="width:100%;justify-content:center">
+                        Всё готово — опубликовать!
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div id="addModuleModal" class="modal-overlay" style="display:none">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3 class="t-main" style="font-size:16px;font-weight:900">Новый модуль</h3>
+            <button class="modal-close" onclick="closeAddModuleModal()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+        <form method="post" action="{% url 'teachers:module_create_for_course' course.pk %}">
+            {% csrf_token %}
+            <div class="modal-body" style="display:flex;flex-direction:column;gap:14px">
+                <div>
+                    <label class="modal-label">Название модуля *</label>
+                    <input type="text" name="title" required placeholder="Например: Неделя 1 — Введение" class="modal-input">
+                </div>
+                <div>
+                    <label class="modal-label">Описание (необязательно)</label>
+                    <textarea name="description" rows="3" placeholder="Кратко: чему научатся студенты в этом модуле" class="modal-input"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" onclick="closeAddModuleModal()" class="btn-secondary">Отмена</button>
+                <button type="submit" class="btn-primary">Создать модуль</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+<div id="addItemModal" class="modal-overlay" style="display:none">
+    <div class="modal-box" style="max-width:520px;max-height:90vh;overflow-y:auto">
+        <div class="modal-header" style="position:sticky;top:0;background:var(--surface);z-index:10">
+            <h3 class="t-main" style="font-size:16px;font-weight:900">Добавить элемент в модуль</h3>
+            <button class="modal-close" onclick="closeAddItemModal()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+
+        <div class="modal-tabs">
+            <button type="button" class="modal-tab active" id="tabCreateNew" onclick="switchAddTab('create')">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Создать новое
+            </button>
+            <button type="button" class="modal-tab" id="tabFromLibrary" onclick="switchAddTab('library')">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
+                Из моей библиотеки
+            </button>
+        </div>
+
+      
+        <div class="modal-body" id="panelCreateNew">
+            <p class="t-muted" style="font-size:13px;font-weight:600;margin-bottom:14px">Что хотите создать? Мы вернём вас в конструктор после сохранения.</p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                <button onclick="navigateToCreateItem('lesson')" class="type-btn type-lesson">
+                    <div class="icon-tile" style="width:40px;height:40px;background:var(--warn-soft);margin-bottom:10px">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--warn-text)" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    </div>
+                    <p class="t-main" style="font-size:13px;font-weight:800">Урок</p>
+                    <p class="t-muted" style="font-size:11px;font-weight:600">Текст с картинками</p>
+                </button>
+                <button onclick="navigateToCreateItem('exercise')" class="type-btn type-exercise">
+                    <div class="icon-tile" style="width:40px;height:40px;background:var(--orange-soft);margin-bottom:10px">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--orange-text)" stroke-width="2" stroke-linecap="round"><rect x="2" y="6" width="6" height="13" rx="2"/><rect x="9" y="2" width="6" height="17" rx="2"/><rect x="16" y="9" width="6" height="10" rx="2"/></svg>
+                    </div>
+                    <p class="t-main" style="font-size:13px;font-weight:800">Упражнение</p>
+                    <p class="t-muted" style="font-size:11px;font-weight:600">Карточки, пары, аудио</p>
+                </button>
+                <button onclick="navigateToCreateItem('test')" class="type-btn type-test">
+                    <div class="icon-tile" style="width:40px;height:40px;background:var(--danger-soft);margin-bottom:10px">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--danger-strong)" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+                    </div>
+                    <p class="t-main" style="font-size:13px;font-weight:800">Тест</p>
+                    <p class="t-muted" style="font-size:11px;font-weight:600">Всего 2 шага</p>
+                </button>
+                <button onclick="navigateToCreateItem('video')" class="type-btn type-video">
+                    <div class="icon-tile" style="width:40px;height:40px;background:var(--pink-soft);margin-bottom:10px">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--pink-text)" stroke-width="2" stroke-linecap="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+                    </div>
+                    <p class="t-main" style="font-size:13px;font-weight:800">Видеоурок</p>
+                    <p class="t-muted" style="font-size:11px;font-weight:600">Загрузите видео</p>
+                </button>
+                <button onclick="navigateToCreateItem('material')" class="type-btn type-material" style="grid-column:span 2">
+                    <div class="icon-tile" style="width:40px;height:40px;background:var(--blue-soft);margin-bottom:10px">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue-text)" stroke-width="2" stroke-linecap="round"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>
+                    </div>
+                    <p class="t-main" style="font-size:13px;font-weight:800">Материал</p>
+                    <p class="t-muted" style="font-size:11px;font-weight:600">PDF, документы и файлы для скачивания</p>
+                </button>
+            </div>
+        </div>
+
+       
+        <div class="modal-body" id="panelFromLibrary" style="display:none">
+            <p class="t-muted" style="font-size:13px;font-weight:600;margin-bottom:12px">Добавьте то, что вы уже создавали раньше — без повторной работы.</p>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px" id="libTypeChips">
+                <button type="button" class="lib-type-chip active" data-type="lesson" onclick="loadLibraryItems('lesson')">Уроки</button>
+                <button type="button" class="lib-type-chip" data-type="exercise" onclick="loadLibraryItems('exercise')">Упражнения</button>
+                <button type="button" class="lib-type-chip" data-type="test" onclick="loadLibraryItems('test')">Тесты</button>
+                <button type="button" class="lib-type-chip" data-type="video" onclick="loadLibraryItems('video')">Видео</button>
+                <button type="button" class="lib-type-chip" data-type="material" onclick="loadLibraryItems('material')">Материалы</button>
+            </div>
+            <input type="text" id="librarySearch" class="modal-input" placeholder="Поиск по названию..." oninput="filterLibraryItems()" style="margin-bottom:12px">
+            <div id="libraryList" style="display:flex;flex-direction:column;gap:8px;max-height:300px;overflow-y:auto">
+                <p class="t-faint" style="font-size:13px;font-weight:600;text-align:center;padding:20px 0">Загрузка...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div id="sessionModal" class="session-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="sessionModalTitle">
+    <div class="session-modal">
+        <h3 id="sessionModalTitle">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><rect x="3" y="8" width="18" height="8" rx="2"/><path d="M7 8V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2"/></svg>
+            <span id="sessionModalHeading">Новая сессия</span>
+        </h3>
+
+        <label for="sessionTitleInput">Название</label>
+        <input type="text" id="sessionTitleInput" maxlength="200" placeholder="Например: Урок 1 — Приветствия" autocomplete="off">
+
+        <label for="sessionDescInput">Короткое описание (необязательно)</label>
+        <input type="text" id="sessionDescInput" maxlength="300" placeholder="Что студент освоит за это занятие" autocomplete="off">
+
+        <label>Значок</label>
+        <div class="session-icon-grid" id="sessionIconGrid"></div>
+
+        <p class="session-modal-error" id="sessionModalError"></p>
+
+        <div class="session-modal-actions">
+            <button type="button" class="btn-secondary" onclick="closeSessionModal()">Отмена</button>
+            <button type="button" class="btn-primary" id="sessionModalSave" onclick="saveSessionModal()">Сохранить</button>
+        </div>
+    </div>
+</div>
+
+<div id="deleteModal" class="delete-overlay">
+    <div class="delete-box">
+        <div class="delete-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--danger-text)" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+        </div>
+        <h3 class="t-main" style="font-size:20px;font-weight:900;margin-bottom:10px" id="deleteModalTitle">Удалить?</h3>
+        <p class="t-muted" style="font-size:13px;font-weight:600;line-height:1.5;margin-bottom:24px" id="deleteModalMessage">Это действие нельзя отменить.</p>
+        <div style="display:flex;gap:10px">
+            <button class="btn-delete-cancel" onclick="closeDeleteModal()">Отмена</button>
+            <button class="btn-delete-confirm" id="confirmDeleteBtn">Удалить</button>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+<script>
+    let currentModuleId = null;
+    let deleteUrl = null;
+    let libraryItemsCache = [];
+    let currentLibraryType = 'lesson';
+
+   
+    sessionStorage.setItem('builderCourseId', '{{ course.pk }}');
+
+   
+    const URL_API_ITEMS   = "{% url 'teachers:api_items_list' 'TYPEPLACEHOLDER' %}";
+    const URL_API_ADD     = "{% url 'teachers:api_module_add_item' 0 %}";
+    const URL_API_REORDER = "{% url 'teachers:api_reorder_items' 0 %}";
+    const URL_MATERIAL_SELECT = "{% url 'teachers:material_select_for_module' 0 %}";
+
+    function toggleModule(moduleId) {
+        const items = document.getElementById(`moduleItems${moduleId}`);
+        const chevron = document.getElementById(`moduleChevron${moduleId}`);
+        const isHidden = items.style.display === 'none';
+        items.style.display = isHidden ? 'flex' : 'none';
+        items.style.flexDirection = 'column';
+        chevron.style.transform = isHidden ? '' : 'rotate(-90deg)';
+    }
+
+    function openAddModuleModal() { document.getElementById('addModuleModal').style.display = 'flex'; }
+    function closeAddModuleModal() { document.getElementById('addModuleModal').style.display = 'none'; }
+
+    function openAddItemModal(moduleId) {
+        currentModuleId = moduleId;
+        switchAddTab('create');
+        document.getElementById('addItemModal').style.display = 'flex';
+    }
+    function closeAddItemModal() {
+        document.getElementById('addItemModal').style.display = 'none';
+        currentModuleId = null;
+    }
+
+    function switchAddTab(tab) {
+        const isCreate = tab === 'create';
+        document.getElementById('tabCreateNew').classList.toggle('active', isCreate);
+        document.getElementById('tabFromLibrary').classList.toggle('active', !isCreate);
+        document.getElementById('panelCreateNew').style.display = isCreate ? 'block' : 'none';
+        document.getElementById('panelFromLibrary').style.display = isCreate ? 'none' : 'block';
+        if (!isCreate) loadLibraryItems(currentLibraryType);
+    }
+
+    function navigateToCreateItem(itemType) {
+        if (!currentModuleId) return;
+
+        if (itemType === 'material') {
+            window.location.href = URL_MATERIAL_SELECT.replace('/0/', '/' + currentModuleId + '/');
+        } else {
+            const urls = {
+                'lesson':   '{% url "teachers:lesson_create" %}?module=' + currentModuleId,
+                'exercise': '{% url "teachers:exercise_type_select" %}?module=' + currentModuleId,
+                'test':     '{% url "teachers:test_create" %}?module=' + currentModuleId,
+                'video':    '{% url "teachers:video_create" %}?module=' + currentModuleId,
+            };
+            if (urls[itemType]) window.location.href = urls[itemType];
+        }
+    }
+
+   
+    const TYPE_LABELS = { lesson: 'Урок', exercise: 'Упражнение', test: 'Тест', video: 'Видео', material: 'Материал' };
+
+    function loadLibraryItems(type) {
+        currentLibraryType = type;
+        document.querySelectorAll('#libTypeChips .lib-type-chip').forEach(chip => {
+            chip.classList.toggle('active', chip.dataset.type === type);
+        });
+        const list = document.getElementById('libraryList');
+        list.innerHTML = '<p class="t-faint" style="font-size:13px;font-weight:600;text-align:center;padding:20px 0">Загрузка...</p>';
+
+        fetch(URL_API_ITEMS.replace('TYPEPLACEHOLDER', type))
+            .then(r => r.json())
+            .then(data => {
+                libraryItemsCache = data.items || [];
+                renderLibraryItems(libraryItemsCache);
+            })
+            .catch(() => {
+                list.innerHTML = '<p style="font-size:13px;color:var(--danger-text);font-weight:600;text-align:center;padding:20px 0">Не удалось загрузить список. Попробуйте ещё раз.</p>';
+            });
+    }
+
+    function filterLibraryItems() {
+        const q = document.getElementById('librarySearch').value.toLowerCase().trim();
+        renderLibraryItems(q ? libraryItemsCache.filter(i => i.title.toLowerCase().includes(q)) : libraryItemsCache);
+    }
+
+    function renderLibraryItems(items) {
+        const list = document.getElementById('libraryList');
+        if (!items.length) {
+            list.innerHTML = '<p class="t-faint" style="font-size:13px;font-weight:600;text-align:center;padding:20px 0">Ничего не найдено. Создайте новый элемент на первом табе.</p>';
+            return;
+        }
+        list.innerHTML = '';
+        items.forEach(item => {
+            const row = document.createElement('div');
+            row.className = 'lib-item';
+            const title = document.createElement('div');
+            title.style.minWidth = '0';
+            const t = document.createElement('p');
+            t.style.cssText = 'font-size:13px;font-weight:700;color:var(--text-main);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0';
+            t.textContent = item.title;
+            const sub = document.createElement('p');
+            sub.style.cssText = 'font-size:11px;color:var(--text-muted);font-weight:600;margin:0';
+            sub.textContent = TYPE_LABELS[currentLibraryType] || '';
+            title.appendChild(t);
+            title.appendChild(sub);
+            const btn = document.createElement('button');
+            btn.className = 'lib-add-btn';
+            btn.textContent = '+ Добавить';
+            btn.onclick = () => addLibraryItem(item.id, btn);
+            row.appendChild(title);
+            row.appendChild(btn);
+            list.appendChild(row);
+        });
+    }
+
+    function addLibraryItem(contentId, btn) {
+        if (!currentModuleId) return;
+        btn.disabled = true;
+        btn.textContent = 'Добавляем...';
+        const formData = new FormData();
+        formData.append('item_type', currentLibraryType);
+        formData.append('content_id', contentId);
+        fetch(URL_API_ADD.replace('/0/', '/' + currentModuleId + '/'), {
+            method: 'POST',
+            headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+            body: formData
+        })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    showToast('✓ Добавлено в модуль!');
+                    setTimeout(() => window.location.reload(), 600);
+                } else {
+                    btn.disabled = false;
+                    btn.textContent = '+ Добавить';
+                    showToast(data.error === 'This item already exists in the module'
+                        ? 'Этот элемент уже есть в модуле'
+                        : 'Ошибка: ' + (data.error || 'попробуйте ещё раз'));
+                }
+            })
+            .catch(() => {
+                btn.disabled = false;
+                btn.textContent = '+ Добавить';
+                showToast('Ошибка сети. Попробуйте ещё раз.');
+            });
+    }
+
+   
+    function showDeleteModal(id, type, name, url) {
+        const title = document.getElementById('deleteModalTitle');
+        const msg = document.getElementById('deleteModalMessage');
+        if (type === 'module') {
+            title.textContent = 'Удалить модуль?';
+            msg.textContent = `Модуль «${name}» и все его элементы будут удалены. Это действие нельзя отменить.`;
+        } else {
+            title.textContent = 'Удалить элемент?';
+            msg.textContent = `Элемент «${name}» будет удалён из модуля. Сам урок/тест останется в вашей библиотеке.`;
+        }
+        deleteUrl = url;
+        document.getElementById('deleteModal').classList.add('active');
+    }
+    function closeDeleteModal() {
+        document.getElementById('deleteModal').classList.remove('active');
+        deleteUrl = null;
+    }
+
+    document.getElementById('confirmDeleteBtn').addEventListener('click', function() {
+        if (!deleteUrl) return;
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = deleteUrl;
+        const csrf = document.createElement('input');
+        csrf.type = 'hidden';
+        csrf.name = 'csrfmiddlewaretoken';
+        csrf.value = '{{ csrf_token }}';
+        form.appendChild(csrf);
+        document.body.appendChild(form);
+        form.submit();
+    });
+
+   
+    function showToast(text) {
+        const toast = document.createElement('div');
+        toast.className = 'toast-message';
+        toast.textContent = text;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 2500);
+    }
+
+   
+    (function () {
+        const csrfToken = '{{ csrf_token }}';
+        const seg = document.getElementById('unlockSeg');
+        const desc = document.getElementById('unlockSegDesc');
+        if (!seg) return;
+
+        const DESCRIPTIONS = {
+            sequential: 'Классический путь: каждое следующее задание открывается после завершения предыдущего.',
+            module: 'Внутри модуля задания доступны сразу, но следующий модуль откроется после завершения текущего.',
+            free: 'Все задания курса открыты с самого начала — студент сам выбирает порядок.'
+        };
+
+        function renderDesc() {
+            desc.textContent = DESCRIPTIONS[seg.dataset.current] || '';
+        }
+        renderDesc();
+
+        seg.querySelectorAll('.unlock-seg-btn').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                const mode = btn.dataset.mode;
+                if (mode === seg.dataset.current) return;
+                try {
+                    const res = await fetch("{% url 'teachers:set_unlock_mode' course.pk %}", {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': csrfToken,
+                            'Content-Type': 'application/x-www-form-urlencoded'
+                        },
+                        body: 'unlock_mode=' + encodeURIComponent(mode)
+                    });
+                    const data = await res.json();
+                    if (!data.success) throw new Error(data.error || 'Ошибка');
+                    seg.dataset.current = data.unlock_mode;
+                    seg.querySelectorAll('.unlock-seg-btn').forEach((b) => {
+                        b.classList.toggle('active', b.dataset.mode === data.unlock_mode);
+                    });
+                    renderDesc();
+                } catch (err) {
+                    alert('Не удалось сменить режим: ' + err.message);
+                }
+            });
+        });
+
+      
+        document.querySelectorAll('[data-item-open]').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                try {
+                    const res = await fetch(btn.dataset.url, {
+                        method: 'POST',
+                        headers: { 'X-CSRFToken': csrfToken }
+                    });
+                    const data = await res.json();
+                    if (!data.success) throw new Error('Ошибка сервера');
+                    const on = data.is_always_open;
+                    btn.classList.toggle('is-on', on);
+                    btn.querySelector('.ico-locked').style.display = on ? 'none' : '';
+                    btn.querySelector('.ico-open').style.display = on ? '' : 'none';
+                    btn.title = on
+                        ? 'Всегда открыт — нажмите, чтобы вернуть общий порядок'
+                        : 'Открыть для студентов сразу, вне общего порядка';
+                    const badge = document.querySelector('[data-item-badge="' + btn.dataset.itemOpen + '"]');
+                    if (badge) badge.style.display = on ? '' : 'none';
+                } catch (err) {
+                    alert('Не удалось переключить доступ: ' + err.message);
+                }
+            });
+        });
+    })();
+
+    function copyAccessCode(code) {
+        navigator.clipboard.writeText(code).then(() => showToast('✓ Код скопирован!'));
+    }
+
+   
+    (function () {
+        const rows = document.querySelectorAll('.check-row');
+        const done = document.querySelectorAll('.check-row.is-done').length;
+        const total = rows.length || 1;
+        document.getElementById('checklistFill').style.width = Math.round(done / total * 100) + '%';
+        document.getElementById('checklistCounter').textContent = `Выполнено ${done} из ${total}`;
+    })();
+
+    document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('.sortable-items').forEach(container => {
+            new Sortable(container, {
+                animation: 150,
+                handle: '.act-drag',
+                ghostClass: 'sortable-ghost',
+                filter: '.btn-add-item',
+                onEnd: function() {
+                    const moduleId = container.dataset.moduleId;
+                    const items = Array.from(container.querySelectorAll('.item-row')).map((el, i) => ({
+                        id: el.dataset.itemId,
+                        order: i + 1
+                    }));
+                    fetch(URL_API_REORDER.replace('/0/', '/' + moduleId + '/'), {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+                        body: JSON.stringify({ items })
+                    }).catch(e => console.error('Reorder error:', e));
+                }
+            });
+        });
+    });
+
+   
+    document.querySelectorAll('.modal-overlay').forEach(overlay => {
+        overlay.addEventListener('click', function(e) {
+            if (e.target === overlay) overlay.style.display = 'none';
+        });
+    });
+
+  
+    const SESSION_ICONS = {
+        star: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg>',
+        book: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>',
+        dumbbell: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.4 14.4 9.6 9.6"/><path d="M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.767 1.768a2 2 0 1 1-2.829-2.829l6.364-6.364a2 2 0 1 1 2.829 2.829l-1.768 1.767a2 2 0 1 1 2.828 2.829z"/><path d="m21.5 21.5-1.4-1.4"/><path d="M3.9 3.9 2.5 2.5"/><path d="M6.404 12.768a2 2 0 1 1-2.829-2.829l1.768-1.767a2 2 0 1 1-2.828-2.829l2.828-2.828a2 2 0 1 1 2.829 2.828l1.767-1.768a2 2 0 1 1 2.829 2.829z"/></svg>',
+        trophy: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>',
+        chat: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/><path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"/></svg>',
+        headphones: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></svg>',
+        mic: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>',
+        puzzle: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.23 8.77c.24-.24.581-.353.917-.303.515.077.877.528 1.073 1.01a2.5 2.5 0 1 0 3.259-3.259c-.482-.196-.933-.558-1.01-1.073-.05-.336.062-.676.303-.917l1.525-1.525A2.402 2.402 0 0 1 12 1.998c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.968a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z"/></svg>',
+    };
+
+  
+    document.querySelectorAll('[data-session-icon]').forEach(el => {
+        el.innerHTML = SESSION_ICONS[el.dataset.sessionIcon] || SESSION_ICONS.star;
+        const svg = el.querySelector('svg');
+        if (svg) { svg.setAttribute('width', '13'); svg.setAttribute('height', '13'); }
+    });
+
+    let sessionModalState = { moduleId: null, sessionId: null, icon: 'star' };
+
+    function buildSessionIconGrid() {
+        const grid = document.getElementById('sessionIconGrid');
+        grid.innerHTML = '';
+        Object.keys(SESSION_ICONS).forEach(key => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'session-icon-opt' + (key === sessionModalState.icon ? ' selected' : '');
+            btn.innerHTML = SESSION_ICONS[key];
+            btn.title = key;
+            btn.addEventListener('click', () => {
+                sessionModalState.icon = key;
+                grid.querySelectorAll('.session-icon-opt').forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+            });
+            grid.appendChild(btn);
+        });
+    }
+
+    function openSessionModal(moduleId, sessionId, title, description, icon) {
+        sessionModalState = {
+            moduleId: moduleId,
+            sessionId: sessionId || null,
+            icon: icon || 'star',
+        };
+        document.getElementById('sessionModalHeading').textContent = sessionId ? 'Редактировать сессию' : 'Новая сессия';
+        document.getElementById('sessionTitleInput').value = title || '';
+        document.getElementById('sessionDescInput').value = description || '';
+        document.getElementById('sessionModalError').style.display = 'none';
+        buildSessionIconGrid();
+        document.getElementById('sessionModal').classList.add('show');
+        setTimeout(() => document.getElementById('sessionTitleInput').focus(), 60);
+    }
+
+    function closeSessionModal() {
+        document.getElementById('sessionModal').classList.remove('show');
+    }
+
+    document.getElementById('sessionModal').addEventListener('click', function(e) {
+        if (e.target === this) closeSessionModal();
+    });
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') closeSessionModal();
+    });
+
+    function showSessionError(msg) {
+        const el = document.getElementById('sessionModalError');
+        el.textContent = msg;
+        el.style.display = 'block';
+    }
+
+    async function saveSessionModal() {
+        const title = document.getElementById('sessionTitleInput').value.trim();
+        const description = document.getElementById('sessionDescInput').value.trim();
+        if (!title) { showSessionError('Укажите название сессии.'); return; }
+
+        const saveBtn = document.getElementById('sessionModalSave');
+        saveBtn.disabled = true;
+
+        const body = new URLSearchParams({ title, description, icon: sessionModalState.icon });
+        const url = sessionModalState.sessionId
+            ? "{% url 'teachers:session_update' 0 %}".replace('/0/', '/' + sessionModalState.sessionId + '/')
+            : "{% url 'teachers:session_create' 0 %}".replace('/0/', '/' + sessionModalState.moduleId + '/');
+
+        try {
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': '{{ csrf_token }}' },
+                body: body.toString(),
+            });
+            const data = await res.json();
+            if (!data.success) { showSessionError(data.error || 'Не удалось сохранить.'); return; }
+          
+            window.location.reload();
+        } catch (err) {
+            showSessionError('Ошибка сети. Попробуйте ещё раз.');
+        } finally {
+            saveBtn.disabled = false;
+        }
+    }
+
+    async function deleteSession(sessionId, title) {
+        if (!confirm('Удалить сессию «' + title + '»? Элементы останутся в модуле как отдельные карточки.')) return;
+        try {
+            const res = await fetch("{% url 'teachers:session_delete' 0 %}".replace('/0/', '/' + sessionId + '/'), {
+                method: 'POST',
+                headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+            });
+            const data = await res.json();
+            if (data.success) window.location.reload();
+        } catch (err) {
+            console.error('Session delete error:', err);
+        }
+    }
+
+    async function assignItemToSession(selectEl, itemId) {
+        const sessionId = selectEl.value;
+        const prev = selectEl.dataset.prev || '';
+        selectEl.disabled = true;
+        try {
+            let url, body;
+            if (sessionId) {
+                url = "{% url 'teachers:session_assign_item' 0 %}".replace('/0/', '/' + sessionId + '/');
+                body = new URLSearchParams({ item_id: itemId, action: 'add' });
+            } else {
+           
+                if (!prev) {
+               
+                    window.location.reload();
+                    return;
+                }
+                url = "{% url 'teachers:session_assign_item' 0 %}".replace('/0/', '/' + prev + '/');
+                body = new URLSearchParams({ item_id: itemId, action: 'remove' });
+            }
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': '{{ csrf_token }}' },
+                body: body.toString(),
+            });
+            const data = await res.json();
+            if (data.success) {
+                selectEl.dataset.prev = sessionId;
+                selectEl.classList.toggle('in-session', !!sessionId);
+                if (data.session) {
+                    const cnt = document.querySelector('[data-session-count="' + data.session.id + '"]');
+                    if (cnt) cnt.textContent = data.session.items_count;
+                }
+            }
+        } catch (err) {
+            console.error('Assign session error:', err);
+        } finally {
+            selectEl.disabled = false;
+        }
+    }
+
+  
+    document.querySelectorAll('[data-item-session]').forEach(sel => {
+        sel.dataset.prev = sel.value;
+    });
+</script>
+
+{% include 'teachers/_version_history.html' %}
+{% endblock %}

@@ -1,0 +1,153 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+{% load static %}
+
+{% block title %}Мои уроки{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-6">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+            <h1 style="font-size:26px;font-weight:900;color:var(--text-main)">Мои уроки</h1>
+            <p style="color:var(--text-muted);font-weight:600;font-size:13px;margin-top:4px">Управляйте учебными материалами</p>
+        </div>
+        <a href="{% url 'teachers:lesson_create' %}" style="background:var(--accent);color:white;padding:10px 20px;border-radius:12px;font-weight:800;font-size:13px;display:inline-flex;align-items:center;gap:6px;text-decoration:none">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Создать урок
+        </a>
+    </div>
+
+    <div style="background:var(--surface);border-radius:14px;padding:16px;border:1px solid var(--border)">
+        <form method="get" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+            <div style="flex:1;min-width:200px;position:relative">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#b0bec8" stroke-width="2" style="position:absolute;left:12px;top:50%;transform:translateY(-50%)">
+                    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <input type="text" name="search" value="{{ request.GET.search }}" style="width:100%;padding:9px 14px 9px 36px;background:var(--surface-2);border:1.5px solid var(--border);border-radius:10px;font-size:13px;font-weight:600;outline:none" placeholder="Поиск по урокам...">
+            </div>
+            <button type="submit" style="padding:9px 20px;background:var(--accent);color:white;border:none;border-radius:10px;font-size:13px;font-weight:800;cursor:pointer">Применить</button>
+        </form>
+    </div>
+
+    {% if lessons %}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for lesson in lessons %}
+        <div style="background:var(--surface);border-radius:16px;overflow:hidden;border:1px solid var(--border);transition:transform .15s,box-shadow .15s" onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 6px 20px rgba(124,106,255,.12)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 1px 4px rgba(0,0,0,.06)'">
+            {% if lesson.featured_image %}
+            <img src="{{ lesson.featured_image.url }}" alt="" style="width:100%;height:160px;object-fit:cover">
+            {% else %}
+            <div style="height:160px;background:linear-gradient(135deg,var(--accent),#c4baff);display:flex;align-items:center;justify-content:center">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.8">
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                </svg>
+            </div>
+            {% endif %}
+            <div style="padding:18px">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+                    {% if lesson.is_published %}
+                    <span style="background:var(--ok-soft);color:var(--ok-text);font-size:10px;font-weight:800;padding:3px 10px;border-radius:20px">Опубликован</span>
+                    {% else %}
+                    <span style="background:var(--track);color:var(--text-muted);font-size:10px;font-weight:800;padding:3px 10px;border-radius:20px">Черновик</span>
+                    {% endif %}
+                </div>
+                <h3 style="font-size:15px;font-weight:800;color:var(--text-main);margin-bottom:6px">{{ lesson.title }}</h3>
+                <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px;line-height:1.5;min-height:36px">{{ lesson.summary|truncatechars:80|default:"Описание не добавлено" }}</p>
+                <div style="display:flex;gap:6px;margin-top:12px">
+                    <a href="{% url 'teachers:lesson_detail' lesson.pk %}" style="flex:1;text-align:center;padding:8px;background:var(--accent-soft);color:var(--accent);border-radius:8px;font-size:12px;font-weight:800;text-decoration:none">Открыть</a>
+                    <a href="{% url 'teachers:lesson_edit' lesson.pk %}" style="padding:8px 11px;background:var(--app-bg);border-radius:8px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4a5568" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M17 3l4 4-7 7H10v-4l7-7z"/><path d="M4 20h16"/>
+                        </svg>
+                    </a>
+                    <button onclick="showDeleteModal({{ lesson.pk }}, '{{ lesson.title|escapejs }}')" style="padding:8px 11px;background:var(--danger-soft);border-radius:8px;border:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e05151" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    
+    {% if is_paginated %}
+    <div style="display:flex;justify-content:center;gap:8px;margin-top:24px">
+        {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}" style="padding:8px 14px;background:var(--surface);border-radius:10px;border:1px solid var(--border);color:var(--text-secondary);font-weight:800;text-decoration:none;display:inline-flex;align-items:center;justify-content:center">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </a>
+        {% endif %}
+        <span style="padding:8px 16px;background:var(--accent);color:white;border-radius:10px;font-weight:800;font-size:13px">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}" style="padding:8px 14px;background:var(--surface);border-radius:10px;border:1px solid var(--border);color:var(--text-secondary);font-weight:800;text-decoration:none;display:inline-flex;align-items:center;justify-content:center">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+    
+    {% else %}
+    <div style="background:var(--surface);border-radius:16px;padding:48px;text-align:center;border:1px solid var(--border)">
+        <div style="width:64px;height:64px;border-radius:50%;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#7c6aff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+            </svg>
+        </div>
+        <h3 style="font-size:18px;font-weight:800;color:var(--text-main);margin-bottom:8px">Уроков пока нет</h3>
+        <p style="color:var(--text-muted);font-weight:600;font-size:13px;margin-bottom:20px">Создайте свой первый учебный материал</p>
+        <a href="{% url 'teachers:lesson_create' %}" style="background:var(--accent);color:white;padding:10px 24px;border-radius:12px;font-weight:800;font-size:13px;display:inline-flex;align-items:center;gap:6px;text-decoration:none">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Создать урок
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+
+<div id="deleteModal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.5); align-items:center; justify-content:center; z-index:1000;">
+    <div style="background:var(--surface); border-radius:16px; padding:24px; max-width:400px; width:90%; text-align:center;">
+        <div style="width:56px; height:56px; border-radius:50%; background:var(--danger-soft); display:flex; align-items:center; justify-content:center; margin:0 auto 16px">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/>
+                <line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+        </div>
+        <h3 style="font-size:18px; font-weight:900; color:var(--text-main); margin-bottom:8px">Удалить урок?</h3>
+        <p style="font-size:13px; color:var(--text-muted); margin-bottom:20px">Это действие нельзя отменить. Урок будет удалён безвозвратно.</p>
+        <form method="post" id="deleteForm">
+            {% csrf_token %}
+            <div style="display:flex; gap:10px">
+                <button type="button" onclick="hideDeleteModal()" style="flex:1; padding:10px; border-radius:10px; font-size:13px; font-weight:800; background:var(--surface); color:var(--text-secondary); border:1.5px solid var(--border); cursor:pointer">Отмена</button>
+                <button type="submit" style="flex:1; padding:10px; border-radius:10px; font-size:13px; font-weight:800; background:var(--danger-text); color:white; border:none; cursor:pointer">Удалить</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    let deleteLessonId = null;
+    
+    function showDeleteModal(lessonId, lessonTitle) {
+        deleteLessonId = lessonId;
+        const modal = document.getElementById('deleteModal');
+        const form = document.getElementById('deleteForm');
+        form.action = `/teacher/lessons/${lessonId}/delete/`;
+        modal.style.display = 'flex';
+    }
+    
+    function hideDeleteModal() {
+        const modal = document.getElementById('deleteModal');
+        modal.style.display = 'none';
+        deleteLessonId = null;
+    }
+    
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') hideDeleteModal();
+    });
+    
+    document.getElementById('deleteModal').addEventListener('click', function(e) {
+        if (e.target === this) hideDeleteModal();
+    });
+</script>
+{% endblock %}

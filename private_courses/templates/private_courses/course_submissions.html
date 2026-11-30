@@ -1,0 +1,155 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+{% load static %}
+
+{% block title %}Проверка — {{ course.title }}{% endblock %}
+
+{% block content %}
+<style>
+.pc-wrap { max-width:1000px; margin:0 auto; }
+
+.pc-back {
+    color:var(--text-muted); text-decoration:none;
+    font-size:13px; font-weight:700;
+    display:inline-flex; align-items:center; gap:6px;
+    margin-bottom:14px; transition:color .15s;
+}
+.pc-back:hover { color:var(--accent); }
+.pc-back svg { flex-shrink:0; }
+
+.pc-title { font-size:22px; font-weight:800; color:var(--text-main); margin:0 0 18px; letter-spacing:-.01em; }
+
+.pc-tabs { display:flex; gap:8px; margin-bottom:20px; flex-wrap:wrap; }
+.pc-tab {
+    border:1.5px solid var(--border);
+    background:var(--surface);
+    color:var(--text-secondary);
+    border-radius:20px; padding:7px 16px;
+    font-size:13px; font-weight:800; text-decoration:none;
+    transition:all .15s;
+}
+.pc-tab:hover { border-color:var(--accent); color:var(--accent); }
+.pc-tab.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+
+.pc-list { display:flex; flex-direction:column; gap:10px; }
+
+.pc-row {
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:14px; padding:14px 16px;
+    transition:border-color .15s, box-shadow .15s;
+    box-shadow:0 1px 3px rgba(25,25,39,.04);
+}
+html.dark .pc-row { box-shadow:0 1px 3px rgba(0,0,0,.25); }
+.pc-row:hover {
+    border-color:color-mix(in srgb, var(--accent) 40%, var(--border));
+    box-shadow:0 4px 14px rgba(124,106,255,.1);
+}
+
+.pc-row__main { display:flex; align-items:center; gap:14px; min-width:0; }
+
+.pc-ico {
+    width:40px; height:40px; border-radius:11px;
+    display:flex; align-items:center; justify-content:center;
+    color:#fff; flex-shrink:0;
+}
+.pc-ico svg { width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.pc-ico--exercise { background:var(--orange-text, #c57000); }
+.pc-ico--test     { background:var(--danger-text, #e05151); }
+.pc-ico--speaking { background:var(--accent); }
+
+.pc-row__text { min-width:0; }
+.pc-row__text .t {
+    font-size:14px; font-weight:800; color:var(--text-main);
+    display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+}
+.pc-row__text .s {
+    font-size:12px; color:var(--text-muted); font-weight:600;
+    margin-top:3px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+}
+
+.pc-btn {
+    background:var(--accent); color:#fff;
+    border:none; border-radius:10px;
+    padding:9px 16px;
+    font-size:13px; font-weight:800;
+    text-decoration:none; white-space:nowrap;
+    transition:filter .15s;
+    display:inline-flex; align-items:center;
+}
+.pc-btn:hover { filter:brightness(1.08); color:#fff; }
+
+.pc-tag {
+    display:inline-flex; align-items:center; gap:4px;
+    font-size:11px; font-weight:800;
+    padding:3px 9px; border-radius:20px;
+    white-space:nowrap;
+}
+.pc-tag--pending  { background:var(--warn-soft); color:var(--warn-text); }
+.pc-tag--approved { background:var(--ok-soft); color:var(--ok-text); }
+.pc-tag--rejected { background:var(--danger-soft); color:var(--danger-text); }
+.pc-tag--speaking { background:var(--accent-soft); color:var(--accent); }
+
+.pc-empty {
+    text-align:center; color:var(--text-muted);
+    padding:48px 16px; font-weight:600; font-size:13.5px;
+}
+
+@media (max-width:600px) {
+    .pc-row { flex-direction:column; align-items:stretch; }
+    .pc-row__main { gap:10px; }
+    .pc-btn { justify-content:center; }
+}
+</style>
+
+<div class="pc-wrap">
+    <a href="{% url 'private_courses:review_dashboard' %}" class="pc-back">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+        К проверке заданий
+    </a>
+    <h1 class="pc-title">{{ course.title }}</h1>
+
+    <div class="pc-tabs">
+        <a href="?status=pending" class="pc-tab {% if status_filter == 'pending' %}active{% endif %}">На проверке ({{ counts.pending }})</a>
+        <a href="?status=approved" class="pc-tab {% if status_filter == 'approved' %}active{% endif %}">Зачтено ({{ counts.approved }})</a>
+        <a href="?status=rejected" class="pc-tab {% if status_filter == 'rejected' %}active{% endif %}">Не зачтено ({{ counts.rejected }})</a>
+    </div>
+
+    {% if submissions %}
+    <div class="pc-list">
+        {% for s in submissions %}
+        <div class="pc-row">
+            <div class="pc-row__main">
+                <div class="pc-ico {% if s.is_speaking %}pc-ico--speaking{% elif s.exercise_attempt_id %}pc-ico--exercise{% else %}pc-ico--test{% endif %}">
+                    {% if s.is_speaking %}
+                    <svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                    {% elif s.exercise_attempt_id %}
+                    <svg viewBox="0 0 24 24"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                    {% else %}
+                    <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                    {% endif %}
+                </div>
+                <div class="pc-row__text">
+                    <div class="t">
+                        {{ s.module_item.title }}
+                        {% if s.is_speaking %}
+                        <span class="pc-tag pc-tag--speaking">🎤 Произношение</span>
+                        {% endif %}
+                    </div>
+                    <div class="s">
+                        {{ s.student.get_full_name|default:s.student.username }}
+                        · {{ s.submitted_at|date:"d.m.Y H:i" }}
+                        {% if not s.is_speaking %}· авто {{ s.auto_score }}%{% endif %}
+                        <span class="pc-tag pc-tag--{{ s.status }}">{{ s.get_status_display }}</span>
+                    </div>
+                </div>
+            </div>
+            <a href="{% url 'private_courses:submission_detail' s.pk %}" class="pc-btn">Открыть</a>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="pc-empty">В этой категории пока пусто.</div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+
+{% block title %}Удаление курса - EduOwl{% endblock %}
+
+{% block content %}
+<div style="max-width:640px; margin:0 auto;">
+    <div style="background:var(--surface); border:1px solid var(--border); border-radius:18px; overflow:hidden;">
+        <div style="padding:2rem; text-align:center;">
+
+            <div style="width:80px; height:80px; margin:0 auto 1.5rem; border-radius:50%; background:var(--danger-soft); display:flex; align-items:center; justify-content:center;">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--danger-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                </svg>
+            </div>
+
+            <h1 style="font-size:24px; font-weight:900; color:var(--text-main); margin:0 0 12px;">Удалить курс?</h1>
+            <p style="color:var(--text-muted); font-weight:600; margin:0 0 24px; font-size:14px;">
+                Вы уверены, что хотите удалить курс <span style="color:var(--text-main); font-weight:900;">"{{ course.title }}"</span>?
+            </p>
+
+            <div style="background:var(--warn-soft); border:1px solid rgba(255,200,0,.35); border-radius:14px; padding:16px; margin-bottom:2rem; text-align:left;">
+                <div style="display:flex; gap:12px;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--warn-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-top:2px;">
+                        <path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                    </svg>
+                    <div>
+                        <p style="font-weight:800; color:var(--warn-text); margin:0 0 6px; font-size:14px;">Внимание!</p>
+                        <p style="font-size:13px; color:var(--warn-text); margin:0;">При удалении курса будут также удалены:</p>
+                        <ul style="font-size:13px; color:var(--warn-text); margin:8px 0 0; padding-left:18px; line-height:1.7;">
+                            <li>Все модули и уроки курса</li>
+                            <li>Все тесты и упражнения курса</li>
+                            <li>Все видео и материалы курса</li>
+                            <li>Прогресс всех студентов по этому курсу</li>
+                        </ul>
+                        <p style="font-size:13px; font-weight:800; color:var(--warn-text); margin:12px 0 0;">Это действие нельзя отменить!</p>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+                <a href="{% url 'teachers:course_builder' course.pk %}"
+                   style="padding:11px 24px; background:var(--track); color:var(--text-main); font-weight:800; font-size:13px; border-radius:12px; text-decoration:none; transition:background .15s;">
+                    Отмена
+                </a>
+                <form method="post" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit"
+                            style="padding:11px 24px; background:var(--danger-text); color:#fff; font-weight:800; font-size:13px; border-radius:12px; border:none; cursor:pointer; font-family:'Nunito',sans-serif; transition:filter .15s;">
+                        Да, удалить курс
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

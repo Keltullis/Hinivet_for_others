@@ -1,0 +1,105 @@
+{% if sp_session %}
+<div class="spb" role="progressbar" aria-valuemin="0" aria-valuemax="{{ sp_total }}" aria-valuenow="{{ sp_done }}" aria-label="Прогресс занятия: {{ sp_done }} из {{ sp_total }}">
+  <a href="{% url 'students:session_leave' sp_session.pk %}" class="spb-close" title="Выйти из занятия" aria-label="Выйти из занятия">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+  </a>
+  <div class="spb-main">
+    <div class="spb-top">
+      <span class="spb-title">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        {{ sp_session.title }}
+      </span>
+      <span class="spb-count">{{ sp_done }} / {{ sp_total }}</span>
+    </div>
+    <div class="spb-track">
+      <div class="spb-fill{% if sp_done == sp_total %} spb-fill-done{% endif %}" style="width: {{ sp_percent }}%"></div>
+    </div>
+  </div>
+</div>
+<style>
+  .spb {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    max-width: 900px;
+    margin: 0 auto 20px;
+    padding: 14px 18px;
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #e8edf2);
+    border-radius: 16px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.04);
+  }
+  .spb-close {
+    flex-shrink: 0;
+    width: 34px; height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    color: var(--text-muted, #8a9bb0);
+    background: var(--surface-2, #f5f6f8);
+    text-decoration: none;
+    transition: background .15s, color .15s;
+  }
+  .spb-close:hover {
+    background: color-mix(in srgb, var(--danger, #ff4b4b) 12%, transparent);
+    color: var(--danger, #ff4b4b);
+  }
+  .spb-main { flex: 1; min-width: 0; }
+  .spb-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .spb-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--text-main, #1a1a2e);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .spb-title svg { flex-shrink: 0; color: var(--accent, #7c6aff); }
+  .spb-count {
+    flex-shrink: 0;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--accent, #7c6aff);
+    font-variant-numeric: tabular-nums;
+  }
+  .spb-track {
+    height: 12px;
+    background: var(--border, #e8edf2);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .spb-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent, #7c6aff), var(--accent-2, #5a4acc));
+    transition: width .5s cubic-bezier(.4,0,.2,1);
+    position: relative;
+    overflow: hidden;
+  }
+  .spb-fill::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent);
+    animation: spb-shine 2.2s infinite;
+  }
+  @keyframes spb-shine {
+    0% { transform: translateX(-100%); }
+    60%, 100% { transform: translateX(100%); }
+  }
+  .spb-fill-done {
+    background: linear-gradient(90deg, var(--success, #3a8c00), color-mix(in srgb, var(--success, #3a8c00) 70%, #fff));
+  }
+</style>
+{% endif %}

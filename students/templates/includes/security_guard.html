@@ -1,0 +1,143 @@
+
+
+<script>
+(function () {
+  'use strict';
+
+  var REPORT_URL = "{% url 'students:security_report' %}";
+  var TEST_ID = {{ test_id|default:'null' }};
+  var ATTEMPT_ID = {{ attempt_id|default:'null' }};
+  var CSRF = (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || '';
+
+  var lastSent = {};
+
+  function report(type) {
+    var now = Date.now();
+    if (lastSent[type] && now - lastSent[type] < 3000) return; // дебаунс
+    lastSent[type] = now;
+
+    var payload = JSON.stringify({
+      violation_type: type,
+      test_id: TEST_ID,
+      attempt_id: ATTEMPT_ID
+    });
+
+ 
+    try {
+      fetch(REPORT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+        body: payload,
+        keepalive: true,
+        credentials: 'same-origin'
+      }).catch(function () {});
+    } catch (e) {
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon(REPORT_URL, new Blob([payload], { type: 'application/json' }));
+      }
+    }
+  }
+
+  
+  var lastMetaTs = 0;
+  var focusEpisodeReported = false;
+
+  function reportFocusLoss() {
+    if (focusEpisodeReported) return; 
+    focusEpisodeReported = true;
+  
+    if (Date.now() - lastMetaTs < 1500) {
+      report('screenshot');
+    } else {
+      report('tab_switch');
+    }
+  }
+
+  window.addEventListener('focus', function () { focusEpisodeReported = false; });
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') {
+      reportFocusLoss();
+    } else if (document.hasFocus()) {
+      focusEpisodeReported = false;
+    }
+  });
+
+  
+  window.addEventListener('blur', function () {
+    setTimeout(function () {
+      if (document.activeElement && document.activeElement.tagName === 'IFRAME') return;
+      if (!document.hasFocus()) reportFocusLoss();
+    }, 120);
+  });
+
+  
+  setInterval(function () {
+    if (!document.hasFocus() && !document.hidden) reportFocusLoss();
+  }, 2000);
+
+
+  document.addEventListener('copy', function (e) { e.preventDefault(); report('copy'); });
+  document.addEventListener('cut', function (e) { e.preventDefault(); report('copy'); });
+  document.addEventListener('paste', function (e) {
+    
+    report('paste');
+  });
+
+  
+  document.addEventListener('contextmenu', function (e) {
+    e.preventDefault();
+    report('context_menu');
+  });
+
+ 
+  document.addEventListener('selectstart', function (e) {
+    var t = e.target;
+    var tag = (t && t.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || (t && t.isContentEditable)) return;
+    e.preventDefault();
+    report('select_text');
+  });
+
+
+  document.addEventListener('keydown', function (e) {
+    var k = (e.key || '').toLowerCase();
+    var mod = e.ctrlKey || e.metaKey;
+
+   
+    if (e.key === 'Meta' || e.metaKey) lastMetaTs = Date.now();
+    
+    if (e.metaKey && e.shiftKey && k === 's') { report('screenshot'); return; }
+
+    if (e.key === 'PrintScreen') { report('screenshot'); return; }
+    if (e.key === 'F12') { e.preventDefault(); report('devtools'); return; }
+
+    if (mod && e.shiftKey && (k === 'i' || k === 'j' || k === 'c')) {
+      e.preventDefault(); report('devtools'); return;
+    }
+    if (mod && k === 'p') { e.preventDefault(); report('print'); return; }
+    if (mod && k === 's') { e.preventDefault(); report('save'); return; }
+    if (mod && k === 'u') { e.preventDefault(); report('devtools'); return; }
+    if (mod && k === 'c') { report('copy'); return; }
+    if (mod && k === 'v') { report('paste'); return; }
+    if (mod && k === 'a') {
+      var t = document.activeElement;
+      var tag = (t && t.tagName || '').toLowerCase();
+      if (tag !== 'input' && tag !== 'textarea') { e.preventDefault(); report('select_text'); }
+    }
+  });
+
+  
+  window.addEventListener('beforeprint', function () { report('print'); });
+
+  
+  var devtoolsFlagged = false;
+  setInterval(function () {
+    var wGap = window.outerWidth - window.innerWidth;
+    var hGap = window.outerHeight - window.innerHeight;
+    var open = wGap > 200 || hGap > 240;
+    if (open && !devtoolsFlagged) { devtoolsFlagged = true; report('devtools'); }
+    if (!open) devtoolsFlagged = false;
+  }, 2000);
+})();
+</script>

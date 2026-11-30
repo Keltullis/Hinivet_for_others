@@ -1,0 +1,380 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+{% load static %}
+
+{% block title %}{% if exercise %}Редактировать{% else %}Создать{% endif %} - Флеш-карточки{% endblock %}
+
+{% block extra_css %}
+<style>
+    .card-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.04); }
+    .field-label { display: block; font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .05em; }
+    .input-text { width: 100%; padding: 10px 14px; background: var(--surface-2); border: 1.5px solid var(--border); border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--text-main); transition: border-color .15s, box-shadow .15s; outline: none; font-family: 'Nunito', sans-serif; }
+    .input-text:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .input-text::placeholder { color: var(--text-faint); }
+    .btn-primary { background: var(--accent); color: white; border: none; border-radius: 10px; padding: 10px 20px; font-size: 13px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: background .15s, transform .1s, box-shadow .15s; font-family: 'Nunito', sans-serif; text-decoration: none; }
+    .btn-primary:hover { background: color-mix(in srgb, var(--accent) 85%, black); box-shadow: 0 4px 14px rgba(124,106,255,.35); }
+    .btn-primary:active { transform: scale(.98); }
+    .btn-secondary { background: var(--accent-soft); color: var(--accent); border: 1.5px solid color-mix(in srgb, var(--accent) 30%, var(--border)); border-radius: 10px; padding: 10px 20px; font-size: 13px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: background .15s; font-family: 'Nunito', sans-serif; text-decoration: none; }
+    .btn-secondary:hover { background: color-mix(in srgb, var(--accent) 20%, var(--surface)); }
+    .btn-ghost { background: var(--track); color: var(--text-secondary); border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 20px; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: background .15s; font-family: 'Nunito', sans-serif; text-decoration: none; }
+    .btn-ghost:hover { background: var(--surface-2); color: var(--text-main); }
+    .card-item { background: var(--surface-2); border: 1.5px solid var(--border); border-radius: 12px; padding: 16px; transition: box-shadow .15s; }
+    .card-item:hover { box-shadow: 0 2px 10px rgba(124,106,255,.08); border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+    .card-number { font-size: 11px; font-weight: 800; color: var(--accent); background: var(--accent-soft); padding: 2px 10px; border-radius: 20px; }
+    .btn-remove { background: none; border: none; cursor: pointer; color: var(--text-faint); padding: 4px 8px; border-radius: 6px; transition: color .15s, background .15s; font-family: 'Nunito', sans-serif; }
+    .btn-remove:hover { color: var(--danger-text); background: var(--danger-soft); }
+    .section-title { font-size: 15px; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+    .section-title .icon-badge { width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+    .icon-badge--blue { background: rgba(28,125,191,.12); color: #1c7dbf; }
+    .icon-badge--purple { background: var(--accent-soft); color: var(--accent); }
+    .icon-badge--green { background: rgba(58,140,0,.12); color: #3a8c00; }
+    .icon-badge--gray { background: var(--track); color: var(--text-secondary); }
+    .stat-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .stat-row:last-child { border-bottom: none; }
+    .stat-label { color: var(--text-muted); font-weight: 600; }
+    .stat-value { color: var(--text-main); font-weight: 800; }
+    .toggle-check { display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 8px 0; }
+    .toggle-check input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; cursor: pointer; }
+    .toggle-check span { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(26,26,46,.6); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 200; padding: 20px; }
+    .modal-overlay.open { display: flex; }
+    .modal-box { background: var(--surface); border-radius: 20px; max-width: 440px; width: 100%; padding: 28px; box-shadow: 0 20px 60px rgba(0,0,0,.15); border: 1px solid var(--border); }
+    .flip-card-wrap { perspective: 800px; height: 180px; cursor: pointer; margin-bottom: 20px; }
+    .flip-card-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .4s ease; }
+    .flip-card-inner.flipped { transform: rotateY(180deg); }
+    .flip-face { position: absolute; inset: 0; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; backface-visibility: hidden; }
+    .flip-front { background: linear-gradient(135deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 70%, white) 100%); }
+    .flip-back { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 80%, black) 0%, var(--accent) 100%); transform: rotateY(180deg); }
+    .flip-label { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; color: rgba(255,255,255,.6); margin-bottom: 8px; }
+    .flip-word { font-size: 26px; font-weight: 900; color: white; }
+    .flip-hint { font-size: 11px; color: rgba(255,255,255,.5); margin-top: 8px; }
+    .page-header-badge { display: inline-flex; align-items: center; gap: 6px; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 800; padding: 4px 12px; border-radius: 20px; margin-bottom: 8px; }
+    .review-checkbox-wrap { margin: 16px 0; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border)); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); border-radius: 12px; }
+    .review-checkbox-wrap label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+    .review-checkbox-wrap input[type="checkbox"] { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--accent); flex-shrink: 0; }
+    .review-checkbox-wrap .review-title { display: block; font-size: 14px; font-weight: 800; color: var(--text-main); }
+    .review-checkbox-wrap .review-title i { color: var(--accent); }
+    .review-checkbox-wrap .review-desc { display: block; font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto">
+
+    <div class="mb-5">
+        {% if module %}
+        <a href="{% url 'teachers:course_builder' module.course.pk %}" class="inline-flex items-center gap-2" style="color:var(--text-muted);font-size:13px;font-weight:700;text-decoration:none" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--text-muted)'">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+            Назад к курсу
+        </a>
+        {% else %}
+        <a href="{% url 'teachers:library' %}?tab=exercises" class="inline-flex items-center gap-2" style="color:var(--text-muted);font-size:13px;font-weight:700;text-decoration:none" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--text-muted)'">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+            К моей библиотеке
+        </a>
+        {% endif %}
+    </div>
+
+    <div class="flex items-center justify-between mb-7">
+        <div>
+            <div class="page-header-badge">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="4" width="9" height="12" rx="2"/><rect x="13" y="8" width="9" height="12" rx="2"/></svg>
+                Флеш-карточки
+            </div>
+            <h1 style="font-size:22px;font-weight:900;color:var(--text-main);margin:0">
+                {% if exercise %}Редактировать{% else %}Создать{% endif %} флеш-карточки
+            </h1>
+            <p style="font-size:13px;color:var(--text-muted);font-weight:600;margin:4px 0 0">Создайте карточки для запоминания слов и фраз</p>
+        </div>
+        <div class="flex gap-3">
+            <button type="button" onclick="previewExercise()" class="btn-secondary">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                Предпросмотр
+            </button>
+            <button type="submit" form="exerciseForm" class="btn-primary">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                Сохранить
+            </button>
+        </div>
+    </div>
+
+    <form method="post" id="exerciseForm" class="space-y-6">
+        {% csrf_token %}
+        <input type="hidden" name="exercise_type" value="flashcards">
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 space-y-6">
+
+                <div class="card-panel p-6">
+                    <div class="section-title">
+                        <div class="icon-badge icon-badge--blue">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                        </div>
+                        Основная информация
+                    </div>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="field-label">Название *</label>
+                            <input type="text" name="title" required value="{{ exercise.title|default:'' }}"
+                                   class="input-text" placeholder="Например: Английские слова — Животные">
+                        </div>
+                        <div>
+                            <label class="field-label">Описание</label>
+                            <textarea name="description" rows="2" class="input-text" style="resize:none"
+                                      placeholder="Краткое описание набора карточек...">{{ exercise.description|default:'' }}</textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-panel p-6">
+                    <div class="flex items-center justify-between mb-5">
+                        <div class="section-title" style="margin-bottom:0">
+                            <div class="icon-badge icon-badge--purple">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="9" height="12" rx="2"/><rect x="13" y="8" width="9" height="12" rx="2"/></svg>
+                            </div>
+                            Карточки
+                        </div>
+                        <button type="button" onclick="addCard()" class="btn-primary" style="padding:8px 16px;font-size:12px">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                            Добавить карточку
+                        </button>
+                    </div>
+
+                    <div id="cardsContainer" class="space-y-3">
+                        {% if existing_data.cards %}
+                            {% for card in existing_data.cards %}
+                            <div class="card-item">
+                                <div class="flex justify-between items-center mb-3">
+                                    <span class="card-number">Карточка {{ forloop.counter }}</span>
+                                    <button type="button" onclick="removeCard(this)" class="btn-remove" title="Удалить">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+                                    </button>
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+                                    <div>
+                                        <label class="field-label">Лицевая сторона (слово)</label>
+                                        <input type="text" name="cards[][front]" value="{{ card.front }}" class="input-text" placeholder="Hello">
+                                    </div>
+                                    <div>
+                                        <label class="field-label">Обратная сторона (перевод)</label>
+                                        <input type="text" name="cards[][back]" value="{{ card.back }}" class="input-text" placeholder="Привет">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="field-label">Пример использования</label>
+                                    <input type="text" name="cards[][example]" value="{{ card.example|default:'' }}" class="input-text" placeholder="Hello, how are you?">
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="card-item">
+                                <div class="flex justify-between items-center mb-3">
+                                    <span class="card-number">Карточка 1</span>
+                                    <button type="button" onclick="removeCard(this)" class="btn-remove" title="Удалить">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+                                    </button>
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+                                    <div>
+                                        <label class="field-label">Лицевая сторона (слово)</label>
+                                        <input type="text" name="cards[][front]" class="input-text" placeholder="Hello">
+                                    </div>
+                                    <div>
+                                        <label class="field-label">Обратная сторона (перевод)</label>
+                                        <input type="text" name="cards[][back]" class="input-text" placeholder="Привет">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="field-label">Пример использования</label>
+                                    <input type="text" name="cards[][example]" class="input-text" placeholder="Hello, how are you?">
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="review-checkbox-wrap">
+                    <label>
+                        <input type="checkbox" name="requires_review" value="on" {% if requires_review %}checked{% endif %}>
+                        <span>
+                            <span class="review-title"><i class="fas fa-user-check"></i> Дополнительная проверка преподавателем</span>
+                            <span class="review-desc">Работает только в закрытых курсах (с кодом доступа). Решение студента не засчитается автоматически — вы проверите его вручную и поставите «Зачтено».</span>
+                        </span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="space-y-5">
+                <div class="card-panel p-5">
+                    <div class="section-title">
+                        <div class="icon-badge icon-badge--gray">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+                        </div>
+                        Настройки
+                    </div>
+                    <label class="toggle-check">
+                        <input type="checkbox" name="shuffle_cards" {% if exercise.shuffle_cards %}checked{% endif %}>
+                        <span>Перемешивать карточки</span>
+                    </label>
+                    <label class="toggle-check">
+                        <input type="checkbox" name="enable_audio" {% if exercise.enable_audio %}checked{% endif %}>
+                        <span>Озвучивание слов</span>
+                    </label>
+                </div>
+
+                <div class="card-panel p-5">
+                    <div class="section-title">
+                        <div class="icon-badge icon-badge--green">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                        </div>
+                        Информация
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Карточек</span>
+                        <span class="stat-value" id="cardsCount">{{ existing_data.cards|length|default:1 }}</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Время изучения</span>
+                        <span class="stat-value" id="estimatedTime">~2 мин</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Тип</span>
+                        <span class="stat-value" style="color:var(--accent)">Флеш-карточки</span>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <button type="submit" class="btn-primary w-full" style="justify-content:center;padding:13px 20px">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                        {% if exercise %}Сохранить изменения{% else %}Создать упражнение{% endif %}
+                    </button>
+                    <a href="{% if module %}{% url 'teachers:course_builder' module.course.pk %}{% else %}{% url 'teachers:library' %}?tab=exercises{% endif %}" class="btn-ghost w-full" style="justify-content:center">
+                        Отмена
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        {% include 'vocabulary/_word_widget.html' with attached_words=attached_words %}
+    </form>
+</div>
+
+<div id="previewModal" class="modal-overlay">
+    <div class="modal-box">
+        <div class="flex justify-between items-center mb-5">
+            <div>
+                <h3 style="font-size:17px;font-weight:900;color:var(--text-main);margin:0">Предпросмотр</h3>
+                <p style="font-size:12px;color:var(--text-muted);font-weight:600;margin:2px 0 0">Нажмите на карточку чтобы перевернуть</p>
+            </div>
+            <button type="button" onclick="closePreview()" style="background:var(--track);border:none;cursor:pointer;width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--text-muted);transition:background .15s" onmouseover="this.style.background='var(--danger-soft)';this.style.color='var(--danger-text)'" onmouseout="this.style.background='var(--track)';this.style.color='var(--text-muted)'">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+        <div id="previewContent"></div>
+    </div>
+</div>
+
+<script>
+function updateStats() {
+    const count = document.querySelectorAll('#cardsContainer .card-item').length;
+    document.getElementById('cardsCount').textContent = count;
+    document.getElementById('estimatedTime').textContent = `~${Math.max(1, Math.ceil(count * 0.5))} мин`;
+}
+
+function cardTemplate(num) {
+    return `
+    <div class="card-item">
+        <div class="flex justify-between items-center mb-3">
+            <span class="card-number">Карточка ${num}</span>
+            <button type="button" onclick="removeCard(this)" class="btn-remove" title="Удалить">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+            </button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+            <div>
+                <label class="field-label">Лицевая сторона (слово)</label>
+                <input type="text" name="cards[][front]" class="input-text" placeholder="Hello">
+            </div>
+            <div>
+                <label class="field-label">Обратная сторона (перевод)</label>
+                <input type="text" name="cards[][back]" class="input-text" placeholder="Привет">
+            </div>
+        </div>
+        <div>
+            <label class="field-label">Пример использования</label>
+            <input type="text" name="cards[][example]" class="input-text" placeholder="Hello, how are you?">
+        </div>
+    </div>`;
+}
+
+function addCard() {
+    const container = document.getElementById('cardsContainer');
+    const num = container.querySelectorAll('.card-item').length + 1;
+    container.insertAdjacentHTML('beforeend', cardTemplate(num));
+    updateStats();
+}
+
+function removeCard(btn) {
+    const container = document.getElementById('cardsContainer');
+    if (container.querySelectorAll('.card-item').length > 1) {
+        btn.closest('.card-item').remove();
+        container.querySelectorAll('.card-item').forEach((el, i) => { el.querySelector('.card-number').textContent = `Карточка ${i + 1}`; });
+        updateStats();
+    }
+}
+
+function previewExercise() {
+    const cards = [];
+    document.querySelectorAll('#cardsContainer .card-item').forEach(card => {
+        const front = card.querySelector('input[name="cards[][front]"]').value.trim();
+        const back = card.querySelector('input[name="cards[][back]"]').value.trim();
+        if (front && back) cards.push({ front, back });
+    });
+
+    if (cards.length === 0) { alert('Добавьте хотя бы одну карточку с лицевой и обратной стороной'); return; }
+
+    let currentIndex = 0;
+    let isFlipped = false;
+
+    function render(idx) {
+        isFlipped = false;
+        const card = cards[idx];
+        document.getElementById('previewContent').innerHTML = `
+            <div style="text-align:center;margin-bottom:12px">
+                <span style="font-size:12px;font-weight:700;color:var(--text-muted)">${idx + 1} / ${cards.length}</span>
+            </div>
+            <div class="flip-card-wrap" onclick="doFlip()">
+                <div class="flip-card-inner" id="flipInner">
+                    <div class="flip-face flip-front">
+                        <div class="flip-label">Слово</div>
+                        <div class="flip-word" id="frontWord">${card.front}</div>
+                        <div class="flip-hint">Нажмите для перевода</div>
+                    </div>
+                    <div class="flip-face flip-back">
+                        <div class="flip-label">Перевод</div>
+                        <div class="flip-word">${card.back}</div>
+                        <div class="flip-hint">Нажмите чтобы вернуть</div>
+                    </div>
+                </div>
+            </div>
+            <div style="display:flex;justify-content:center;gap:12px;margin-top:4px">
+                <button type="button" onclick="prevCard()" style="padding:8px 18px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface-2);color:var(--text-main);font-weight:700;font-size:13px;cursor:pointer;font-family:Nunito,sans-serif;${idx===0?'opacity:.4;cursor:not-allowed':''}" ${idx===0?'disabled':''}>← Назад</button>
+                <button type="button" onclick="nextCard()" style="padding:8px 18px;border-radius:8px;border:none;background:var(--accent);color:white;font-weight:700;font-size:13px;cursor:pointer;font-family:Nunito,sans-serif;${idx===cards.length-1?'opacity:.4;cursor:not-allowed':''}" ${idx===cards.length-1?'disabled':''}>Далее →</button>
+            </div>
+        `;
+    }
+
+    window.doFlip = function() { const inner = document.getElementById('flipInner'); isFlipped = !isFlipped; inner.classList.toggle('flipped', isFlipped); };
+    window.prevCard = function() { if (currentIndex > 0) { currentIndex--; render(currentIndex); } };
+    window.nextCard = function() { if (currentIndex < cards.length - 1) { currentIndex++; render(currentIndex); } };
+
+    render(0);
+    document.getElementById('previewModal').classList.add('open');
+}
+
+function closePreview() { document.getElementById('previewModal').classList.remove('open'); }
+
+document.getElementById('previewModal').addEventListener('click', function(e) { if (e.target === this) closePreview(); });
+
+updateStats();
+</script>
+{% endblock %}

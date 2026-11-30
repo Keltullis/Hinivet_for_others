@@ -1,0 +1,450 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Книги - Books</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #333; background: #fff; }
+        a { text-decoration: none; color: inherit; }
+
+      
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 32px;
+            background: #fff;
+        }
+        .header-logo img { height: 40px; }
+        .header-nav { display: flex; align-items: center; gap: 32px; }
+        .header-nav a { font-size: 14px; color: #555; text-align: center; line-height: 1.4; padding: 8px 18px; border-radius: 12px; }
+        .header-nav a:hover { color: #000; }
+        .header-nav a.nav-english { background: #dbeafe; }
+        .header-nav a.nav-chinese { background: #fee2e2; }
+        .header-buttons { display: flex; align-items: center; gap: 12px; }
+        .btn {
+            padding: 10px 24px;
+            border-radius: 24px;
+            font-size: 14px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            font-weight: 500;
+            text-decoration: none;
+        }
+        .btn-primary { background: #c084fc; color: #fff; border-color: #c084fc; }
+        .btn-primary:hover { background: #a855f7; border-color: #a855f7; }
+        .btn-outline { background: #fff; color: #333; border: 2px solid #ccc; }
+        .btn-outline:hover { border-color: #999; }
+
+    
+        .books-hero {
+            width: 100%;
+            text-align: center;
+            padding: 20px 32px;
+            background: linear-gradient(160deg, #ffffff 50%, #dbeafe 100%);
+        }
+        .books-hero-img {
+            max-width: 1000px;
+            width: 100%;
+            height: auto;
+            display: inline-block;
+        }
+
+      
+        .books-controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            padding: 30px 32px 20px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .level-btn {
+            padding: 10px 24px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            border: 2px solid #1a1a1a;
+            background: #fff;
+            color: #1a1a1a;
+        }
+        .level-btn:hover {
+            background: #f3f4f6;
+        }
+        .search-bar {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            background: #dbeafe;
+            border-radius: 30px;
+            padding: 10px 20px;
+            gap: 12px;
+        }
+        .search-bar input {
+            flex: 1;
+            border: none;
+            background: transparent;
+            font-size: 16px;
+            color: #555;
+            outline: none;
+        }
+        .search-bar input::placeholder {
+            color: #9ca3af;
+        }
+        .search-bar .search-icon {
+            width: 28px;
+            height: 28px;
+            flex-shrink: 0;
+        }
+
+     
+        .books-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            padding: 20px 32px 60px;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        .book-card {
+            flex: 1 1 calc(50% - 8px);
+            min-width: 280px;
+            background: #f3f4f6;
+            border-radius: 16px;
+            padding: 18px 20px;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .book-card-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .book-card-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #1a1a1a;
+        }
+        .book-card-author {
+            font-size: 13px;
+            color: #888;
+        }
+        .book-card-right {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 4px;
+        }
+        .book-card-year {
+            font-size: 13px;
+            color: #888;
+        }
+        .book-card-icon {
+            width: 36px;
+            height: 36px;
+            flex-shrink: 0;
+        }
+
+      
+        .footer { background: #1e1e2f; color: #ccc; padding: 0; }
+        .footer-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 24px 40px;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        .footer-header-left {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        .footer-header-left img { height: 50px; }
+        .footer-header-left .footer-hinibet { height: 40px; filter: brightness(0) invert(1); }
+        .footer-header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .btn-footer {
+            padding: 10px 24px;
+            border-radius: 24px;
+            font-size: 14px;
+            cursor: pointer;
+            border: 2px solid #555;
+            background: transparent;
+            color: #ccc;
+            font-weight: 500;
+            text-decoration: none;
+        }
+        .btn-footer:hover { border-color: #999; color: #fff; }
+        .btn-footer-filled {
+            background: #fff;
+            color: #1e1e2f;
+            border-color: #fff;
+        }
+        .btn-footer-filled:hover { background: #e5e5e5; border-color: #e5e5e5; }
+
+        .footer-nav-row {
+            padding: 12px 40px;
+            border-top: 1px solid #333;
+        }
+        .footer-nav-row nav {
+            display: flex;
+            gap: 28px;
+            flex-wrap: wrap;
+        }
+        .footer-nav-row nav a {
+            font-size: 14px;
+            color: #ccc;
+        }
+        .footer-nav-row nav a:hover { color: #fff; }
+        .footer-nav-row .social-icons {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+        .footer-nav-row .social-icons a { font-size: 16px; color: #ccc; }
+        .footer-nav-row .social-icons a:hover { color: #fff; }
+
+        .footer-sub-nav {
+            padding: 10px 40px;
+            border-top: 1px solid #333;
+        }
+        .footer-sub-nav nav {
+            display: flex;
+            gap: 24px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .footer-sub-nav nav a {
+            font-size: 13px;
+            color: #999;
+        }
+        .footer-sub-nav nav a:hover { color: #fff; }
+        .footer-sub-nav .footer-phone {
+            font-size: 13px;
+            color: #999;
+        }
+        .footer-sub-nav .footer-address {
+            font-size: 13px;
+            color: #999;
+        }
+
+        .footer-info {
+            padding: 16px 40px;
+            border-top: 1px solid #333;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 20px;
+            background: #000;
+        }
+        .footer-info-left {
+            display: flex;
+            gap: 40px;
+            flex-wrap: wrap;
+            font-size: 12px;
+            color: #888;
+            line-height: 1.7;
+        }
+        .footer-info-left div { max-width: 280px; }
+        .footer-info-left a { color: #8b9cf7; text-decoration: underline; }
+        .footer-info-left a:hover { color: #a5b4fc; }
+        .footer-info-right {
+            font-size: 12px;
+            color: #888;
+            text-align: right;
+        }
+
+        .footer-bottom-line {
+            padding: 12px 40px 16px;
+            border-top: 1px solid #333;
+            font-size: 11px;
+            color: #666;
+            text-align: center;
+            background: #000;
+        }
+
+        @media (max-width: 768px) {
+            .header { flex-direction: column; gap: 12px; padding: 12px 16px; }
+            .books-controls { flex-direction: column; }
+            .books-grid { flex-direction: column; padding: 20px 16px 40px; }
+            .book-card { flex: 1 1 100%; }
+            .footer-header { flex-direction: column; align-items: center; text-align: center; }
+            .footer-header-left { flex-wrap: wrap; justify-content: center; }
+            .footer-header-right { flex-wrap: wrap; justify-content: center; }
+            .footer-nav-row nav, .footer-sub-nav nav { justify-content: center; }
+            .footer-info { flex-direction: column; text-align: center; }
+            .footer-info-left { flex-direction: column; align-items: center; }
+            .footer-info-right { text-align: center; }
+        }
+    </style>
+</head>
+<body>
+
+
+    <header class="header">
+        <a href="/" class="header-logo">
+            <img src="{% static 'img/logotip.png' %}" alt="Hinibet">
+        </a>
+        <nav class="header-nav">
+            <a href="#" class="nav-english">English<br>Английский</a>
+            <a href="#" class="nav-chinese">中文<br>Китайский</a>
+            <a href="{% url 'books' %}" class="nav-books">Книги</a>
+        </nav>
+        <div class="header-buttons">
+            <a href="{% url 'profile' %}" class="btn btn-outline">Профиль</a>
+        </div>
+    </header>
+
+  
+    <section class="books-hero">
+        <img src="{% static 'img/books.png' %}" alt="Книжная полка" class="books-hero-img">
+    </section>
+
+    
+    <div class="books-controls">
+        <button class="level-btn">A1</button>
+        <div class="search-bar">
+            <input type="text" placeholder="Поиск">
+            <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+        </div>
+    </div>
+
+    
+    <section class="books-grid">
+        <div class="book-card">
+            <div class="book-card-info">
+                <div class="book-card-title">Название</div>
+                <div class="book-card-author">Автор</div>
+            </div>
+            <div class="book-card-right">
+                <svg class="book-card-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+                    <path d="M12 2C9.8 2 8 3.8 8 6v36c0 2.2 1.8 4 4 4h24c2.2 0 4-1.8 4-4V14L28 2H12z" fill="#1a1a1a"/>
+                    <path d="M28 2v12h12" fill="#555"/>
+                    <path d="M28 2L40 14H32c-2.2 0-4-1.8-4-4V2z" fill="#333"/>
+                    <text x="24" y="33" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" font-weight="bold" fill="#fff">PDF</text>
+                </svg>
+                <div class="book-card-year">Год</div>
+            </div>
+        </div>
+        <div class="book-card">
+            <div class="book-card-info">
+                <div class="book-card-title">Название</div>
+                <div class="book-card-author">Автор</div>
+            </div>
+            <div class="book-card-right">
+                <svg class="book-card-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+                    <path d="M12 2C9.8 2 8 3.8 8 6v36c0 2.2 1.8 4 4 4h24c2.2 0 4-1.8 4-4V14L28 2H12z" fill="#1a1a1a"/>
+                    <path d="M28 2v12h12" fill="#555"/>
+                    <path d="M28 2L40 14H32c-2.2 0-4-1.8-4-4V2z" fill="#333"/>
+                    <text x="24" y="33" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" font-weight="bold" fill="#fff">PDF</text>
+                </svg>
+                <div class="book-card-year">Год</div>
+            </div>
+        </div>
+        <div class="book-card">
+            <div class="book-card-info">
+                <div class="book-card-title">Название</div>
+                <div class="book-card-author">Автор</div>
+            </div>
+            <div class="book-card-right">
+                <svg class="book-card-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+                    <path d="M12 2C9.8 2 8 3.8 8 6v36c0 2.2 1.8 4 4 4h24c2.2 0 4-1.8 4-4V14L28 2H12z" fill="#1a1a1a"/>
+                    <path d="M28 2v12h12" fill="#555"/>
+                    <path d="M28 2L40 14H32c-2.2 0-4-1.8-4-4V2z" fill="#333"/>
+                    <text x="24" y="33" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" font-weight="bold" fill="#fff">PDF</text>
+                </svg>
+                <div class="book-card-year">Год</div>
+            </div>
+        </div>
+    </section>
+
+   
+    <footer class="footer">
+        <div class="footer-header">
+            <div class="footer-header-left">
+                <img src="{% static 'img/footer1.png' %}" alt="Южно-Уральский технологический университет">
+                <img src="{% static 'img/footer2.png' %}" alt="Уральский региональный колледж">
+                <img src="{% static 'img/logotip.png' %}" alt="Hinibet" class="footer-hinibet">
+            </div>
+            <div class="footer-header-right">
+                <a href="#" class="btn-footer">Колледж</a>
+                <a href="#" class="btn-footer">Университет</a>
+                <a href="#" class="btn-footer btn-footer-filled">Доп.образование</a>
+            </div>
+        </div>
+
+        <div class="footer-nav-row">
+            <nav>
+                <a href="#">Главная</a>
+                <a href="#">Об университете</a>
+                <a href="#">О колледже</a>
+                <a href="#">Поступающему</a>
+                <a href="#">Студенту</a>
+                <a href="#">Структура</a>
+                <a href="#">Контакты</a>
+                <span class="social-icons">
+                    <a href="#">VK</a>
+                    <a href="#">OK</a>
+                </span>
+            </nav>
+        </div>
+
+        <div class="footer-sub-nav">
+            <nav>
+                <a href="#">Почта</a>
+                <a href="#">Вход в ЛК</a>
+                <a href="#">Расписание</a>
+                <a href="#">Оплата</a>
+                <a href="#">Сведения об обр.организации</a>
+                <a href="#">ВСОКО</a>
+                <a href="#">Наука</a>
+                <span class="footer-phone">+7 (351) 214-41-11</span>
+                <span class="footer-address">Челябинск ул.Комсомольский проспект 113а</span>
+            </nav>
+        </div>
+
+        <div class="footer-info">
+            <div class="footer-info-left">
+                <div>
+                    Приемная комиссия:<br>
+                    +7 (351) 214-41-11
+                </div>
+                <div>
+                    Почта:<br>
+                    contact@inueco.ru
+                </div>
+                <div>
+                    Пн-Пт: 8:30-17:00<br>
+                    Сб-Вс: выходной
+                </div>
+                <div>
+                    <a href="#">Институт образовательных технологий</a><br>
+                    <a href="#">Противодействие коррупции и терроризму</a>
+                </div>
+            </div>
+            <div class="footer-info-right">
+                &copy; 2025. Уральский региональный колледж.
+            </div>
+        </div>
+
+        <div class="footer-bottom-line">
+            Любое использование материалов возможно только при условии активной ссылки на сайт: www.preco.ru.
+        </div>
+    </footer>
+
+</body>
+</html>

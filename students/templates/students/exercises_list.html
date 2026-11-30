@@ -1,0 +1,125 @@
+{% extends 'students/sidebar_student.html' %}
+
+{% block title %}Упражнения{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Интерактивные упражнения</h1>
+        <p class="page-subtitle">Практические задания для закрепления материала</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    {% for exercise in exercises %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card exercise-card h-100">
+            <div class="card-body d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div class="exercise-icon" style="width: 50px; height: 50px; background: var(--primary-light); border-radius: 12px; display: flex; align-items: center; justify-content: center;">
+                        <i class="bi bi-puzzle-fill" style="font-size: 1.5rem; color: var(--primary-color);"></i>
+                    </div>
+                    {% if exercise.pk in exercise_progress %}
+                        {% with progress=exercise_progress|get_item:exercise.pk %}
+                            {% if progress.is_completed %}
+                            <span class="badge bg-success">Выполнено</span>
+                            {% else %}
+                            <span class="badge bg-warning">В процессе</span>
+                            {% endif %}
+                        {% endwith %}
+                    {% else %}
+                    <span class="badge bg-secondary">Не начато</span>
+                    {% endif %}
+                </div>
+                
+                <h5 class="card-title">{{ exercise.title }}</h5>
+                <p class="card-text text-muted flex-grow-1">{{ exercise.description|truncatechars:100 }}</p>
+                
+                <div class="exercise-meta d-flex gap-2 mb-3">
+                    {% if exercise.exercise_type %}
+                    <span class="badge bg-light text-dark">
+                        <i class="bi bi-tag me-1"></i>{{ exercise.get_exercise_type_display }}
+                    </span>
+                    {% endif %}
+                    {% if exercise.difficulty %}
+                    <span class="badge {% if exercise.difficulty == 'easy' %}bg-success{% elif exercise.difficulty == 'medium' %}bg-warning{% else %}bg-danger{% endif %}">
+                        {{ exercise.get_difficulty_display }}
+                    </span>
+                    {% endif %}
+                </div>
+                
+              
+                {% if exercise.pk in exercise_progress %}
+                {% with progress=exercise_progress|get_item:exercise.pk %}
+                <div class="progress-info mb-3 p-2 rounded" style="background: var(--surface-color);">
+                    <small class="text-muted">
+                        Попыток: {{ progress.attempts }} | Баллы: {{ progress.score }}
+                    </small>
+                </div>
+                {% endwith %}
+                {% endif %}
+                
+                <a href="{% url 'students:exercise_detail' exercise.pk %}" class="btn btn-primary">
+                    {% if exercise.pk in exercise_progress %}
+                    <i class="bi bi-arrow-repeat me-1"></i>Продолжить
+                    {% else %}
+                    <i class="bi bi-play-fill me-1"></i>Начать
+                    {% endif %}
+                </a>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="text-center py-5">
+            <i class="bi bi-puzzle" style="font-size: 4rem; color: var(--text-secondary);"></i>
+            <h4 class="mt-3">Упражнения не найдены</h4>
+            <p class="text-muted">Пока нет доступных упражнений</p>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+
+{% if is_paginated %}
+<nav class="mt-4">
+    <ul class="pagination justify-content-center">
+        {% if page_obj.has_previous %}
+        <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.previous_page_number }}">
+                <i class="bi bi-chevron-left"></i>
+            </a>
+        </li>
+        {% endif %}
+        
+        {% for num in page_obj.paginator.page_range %}
+            {% if page_obj.number == num %}
+            <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+            </li>
+            {% endif %}
+        {% endfor %}
+        
+        {% if page_obj.has_next %}
+        <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.next_page_number }}">
+                <i class="bi bi-chevron-right"></i>
+            </a>
+        </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+
+<style>
+    .exercise-card {
+        transition: all 0.3s ease;
+    }
+    
+    .exercise-card:hover {
+        transform: translateY(-5px);
+    }
+</style>
+{% endblock %}

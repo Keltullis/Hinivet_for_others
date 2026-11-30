@@ -1,0 +1,221 @@
+{% extends 'students/sidebar_student.html' %}
+{% load static %}
+
+{% block title %}Учебные материалы{% endblock %}
+
+{% block content %}
+<style>
+  .mats-page {
+    padding: 1.5rem 0;
+  }
+
+  
+  .mats-hero {
+    position: relative;
+    overflow: hidden;
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--border, #e8edf2);
+    border-radius: 16px;
+    padding: 1.5rem 1.75rem;
+    margin-bottom: 1.75rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    box-shadow: 0 1px 3px rgba(26, 26, 46, 0.04);
+  }
+  .mats-hero::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--accent, #7c6aff), #a99cff);
+  }
+  .mats-hero-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    background: rgba(124, 106, 255, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--accent, #7c6aff);
+  }
+  .mats-hero-title {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--text-main, #1a1a2e);
+    margin: 0 0 4px;
+  }
+  .mats-hero-sub {
+    font-size: 14px;
+    color: var(--text-muted, #8a9bb0);
+    margin: 0;
+  }
+
+ 
+  .mats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 14px;
+  }
+  .mats-card-link {
+    text-decoration: none;
+    display: block;
+    border-radius: 16px;
+  }
+  .mats-card-link:focus-visible {
+    outline: 2px solid var(--accent, #7c6aff);
+    outline-offset: 2px;
+  }
+
+  .cat-card {
+    height: 100%;
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--border, #e8edf2);
+    border-radius: 16px;
+    padding: 1.4rem 1.1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+  }
+  .cat-card:hover {
+    border-color: rgba(124, 106, 255, 0.45);
+    box-shadow: 0 8px 22px rgba(124, 106, 255, 0.12);
+    transform: translateY(-2px);
+  }
+
+  .cat-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    background: rgba(124, 106, 255, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+    color: var(--accent, #7c6aff);
+    transition: transform 0.18s ease;
+  }
+  .cat-card:hover .cat-icon {
+    transform: scale(1.06);
+  }
+
+  .cat-name {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--text-main, #1a1a2e);
+    margin: 0 0 5px;
+  }
+  .cat-desc {
+    font-size: 12px;
+    color: var(--text-muted, #8a9bb0);
+    margin: 0 0 12px;
+    line-height: 1.5;
+    min-height: 36px;
+  }
+  .cat-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 11px;
+    border-radius: 20px;
+    background: rgba(124, 106, 255, 0.09);
+    color: var(--accent, #7c6aff);
+    transition: background 0.18s ease;
+  }
+  .cat-card:hover .cat-count {
+    background: rgba(124, 106, 255, 0.16);
+  }
+
+ 
+  .mats-empty {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--border, #e8edf2);
+    border-radius: 16px;
+    padding: 3rem 2rem;
+    text-align: center;
+    box-shadow: 0 1px 3px rgba(26, 26, 46, 0.04);
+  }
+  .mats-empty-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    background: rgba(138, 155, 176, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 16px;
+    color: var(--text-muted, #8a9bb0);
+  }
+  .mats-empty-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--text-main, #1a1a2e);
+    margin: 0 0 6px;
+  }
+  .mats-empty-text {
+    font-size: 13px;
+    color: var(--text-muted, #8a9bb0);
+    margin: 0;
+  }
+</style>
+
+<div class="mats-page">
+
+
+  <header class="mats-hero">
+    <div class="mats-hero-icon" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/>
+      </svg>
+    </div>
+    <div>
+      <h1 class="mats-hero-title">Учебные материалы</h1>
+      <p class="mats-hero-sub">Документы, презентации и дополнительные материалы для изучения</p>
+    </div>
+  </header>
+
+  {% if categories %}
+  <div class="mats-grid">
+    {% for category in categories %}
+    <a href="{% url 'students:material_category_detail' category.slug %}" class="mats-card-link">
+      <div class="cat-card">
+        <div class="cat-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/>
+          </svg>
+        </div>
+        <p class="cat-name">{{ category.name }}</p>
+        <p class="cat-desc">{{ category.description|default:"Нет описания"|truncatechars:55 }}</p>
+        <span class="cat-count">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+          </svg>
+          {{ category.materials_count }} материалов
+        </span>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div class="mats-empty">
+    <div class="mats-empty-icon" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/>
+      </svg>
+    </div>
+    <h3 class="mats-empty-title">Категории материалов не созданы</h3>
+    <p class="mats-empty-text">Материалы будут добавлены преподавателем позже</p>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

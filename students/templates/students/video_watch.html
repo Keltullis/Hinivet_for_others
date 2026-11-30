@@ -1,0 +1,920 @@
+{% extends 'students/sidebar_student.html' %}
+{% load static %}
+
+{% block title %}{{ video.title }} - Hinivet{% endblock %}
+
+{% block extra_css %}
+<style>
+  .vw-wrap { max-width: 900px; margin: 0 auto; }
+
+ 
+  .vw-crumbs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .vw-crumb {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+    color: var(--text-muted, #8a9bb0);
+    font-size: 13px;
+    font-weight: 700;
+    transition: color .15s;
+  }
+  .vw-crumb:hover { color: var(--accent, #7c6aff); }
+  .vw-crumb-sep { color: var(--text-faint, #d0d8e2); flex-shrink: 0; }
+  .vw-crumb-current {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--text-main, #1a1a2e);
+    max-width: 260px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  
+  .vw-card {
+    position: relative;
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #e8edf2);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 2px 12px rgba(0,0,0,.04);
+    margin-bottom: 20px;
+  }
+  .vw-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--accent, #7c6aff), var(--accent-2, #5a4acc));
+    z-index: 2;
+  }
+
+ 
+  .vw-video {
+    position: relative;
+    background: #0e0c1a;
+    aspect-ratio: 16 / 9;
+  }
+  .vw-video iframe,
+  .vw-video video {
+    width: 100%;
+    height: 100%;
+    display: block;
+    border: none;
+  }
+  .vw-video-empty {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    color: #8a9bb0;
+  }
+  .vw-video-empty-icon {
+    width: 64px; height: 64px;
+    background: rgba(255,255,255,.07);
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .vw-video-empty span {
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+ 
+  .vw-meta {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 22px 26px 18px;
+    border-bottom: 1px solid var(--border, #f0f2f5);
+  }
+  .vw-meta-icon {
+    flex-shrink: 0;
+    width: 48px; height: 48px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--accent, #7c6aff), var(--accent-2, #5a4acc));
+    color: #fff;
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--accent, #7c6aff) 30%, transparent);
+  }
+  .vw-title {
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--text-main, #1a1a2e);
+    margin: 0 0 10px;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+  .vw-badges {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .vw-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .vw-badge-module {
+    background: color-mix(in srgb, var(--accent, #7c6aff) 12%, transparent);
+    color: var(--accent, #7c6aff);
+  }
+  .vw-badge-duration {
+    background: color-mix(in srgb, var(--warning, #f5a623) 14%, transparent);
+    color: color-mix(in srgb, var(--warning, #9a7000) 90%, var(--text-main, #1a1a2e));
+  }
+  .vw-badge-watched {
+    background: color-mix(in srgb, var(--success, #3a8c00) 12%, transparent);
+    color: var(--success, #3a8c00);
+    display: none;
+  }
+  .vw-badge-watched.show { display: inline-flex; }
+
+  @keyframes vw-pop {
+    0%   { transform: scale(.85); opacity: 0; }
+    60%  { transform: scale(1.08); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .vw-pop { animation: vw-pop .35s ease forwards; }
+
+ 
+  .vw-desc {
+    padding: 18px 26px 4px;
+  }
+  .vw-desc p {
+    font-size: 14px;
+    color: var(--text-muted, #4a5568);
+    font-weight: 600;
+    line-height: 1.7;
+    margin: 0;
+    text-wrap: pretty;
+  }
+
+  
+  .vw-progress {
+    margin: 18px 26px 0;
+    background: var(--surface-2, #f7f8fa);
+    border: 1px solid var(--border, #ebedf0);
+    border-radius: 14px;
+    padding: 16px 18px;
+  }
+  .vw-progress-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .vw-progress-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--text-muted, #8a9bb0);
+  }
+  .vw-progress-pct {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--text-main, #1a1a2e);
+    font-variant-numeric: tabular-nums;
+  }
+  .vw-progress-pct.done { color: var(--success, #3a8c00); }
+  .vw-progress-track {
+    height: 10px;
+    background: var(--border, #e8edf2);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .vw-progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent, #7c6aff), var(--accent-2, #5a4acc));
+    position: relative;
+    overflow: hidden;
+    transition: width .4s cubic-bezier(.4,0,.2,1), background .3s;
+  }
+  .vw-progress-fill.done {
+    background: linear-gradient(90deg, var(--success, #3a8c00), color-mix(in srgb, var(--success, #3a8c00) 70%, #fff));
+  }
+  .vw-progress-fill::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent);
+    animation: vw-shine 2s infinite;
+  }
+  @keyframes vw-shine {
+    0% { transform: translateX(-100%); }
+    60%, 100% { transform: translateX(100%); }
+  }
+
+ 
+  .vw-actions {
+    padding: 20px 26px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .vw-btn-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 20px;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--text-muted, #4a5568);
+    font-size: 13px;
+    font-weight: 800;
+    text-decoration: none;
+    border: 2px solid var(--border, #e8edf2);
+    transition: color .15s, border-color .15s, gap .15s;
+  }
+  .vw-btn-back:hover {
+    color: var(--accent, #7c6aff);
+    border-color: color-mix(in srgb, var(--accent, #7c6aff) 45%, var(--border, #e8edf2));
+  }
+  .vw-btn-complete {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 26px;
+    border-radius: 12px;
+    background: var(--accent, #7c6aff);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 800;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background .15s, transform .15s, box-shadow .15s, opacity .15s;
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--accent, #7c6aff) 25%, transparent);
+  }
+  .vw-btn-complete:hover:not(:disabled) {
+    background: var(--accent-2, #5a4acc);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--accent, #7c6aff) 32%, transparent);
+  }
+  .vw-btn-complete:active:not(:disabled) { transform: translateY(0); }
+  .vw-btn-complete:disabled { cursor: default; }
+  .vw-btn-complete.done {
+    background: var(--success, #3a8c00);
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--success, #3a8c00) 25%, transparent);
+    transform: none;
+  }
+  .vw-btn-complete svg,
+  .vw-btn-back svg { flex-shrink: 0; }
+
+
+  .vw-next-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--text-muted, #b0bec8);
+    margin-bottom: 12px;
+  }
+  .vw-next-card {
+    position: relative;
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #e8edf2);
+    border-radius: 20px;
+    padding: 20px 24px 20px 28px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    text-decoration: none;
+    overflow: hidden;
+    transition: box-shadow .2s, border-color .2s, transform .2s;
+    box-shadow: 0 2px 12px rgba(0,0,0,.04);
+  }
+  .vw-next-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; bottom: 0;
+    width: 4px;
+    background: var(--border, #e8edf2);
+    transition: background .2s;
+  }
+  .vw-next-card:hover {
+    border-color: color-mix(in srgb, var(--accent, #7c6aff) 40%, var(--border, #e8edf2));
+    box-shadow: 0 6px 20px color-mix(in srgb, var(--accent, #7c6aff) 14%, transparent);
+    transform: translateY(-2px);
+  }
+  .vw-next-card:hover::before { background: var(--accent, #7c6aff); }
+  .vw-next-icon {
+    width: 48px; height: 48px;
+    flex-shrink: 0;
+    background: color-mix(in srgb, var(--accent, #7c6aff) 12%, transparent);
+    color: var(--accent, #7c6aff);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background .2s, color .2s;
+  }
+  .vw-next-card:hover .vw-next-icon {
+    background: var(--accent, #7c6aff);
+    color: #fff;
+  }
+  .vw-next-module {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--text-muted, #b0bec8);
+    margin-bottom: 3px;
+  }
+  .vw-next-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--text-main, #1a1a2e);
+  }
+  .vw-next-arrow {
+    margin-left: auto;
+    flex-shrink: 0;
+    width: 34px; height: 34px;
+    background: var(--surface-2, #f5f5f5);
+    color: var(--text-muted, #8a9bb0);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background .15s, color .15s, transform .15s;
+  }
+  .vw-next-card:hover .vw-next-arrow {
+    background: var(--accent, #7c6aff);
+    color: #fff;
+    transform: translateX(3px);
+  }
+
+
+  .vw-toast {
+    position: fixed;
+    top: 20px; right: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--success, #3a8c00);
+    color: #fff;
+    padding: 14px 20px;
+    border-radius: 14px;
+    font-weight: 800;
+    font-size: 14px;
+    z-index: 1000;
+    box-shadow: 0 10px 30px rgba(0,0,0,.18);
+    animation: vw-slide-in .35s cubic-bezier(.34,1.56,.64,1);
+  }
+  .vw-toast.error { background: var(--danger, #ff4b4b); }
+  @keyframes vw-slide-in {
+    from { transform: translateX(110%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+
+  
+  .vw-karaoke {
+    border-top: 1px solid var(--border, #e8edf2);
+    background: var(--surface, #fff);
+  }
+  .vw-karaoke-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 14px 20px 0;
+  }
+  .vw-karaoke-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--text-main, #1a1a2e);
+  }
+  .vw-karaoke-lang {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--accent-soft, rgba(124,106,255,.12));
+    color: var(--accent, #7c6aff);
+    text-transform: uppercase;
+    letter-spacing: .05em;
+  }
+  .vw-karaoke-hint { font-size: 12px; color: var(--text-muted, #8a9bb0); }
+  .vw-karaoke-body {
+    position: relative;
+    max-height: 280px;
+    overflow-y: auto;
+    padding: 14px 20px 20px;
+  }
+  .vw-k-seg {
+    margin: 0 0 12px;
+    line-height: 2;
+    font-size: 15px;
+    color: var(--text-muted, #8a9bb0);
+    opacity: .55;
+    transition: color .2s ease, opacity .2s ease, font-size .2s ease;
+  }
+  .vw-k-seg.active {
+    color: var(--text-main, #1a1a2e);
+    opacity: 1;
+    font-size: 17px;
+    font-weight: 600;
+  }
+  .vw-k-word {
+    cursor: pointer;
+    padding: 1px 4px;
+    border-radius: 6px;
+    transition: background .12s ease, color .12s ease;
+  }
+  .vw-k-word:hover { background: var(--track, #eef1f6); }
+  .vw-k-word.spoken { color: var(--accent, #7c6aff); }
+  .vw-k-word.current {
+    background: var(--accent, #7c6aff);
+    color: #fff;
+  }
+
+  @media (max-width: 560px) {
+    .vw-meta { padding: 18px 20px 16px; }
+    .vw-desc { padding: 16px 20px 4px; }
+    .vw-progress { margin: 16px 20px 0; }
+    .vw-actions { padding: 18px 20px 20px; }
+    .vw-btn-back, .vw-btn-complete { width: 100%; justify-content: center; }
+    .vw-crumb-current { max-width: 160px; }
+    .vw-karaoke-body { max-height: 220px; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="vw-wrap">
+
+  <nav class="vw-crumbs" aria-label="Хлебные крошки">
+    <a href="{% url 'students:my_courses' %}" class="vw-crumb">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
+      Мои курсы
+    </a>
+    <svg class="vw-crumb-sep" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+    <a href="{% url 'students:course_learn' item.module.course.pk %}" class="vw-crumb">
+      {{ item.module.course.title }}
+    </a>
+    <svg class="vw-crumb-sep" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+    <span class="vw-crumb-current">{{ video.title }}</span>
+  </nav>
+
+  <div class="vw-card">
+
+    <div class="vw-video">
+      {% if video.video_url %}
+      <iframe id="videoIframe" src="{{ video.video_url|safe }}" allowfullscreen title="{{ video.title }}"></iframe>
+      {% elif video.video_file %}
+      <video id="videoPlayer" controls>
+        <source src="{{ video.video_file.url }}" type="video/mp4">
+        Ваш браузер не поддерживает видео.
+      </video>
+      {% else %}
+      <div class="vw-video-empty">
+        <div class="vw-video-empty-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+        </div>
+        <span>Видео недоступно</span>
+      </div>
+      {% endif %}
+    </div>
+
+    {% if karaoke_transcript %}
+    <div class="vw-karaoke" id="karaokePanel">
+      <div class="vw-karaoke-head">
+        <span class="vw-karaoke-title">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 12h4M6 16h2M14 12h4M12 16h6"/></svg>
+          Интерактивные субтитры
+          {% if video.detected_language %}<span class="vw-karaoke-lang">{{ video.detected_language }}</span>{% endif %}
+        </span>
+        <span class="vw-karaoke-hint">Нажмите на слово, чтобы перемотать к нему</span>
+      </div>
+      <div class="vw-karaoke-body" id="karaokeBody"></div>
+    </div>
+    {% endif %}
+
+    <div class="vw-meta">
+      <div class="vw-meta-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      </div>
+      <div>
+        <h1 class="vw-title">{{ video.title }}</h1>
+        <div class="vw-badges">
+          <span class="vw-badge vw-badge-module">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
+            {{ item.module.title }}
+          </span>
+          {% if video.duration %}
+          <span class="vw-badge vw-badge-duration">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            {% if video.duration >= 60 %}{% widthratio video.duration 60 1 %} мин{% else %}{{ video.duration }} сек{% endif %}
+          </span>
+          {% endif %}
+          <span id="watchedPill" class="vw-badge vw-badge-watched {% if progress.is_completed %}show{% endif %}">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            Просмотрено
+          </span>
+        </div>
+      </div>
+    </div>
+
+    {% if video.description %}
+    <div class="vw-desc">
+      <p>{{ video.description }}</p>
+    </div>
+    {% endif %}
+
+    {% if video.video_file %}
+    <div class="vw-progress">
+      <div class="vw-progress-top">
+        <span class="vw-progress-label">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Прогресс просмотра
+        </span>
+        <span class="vw-progress-pct" id="progressText">{% if video_progress.watched_seconds and video.duration %}{% widthratio video_progress.watched_seconds video.duration 100 %}{% else %}0{% endif %}%</span>
+      </div>
+      <div class="vw-progress-track">
+        <div class="vw-progress-fill" id="progressBar" style="width:{% if video_progress.watched_seconds and video.duration %}{% widthratio video_progress.watched_seconds video.duration 100 %}{% else %}0{% endif %}%"></div>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="vw-actions">
+      <a href="{% url 'students:course_learn' item.module.course.pk %}" class="vw-btn-back">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        Назад к курсу
+      </a>
+      {% if progress.is_completed %}
+      <button class="vw-btn-complete done" disabled>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        Пройдено!
+      </button>
+      {% else %}
+      <button id="completeBtn" class="vw-btn-complete">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        Отметить как пройденное
+      </button>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if next_item %}
+  <div class="mb-8">
+    <p class="vw-next-label">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      Следующий урок
+    </p>
+    <a href="{% url 'students:item_start' next_item.id %}" class="vw-next-card">
+      <div class="vw-next-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      </div>
+      <div>
+        <div class="vw-next-module">{{ next_item.module.title }}</div>
+        <div class="vw-next-title">{{ next_item.title }}</div>
+      </div>
+      <div class="vw-next-arrow">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </div>
+    </a>
+  </div>
+  {% endif %}
+
+</div>
+
+<script>
+const videoPlayer = document.getElementById('videoPlayer');
+const progressBar = document.getElementById('progressBar');
+const progressText = document.getElementById('progressText');
+const watchedPill = document.getElementById('watchedPill');
+const completeBtn = document.getElementById('completeBtn');
+let lastUpdate = 0;
+let markedComplete = {% if progress.is_completed %}true{% else %}false{% endif %};
+let redirectInProgress = false;
+
+function showToast(message, isSuccess = true) {
+  const toast = document.createElement('div');
+  toast.className = 'vw-toast' + (isSuccess ? '' : ' error');
+  toast.innerHTML = `
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      ${isSuccess ? '<polyline points="20 6 9 17 4 12"/>' : '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>'}
+    </svg>
+    <span>${message}</span>
+  `;
+  document.body.appendChild(toast);
+
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transition = 'opacity 0.3s';
+    setTimeout(() => toast.remove(), 300);
+  }, 3000);
+}
+
+function redirectToNextItem(nextItemId) {
+  if (redirectInProgress) return;
+  redirectInProgress = true;
+
+  showToast('Урок пройден! Перенаправление...');
+
+  setTimeout(() => {
+    window.location.href = `/students/items/${nextItemId}/start/`;
+  }, 1500);
+}
+
+function redirectToCourse() {
+  if (redirectInProgress) return;
+  redirectInProgress = true;
+
+  showToast('Курс успешно завершён!');
+
+  setTimeout(() => {
+    window.location.href = "{% url 'students:course_learn' item.module.course.pk %}";
+  }, 2000);
+}
+
+function markComplete() {
+  if (markedComplete || redirectInProgress) return;
+
+  if (completeBtn) {
+    completeBtn.disabled = true;
+    completeBtn.style.opacity = '0.7';
+  }
+
+  const requestData = {
+    current_position: videoPlayer ? Math.floor(videoPlayer.currentTime) : 0,
+    total_duration: videoPlayer ? Math.floor(videoPlayer.duration) : 0,
+    force_complete: true
+  };
+
+  fetch("{% url 'students:video_progress_update' item.pk %}", {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': '{{ csrf_token }}'
+    },
+    body: JSON.stringify(requestData)
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      markedComplete = true;
+
+      if (completeBtn) {
+        completeBtn.style.opacity = '1';
+        completeBtn.classList.add('done');
+        completeBtn.innerHTML = `
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          Пройдено!
+        `;
+      }
+
+      if (watchedPill) {
+        watchedPill.classList.add('show', 'vw-pop');
+      }
+
+      if (progressBar) {
+        progressBar.style.width = '100%';
+        progressBar.classList.add('done');
+      }
+      if (progressText) {
+        progressText.textContent = '100%';
+        progressText.classList.add('done');
+      }
+
+      if (data.next_url) {
+        if (redirectInProgress) return;
+        redirectInProgress = true;
+        showToast('Урок пройден! Перенаправление...');
+        setTimeout(() => {
+          window.location.href = data.next_url;
+        }, 1500);
+      } else if (data.next_item_id) {
+        redirectToNextItem(data.next_item_id);
+      } else if (data.is_course_completed) {
+        redirectToCourse();
+      } else if (data.next_url) {
+        if (redirectInProgress) return;
+        redirectInProgress = true;
+        showToast('Урок пройден! Перенаправление...');
+        setTimeout(() => {
+          window.location.href = data.next_url;
+        }, 1500);
+      } else {
+        showToast('Урок пройден!');
+        if (completeBtn) completeBtn.disabled = true;
+      }
+    } else {
+      console.error('Server returned error:', data);
+      showToast('Произошла ошибка. Попробуйте ещё раз.', false);
+      if (completeBtn) {
+        completeBtn.disabled = false;
+        completeBtn.style.opacity = '1';
+      }
+    }
+  })
+  .catch(error => {
+    console.error('Fetch error:', error);
+    showToast('Ошибка соединения. Попробуйте ещё раз.', false);
+    if (completeBtn) {
+      completeBtn.disabled = false;
+      completeBtn.style.opacity = '1';
+    }
+  });
+}
+
+if (videoPlayer) {
+  const savedPosition = {{ video_progress.last_position|default:0 }};
+  if (savedPosition > 0 && !markedComplete) {
+    videoPlayer.currentTime = savedPosition;
+  }
+
+  videoPlayer.addEventListener('timeupdate', function() {
+    if (markedComplete) return;
+
+    const cur = Math.floor(this.currentTime);
+    const dur = Math.floor(this.duration) || 1;
+    const pct = Math.min(100, Math.round((cur / dur) * 100));
+
+    if (progressBar) progressBar.style.width = pct + '%';
+    if (progressText) progressText.textContent = pct + '%';
+
+    if (pct >= 90 && !markedComplete && !redirectInProgress) {
+      markComplete();
+      return;
+    }
+
+    if (cur - lastUpdate >= 5 && dur > 0) {
+      lastUpdate = cur;
+      fetch("{% url 'students:video_progress_update' item.pk %}", {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: JSON.stringify({
+          current_position: cur,
+          total_duration: dur,
+          force_complete: false
+        })
+      }).catch(() => {});
+    }
+  });
+
+  videoPlayer.addEventListener('ended', function() {
+    if (!markedComplete && !redirectInProgress) {
+      markComplete();
+    }
+  });
+}
+
+if (completeBtn && !markedComplete && !completeBtn.hasAttribute('data-listener')) {
+  completeBtn.setAttribute('data-listener', 'true');
+  completeBtn.addEventListener('click', markComplete);
+}
+
+
+{% if karaoke_transcript %}
+(function() {
+  const transcript = {{ karaoke_transcript|safe }};
+  const body = document.getElementById('karaokeBody');
+  if (!body || !videoPlayer || !Array.isArray(transcript) || !transcript.length) return;
+
+  // Строим DOM: сегмент -> слова. Плоский массив слов для быстрого поиска.
+  const flatWords = [];
+  const segEls = [];
+  transcript.forEach(function(seg, si) {
+    const p = document.createElement('p');
+    p.className = 'vw-k-seg';
+    p.dataset.start = seg.start;
+    p.dataset.end = seg.end;
+    const words = (seg.words && seg.words.length)
+      ? seg.words
+      : [{ w: seg.text, s: seg.start, e: seg.end }];
+    words.forEach(function(w) {
+      const span = document.createElement('span');
+      span.className = 'vw-k-word';
+      span.textContent = w.w;
+      span.dataset.s = w.s;
+      span.dataset.e = w.e;
+      span.addEventListener('click', function() {
+        videoPlayer.currentTime = parseFloat(w.s);
+        if (videoPlayer.paused) videoPlayer.play();
+      });
+      p.appendChild(span);
+      p.appendChild(document.createTextNode(' '));
+      flatWords.push({ el: span, s: parseFloat(w.s), e: parseFloat(w.e) });
+    });
+    body.appendChild(p);
+    segEls.push({ el: p, s: parseFloat(seg.start), e: parseFloat(seg.end) });
+  });
+
+  let lastWordIdx = -1;
+  let lastSegIdx = -1;
+
+ 
+  function findWordIdx(t) {
+    let lo = 0, hi = flatWords.length - 1, ans = -1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (flatWords[mid].s <= t) { ans = mid; lo = mid + 1; }
+      else { hi = mid - 1; }
+    }
+    return ans;
+  }
+
+  function sync() {
+    const t = videoPlayer.currentTime;
+    const wi = findWordIdx(t);
+    if (wi !== lastWordIdx) {
+      if (lastWordIdx >= 0 && flatWords[lastWordIdx]) {
+        flatWords[lastWordIdx].el.classList.remove('current');
+      }
+   
+      const from = Math.max(0, Math.min(lastWordIdx, wi));
+      for (let i = from; i <= wi; i++) {
+        if (i >= 0 && flatWords[i]) flatWords[i].el.classList.add('spoken');
+      }
+      if (wi >= 0 && flatWords[wi] && t <= flatWords[wi].e + 0.35) {
+        flatWords[wi].el.classList.add('current');
+      }
+      lastWordIdx = wi;
+    }
+   
+    let si = -1;
+    for (let i = 0; i < segEls.length; i++) {
+      if (t >= segEls[i].s && t <= segEls[i].e + 0.3) { si = i; break; }
+    }
+    if (si !== lastSegIdx) {
+      if (lastSegIdx >= 0 && segEls[lastSegIdx]) segEls[lastSegIdx].el.classList.remove('active');
+      if (si >= 0 && segEls[si]) {
+        segEls[si].el.classList.add('active');
+        const el = segEls[si].el;
+        const bodyRect = body.getBoundingClientRect();
+        const elRect = el.getBoundingClientRect();
+        if (elRect.top < bodyRect.top || elRect.bottom > bodyRect.bottom) {
+          body.scrollTo({ top: el.offsetTop - body.offsetTop - 40, behavior: 'smooth' });
+        }
+      }
+      lastSegIdx = si;
+    }
+  }
+
+
+  let rafId = null;
+  function loop() {
+    sync();
+    rafId = requestAnimationFrame(loop);
+  }
+  videoPlayer.addEventListener('play', function() {
+    if (!rafId) loop();
+  });
+  videoPlayer.addEventListener('pause', function() {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    sync();
+  });
+  videoPlayer.addEventListener('seeked', function() {
+  
+    flatWords.forEach(function(w) { w.el.classList.remove('spoken', 'current'); });
+    const t = videoPlayer.currentTime;
+    const wi = findWordIdx(t);
+    for (let i = 0; i <= wi; i++) flatWords[i].el.classList.add('spoken');
+    lastWordIdx = wi;
+    sync();
+  });
+  sync();
+})();
+{% endif %}
+</script>
+{% endblock %}

@@ -1,0 +1,438 @@
+
+
+<style>
+  .ntfw-panel {
+    position: fixed;
+    width: 400px;
+    max-width: calc(100vw - 16px);
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #e8edf2);
+    border-radius: 18px;
+    box-shadow: 0 18px 44px rgba(0,0,0,.16);
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-6px) scale(.98);
+    transition: opacity .18s ease, transform .18s ease, visibility .18s;
+  }
+  .ntfw-panel.open { opacity: 1; visibility: visible; transform: translateY(0) scale(1); }
+
+  .ntfw-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 14px 16px 10px;
+  }
+  .ntfw-title {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 15px; font-weight: 900; color: var(--text-main, #1a1a2e);
+  }
+  .ntfw-title-badge {
+    min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px;
+    background: var(--accent, #7c6aff); color: #fff;
+    font-size: 11px; font-weight: 900;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .ntfw-title-badge.hidden { display: none; }
+  .ntfw-head-actions { display: flex; gap: 4px; }
+  .ntfw-icon-btn {
+    width: 30px; height: 30px; border-radius: 9px; border: none;
+    background: transparent; color: var(--text-muted, #8a9bb0);
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: background .15s, color .15s;
+  }
+  .ntfw-icon-btn:hover { background: var(--surface-2, #f9f9fb); color: var(--accent, #7c6aff); }
+  .ntfw-icon-btn.danger:hover { color: #e05151; background: rgba(224,81,81,.08); }
+
+  .ntfw-tabs {
+    display: flex; gap: 4px; padding: 0 16px 10px;
+    border-bottom: 1px solid var(--border, #e8edf2);
+  }
+  .ntfw-tab {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 13px; border: none; border-radius: 9px;
+    background: transparent; font-family: inherit;
+    font-size: 12.5px; font-weight: 800;
+    color: var(--text-muted, #8a9bb0); cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .ntfw-tab:hover { color: var(--text-main, #1a1a2e); }
+  .ntfw-tab.active { background: var(--accent-soft, rgba(124,106,255,.12)); color: var(--accent, #7c6aff); }
+
+  .ntfw-list { max-height: 430px; overflow-y: auto; overscroll-behavior: contain; }
+  .ntfw-list::-webkit-scrollbar { width: 6px; }
+  .ntfw-list::-webkit-scrollbar-thumb { background: var(--border, #e8edf2); border-radius: 6px; }
+
+  .ntfw-item {
+    position: relative; display: flex; gap: 12px;
+    padding: 13px 16px 13px 18px;
+    border-bottom: 1px solid var(--border, #e8edf2);
+    transition: background .15s;
+    animation: ntfwIn .25s ease both;
+  }
+  @keyframes ntfwIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .ntfw-item:last-child { border-bottom: none; }
+  .ntfw-item:hover { background: var(--surface-2, #f9f9fb); }
+  .ntfw-item.unread { background: var(--accent-softer, #faf9ff); }
+  .ntfw-item.unread::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    background: var(--accent, #7c6aff);
+  }
+  .ntfw-item.removing { animation: ntfwOut .22s ease forwards; }
+  @keyframes ntfwOut { to { opacity: 0; transform: translateX(24px); } }
+
+  .ntfw-icon {
+    width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  html.dark .ntfw-icon { filter: brightness(.86) saturate(1.15); }
+
+  .ntfw-body { flex: 1; min-width: 0; }
+  .ntfw-item-title {
+    font-size: 13px; font-weight: 800; color: var(--text-main, #1a1a2e);
+    margin: 0 0 2px; line-height: 1.3;
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  }
+  .ntfw-dot-new {
+    width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+    background: var(--accent, #7c6aff);
+    box-shadow: 0 0 0 3px var(--accent-soft, rgba(124,106,255,.15));
+  }
+  .ntfw-item-msg {
+    font-size: 12px; font-weight: 600; color: var(--text-muted, #8a9bb0);
+    line-height: 1.5; margin: 0 0 4px;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .ntfw-item-foot { display: flex; align-items: center; gap: 10px; }
+  .ntfw-time { font-size: 11px; font-weight: 700; color: var(--text-faint, #b0bec8); }
+  .ntfw-go {
+    font-size: 11.5px; font-weight: 800; color: var(--accent, #7c6aff);
+    text-decoration: none; display: inline-flex; align-items: center; gap: 3px;
+  }
+  .ntfw-go:hover { text-decoration: underline; }
+
+  .ntfw-item-actions {
+    display: flex; flex-direction: column; gap: 4px; flex-shrink: 0;
+    opacity: 0; transition: opacity .15s;
+  }
+  .ntfw-item:hover .ntfw-item-actions,
+  .ntfw-item:focus-within .ntfw-item-actions { opacity: 1; }
+  @media (hover: none) { .ntfw-item-actions { opacity: 1; } }
+  .ntfw-mini-btn {
+    width: 26px; height: 26px; border-radius: 8px;
+    border: 1px solid var(--border, #e8edf2); background: var(--surface, #fff);
+    color: var(--text-muted, #8a9bb0);
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all .15s;
+  }
+  .ntfw-mini-btn.read:hover { border-color: #3a8c00; color: #3a8c00; }
+  .ntfw-mini-btn.del:hover { border-color: #e05151; color: #e05151; }
+
+  .ntfw-empty { text-align: center; padding: 44px 20px; }
+  .ntfw-empty-icon {
+    width: 56px; height: 56px; margin: 0 auto 12px; border-radius: 18px;
+    background: var(--accent-soft, rgba(124,106,255,.1));
+    color: var(--accent, #7c6aff);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .ntfw-empty-title { font-size: 14px; font-weight: 900; color: var(--text-main, #1a1a2e); margin: 0 0 3px; }
+  .ntfw-empty-text { font-size: 12px; font-weight: 600; color: var(--text-muted, #8a9bb0); margin: 0; }
+
+  .ntfw-more {
+    display: block; width: 100%; padding: 11px; border: none;
+    border-top: 1px solid var(--border, #e8edf2);
+    background: transparent; font-family: inherit;
+    font-size: 12.5px; font-weight: 800; color: var(--accent, #7c6aff);
+    cursor: pointer; transition: background .15s;
+  }
+  .ntfw-more:hover { background: var(--surface-2, #f9f9fb); }
+  .ntfw-more[hidden] { display: none; }
+  .ntfw-spinner {
+    width: 22px; height: 22px; margin: 14px auto;
+    border: 2.5px solid var(--border, #e8edf2);
+    border-top-color: var(--accent, #7c6aff);
+    border-radius: 50%; animation: ntfwSpin .6s linear infinite;
+  }
+  @keyframes ntfwSpin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 560px) {
+    .ntfw-panel { left: 8px !important; right: 8px !important; width: auto; top: 64px !important; }
+    .ntfw-list { max-height: calc(100vh - 220px); }
+  }
+</style>
+
+<div id="ntfwPanel" class="ntfw-panel" role="dialog" aria-label="Уведомления" aria-hidden="true">
+  <div class="ntfw-head">
+    <div class="ntfw-title">
+      Уведомления
+      <span class="ntfw-title-badge hidden" id="ntfwCountBadge">0</span>
+    </div>
+    <div class="ntfw-head-actions">
+      <button class="ntfw-icon-btn" id="ntfwReadAll" type="button" title="Прочитать все" aria-label="Прочитать все">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></svg>
+      </button>
+      <button class="ntfw-icon-btn danger" id="ntfwDeleteAll" type="button" title="Удалить все" aria-label="Удалить все">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="ntfw-tabs" role="tablist" aria-label="Фильтр уведомлений">
+    <button class="ntfw-tab active" data-ntf-filter="all" role="tab" aria-selected="true" type="button">Все</button>
+    <button class="ntfw-tab" data-ntf-filter="unread" role="tab" aria-selected="false" type="button">Непрочитанные</button>
+  </div>
+
+  <div class="ntfw-list" id="ntfwList" aria-live="polite"></div>
+  <button class="ntfw-more" id="ntfwMore" type="button" hidden>Показать ещё</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var URLS = {
+    feed: "{% url 'students:notifications_feed' %}",
+    markAll: "{% url 'students:mark_all_notifications_read' %}",
+    deleteAll: "{% url 'students:delete_all_notifications' %}",
+   
+    read: "{% url 'students:mark_notification_read' 0 %}",
+    del: "{% url 'students:delete_notification' 0 %}"
+  };
+
+  var ICONS = {
+    info:        { bg: '#e6f4fd', svg: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1c7dbf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>' },
+    success:     { bg: '#eaf8e6', svg: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3a8c00" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' },
+    achievement: { bg: '#fffbe6', svg: '<svg width="18" height="18" viewBox="0 0 24 24" fill="#ffc800"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>' },
+    reminder:    { bg: '#f0edff', svg: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7c6aff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>' },
+    system:      { bg: '#eef1f5', svg: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5a6b80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.23.55.76.93 1.35 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>' },
+    warning:     { bg: '#fff3e0', svg: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e8930c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>' }
+  };
+
+  var panel = document.getElementById('ntfwPanel');
+  var list = document.getElementById('ntfwList');
+  var moreBtn = document.getElementById('ntfwMore');
+  var countBadge = document.getElementById('ntfwCountBadge');
+
+  var state = { open: false, filter: 'all', page: 1, hasNext: false, loading: false, loaded: false };
+
+  function getCookie(name) {
+    var m = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+    return m ? decodeURIComponent(m.pop()) : '';
+  }
+
+  function post(url) {
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': getCookie('csrftoken'), 'X-Requested-With': 'XMLHttpRequest' }
+    }).then(function (r) { return r.json(); });
+  }
+
+  function urlFor(template, pk) { return template.replace('/0/', '/' + pk + '/'); }
+
+  function escapeHtml(text) {
+    var div = document.createElement('div');
+    div.textContent = text == null ? '' : text;
+    return div.innerHTML;
+  }
+
+  function isSafeLink(link) {
+    return typeof link === 'string' && (link.indexOf('/') === 0 || link.indexOf('https://') === 0 || link.indexOf('http://') === 0);
+  }
+
+  function updateBadges(count) {
+    countBadge.textContent = count;
+    countBadge.classList.toggle('hidden', !count);
+    document.querySelectorAll('[data-ntf-badge]').forEach(function (el) {
+      el.textContent = count;
+      el.style.display = count ? '' : 'none';
+    });
+  }
+
+  function renderEmpty() {
+    list.innerHTML =
+      '<div class="ntfw-empty">' +
+        '<div class="ntfw-empty-icon">' +
+          '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>' +
+        '</div>' +
+        '<h4 class="ntfw-empty-title">' + (state.filter === 'unread' ? 'Всё прочитано' : 'Нет уведомлений') + '</h4>' +
+        '<p class="ntfw-empty-text">' + (state.filter === 'unread' ? 'Непрочитанных уведомлений нет' : 'Здесь будут появляться важные сообщения') + '</p>' +
+      '</div>';
+  }
+
+  function renderItem(n) {
+    var icon = ICONS[n.type] || ICONS.info;
+    var el = document.createElement('div');
+    el.className = 'ntfw-item' + (n.is_read ? '' : ' unread');
+    el.dataset.id = n.id;
+    el.innerHTML =
+      '<div class="ntfw-icon" style="background:' + icon.bg + '">' + icon.svg + '</div>' +
+      '<div class="ntfw-body">' +
+        '<h6 class="ntfw-item-title">' + (n.is_read ? '' : '<span class="ntfw-dot-new" aria-label="Новое"></span>') + escapeHtml(n.title) + '</h6>' +
+        '<p class="ntfw-item-msg">' + escapeHtml(n.message) + '</p>' +
+        '<div class="ntfw-item-foot">' +
+          '<span class="ntfw-time">' + escapeHtml(n.time_ago) + '</span>' +
+          (isSafeLink(n.link)
+            ? '<a class="ntfw-go" href="' + escapeHtml(n.link) + '">Перейти <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>'
+            : '') +
+        '</div>' +
+      '</div>' +
+      '<div class="ntfw-item-actions">' +
+        (n.is_read ? '' : '<button class="ntfw-mini-btn read" type="button" title="Прочитано" aria-label="Отметить прочитанным"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button>') +
+        '<button class="ntfw-mini-btn del" type="button" title="Удалить" aria-label="Удалить"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>' +
+      '</div>';
+    return el;
+  }
+
+  function load(reset) {
+    if (state.loading) return;
+    state.loading = true;
+    if (reset) {
+      state.page = 1;
+      list.innerHTML = '<div class="ntfw-spinner" role="status" aria-label="Загрузка"></div>';
+      moreBtn.hidden = true;
+    }
+    var q = '?page=' + state.page + (state.filter === 'unread' ? '&filter=unread' : '');
+    fetch(URLS.feed + q, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (reset) list.innerHTML = '';
+        if (!data.notifications.length && state.page === 1) {
+          renderEmpty();
+        } else {
+          data.notifications.forEach(function (n) { list.appendChild(renderItem(n)); });
+        }
+        state.hasNext = data.has_next;
+        moreBtn.hidden = !data.has_next;
+        updateBadges(data.unread_count);
+        state.loaded = true;
+      })
+      .catch(function () {
+        if (reset) list.innerHTML = '<div class="ntfw-empty"><p class="ntfw-empty-text">Не удалось загрузить уведомления</p></div>';
+      })
+      .finally(function () { state.loading = false; });
+  }
+
+
+  function positionPanel(trigger) {
+    var rect = trigger.getBoundingClientRect();
+    if (window.innerWidth <= 560) return; 
+    var right = Math.max(8, window.innerWidth - rect.right);
+    panel.style.right = right + 'px';
+    panel.style.left = 'auto';
+    panel.style.top = Math.min(rect.bottom + 10, window.innerHeight - 120) + 'px';
+  }
+
+  function openPanel(trigger) {
+    positionPanel(trigger);
+    panel.classList.add('open');
+    panel.setAttribute('aria-hidden', 'false');
+    state.open = true;
+    load(true);
+  }
+
+  function closePanel() {
+    panel.classList.remove('open');
+    panel.setAttribute('aria-hidden', 'true');
+    state.open = false;
+  }
+
+  document.querySelectorAll('[data-ntf-toggle]').forEach(function (btn) {
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      state.open ? closePanel() : openPanel(btn);
+    });
+  });
+
+  document.addEventListener('click', function (e) {
+    if (state.open && !panel.contains(e.target)) closePanel();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && state.open) closePanel();
+  });
+
+ 
+  panel.querySelectorAll('[data-ntf-filter]').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      if (state.filter === tab.dataset.ntfFilter) return;
+      state.filter = tab.dataset.ntfFilter;
+      panel.querySelectorAll('[data-ntf-filter]').forEach(function (t) {
+        var active = t === tab;
+        t.classList.toggle('active', active);
+        t.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      load(true);
+    });
+  });
+
+ 
+  moreBtn.addEventListener('click', function () {
+    state.page += 1;
+    load(false);
+  });
+
+  
+  list.addEventListener('click', function (e) {
+    var readBtn = e.target.closest('.ntfw-mini-btn.read');
+    var delBtn = e.target.closest('.ntfw-mini-btn.del');
+    var item = e.target.closest('.ntfw-item');
+    if (!item) return;
+    var id = item.dataset.id;
+
+    if (readBtn) {
+      post(urlFor(URLS.read, id)).then(function (data) {
+        item.classList.remove('unread');
+        var dot = item.querySelector('.ntfw-dot-new');
+        if (dot) dot.remove();
+        readBtn.remove();
+        updateBadges(data.unread_count);
+      });
+    } else if (delBtn) {
+      post(urlFor(URLS.del, id)).then(function (data) {
+        item.classList.add('removing');
+        setTimeout(function () {
+          item.remove();
+          if (!list.querySelector('.ntfw-item')) renderEmpty();
+        }, 220);
+        updateBadges(data.unread_count);
+      });
+    }
+  });
+
+  
+  document.getElementById('ntfwReadAll').addEventListener('click', function () {
+    post(URLS.markAll).then(function (data) {
+      list.querySelectorAll('.ntfw-item.unread').forEach(function (el) {
+        el.classList.remove('unread');
+        var dot = el.querySelector('.ntfw-dot-new');
+        if (dot) dot.remove();
+        var btn = el.querySelector('.ntfw-mini-btn.read');
+        if (btn) btn.remove();
+      });
+      updateBadges(data.unread_count);
+      if (state.filter === 'unread') load(true);
+    });
+  });
+
+  document.getElementById('ntfwDeleteAll').addEventListener('click', function () {
+    if (!window.confirm('Удалить все уведомления? Это действие нельзя отменить.')) return;
+    post(URLS.deleteAll).then(function (data) {
+      state.page = 1;
+      renderEmpty();
+      moreBtn.hidden = true;
+      updateBadges(data.unread_count);
+    });
+  });
+
+  
+  setInterval(function () {
+    if (state.open || document.hidden) return;
+    fetch(URLS.feed + '?page=1&filter=unread', { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(function (r) { return r.json(); })
+      .then(function (data) { updateBadges(data.unread_count); })
+      .catch(function () {});
+  }, 60000);
+})();
+</script>

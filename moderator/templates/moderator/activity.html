@@ -1,0 +1,110 @@
+{% extends 'moderator/base.html' %}
+
+{% block title %}Активность{% endblock %}
+
+{% block content %}
+<h1 class="mod-page-title">Активность</h1>
+<p class="mod-page-sub">Живая лента всего, что происходит на платформе: чаты, посты, рилсы, записи, тесты.</p>
+
+<div class="mod-grid" style="grid-template-columns:repeat(auto-fit, minmax(360px, 1fr))">
+  <div class="mod-card">
+    <h3>Сообщения в чатах</h3>
+    <div style="max-height:420px;overflow-y:auto">
+      <table class="mod-table">
+        {% for m in messages_feed %}
+        <tr>
+          <td style="font-weight:700;white-space:nowrap">{{ m.sender.username }}</td>
+          <td class="muted">{{ m.content|truncatechars:55 }}</td>
+          <td class="muted" style="font-size:11px;white-space:nowrap">{{ m.created_at|date:"d.m H:i" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td class="muted">Сообщений нет</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+  </div>
+
+  <div class="mod-card">
+    <h3>Попытки тестов</h3>
+    <div style="max-height:420px;overflow-y:auto">
+      <table class="mod-table">
+        {% for a in test_attempts_feed %}
+        <tr>
+          <td style="font-weight:700">{{ a.student.username }}</td>
+          <td class="muted">{{ a.test.title|truncatechars:30 }}</td>
+          <td>
+            {% if a.completed_at %}
+              {% if a.is_passed %}<span class="badge badge-green">{{ a.percentage|floatformat:0 }}%</span>
+              {% else %}<span class="badge badge-red">{{ a.percentage|floatformat:0 }}%</span>{% endif %}
+            {% else %}<span class="badge badge-yellow">В процессе</span>{% endif %}
+          </td>
+          <td class="muted" style="font-size:11px">{{ a.started_at|date:"d.m H:i" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td class="muted">Попыток нет</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+  </div>
+
+  <div class="mod-card">
+    <h3>Записи на курсы</h3>
+    <table class="mod-table">
+      {% for e in enrollments_feed %}
+      <tr>
+        <td style="font-weight:700">{{ e.student.username }}</td>
+        <td class="muted">{{ e.course.title|truncatechars:32 }}</td>
+        <td class="muted" style="font-size:11px">{{ e.enrolled_at|date:"d.m H:i" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td class="muted">Записей нет</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <div class="mod-card">
+    <h3>Посты</h3>
+    <table class="mod-table">
+      {% for p in posts_feed %}
+      <tr>
+        <td style="font-weight:700">{{ p.author.username }}</td>
+        <td class="muted">{{ p.title|default:p.content|truncatechars:40 }}</td>
+        <td class="muted" style="font-size:11px">{{ p.created_at|date:"d.m H:i" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td class="muted">Постов нет</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <div class="mod-card">
+    <h3>Рилсы</h3>
+    <table class="mod-table">
+      {% for r in reels_feed %}
+      <tr>
+        <td style="font-weight:700">{{ r.author.username }}</td>
+        <td class="muted">{{ r.description|truncatechars:40|default:"без описания" }}</td>
+        <td class="muted" style="font-size:11px">{{ r.views_count }} просм.</td>
+      </tr>
+      {% empty %}
+      <tr><td class="muted">Рилсов нет</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <div class="mod-card">
+    <h3>Комментарии к рилсам</h3>
+    <table class="mod-table">
+      {% for c in reel_comments_feed %}
+      <tr>
+        <td style="font-weight:700">{{ c.user.username }}</td>
+        <td class="muted">{{ c.text|truncatechars:45 }}</td>
+        <td class="muted" style="font-size:11px">{{ c.created_at|date:"d.m H:i" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td class="muted">Комментариев нет</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}

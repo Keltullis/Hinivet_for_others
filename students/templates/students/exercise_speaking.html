@@ -1,0 +1,857 @@
+{% extends 'students/sidebar_student.html' %}
+{% load static %}
+
+{% block title %}{{ exercise.title }} - Произношение{% endblock %}
+
+{% block extra_css %}
+<style>
+  .sp-wrap { max-width: 720px; margin: 0 auto; }
+
+
+  .sp-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted, #8a9bb0);
+    text-decoration: none;
+    margin-bottom: 16px;
+    transition: color .15s, gap .15s;
+  }
+  .sp-back:hover { color: var(--accent, #7c6aff); gap: 9px; }
+
+ 
+  .sp-header {
+    position: relative;
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #e8edf2);
+    border-radius: 20px;
+    padding: 22px 24px;
+    margin-bottom: 20px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.04);
+  }
+  .sp-header::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--accent, #7c6aff), var(--accent-2, #5a4acc));
+  }
+  .sp-header-icon {
+    flex-shrink: 0;
+    width: 52px; height: 52px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--accent, #7c6aff), var(--accent-2, #5a4acc));
+    color: #fff;
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--accent, #7c6aff) 30%, transparent);
+  }
+  .sp-header h1 {
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--text-main, #1a1a2e);
+    margin: 0 0 4px;
+    text-wrap: balance;
+  }
+  .sp-header p {
+    font-size: 13px;
+    color: var(--text-muted, #8a9bb0);
+    font-weight: 600;
+    margin: 0;
+    text-wrap: pretty;
+  }
+
+ 
+  .sp-tips {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    background: color-mix(in srgb, var(--accent, #7c6aff) 8%, var(--surface, #fff));
+    border: 1px solid color-mix(in srgb, var(--accent, #7c6aff) 25%, transparent);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 20px;
+  }
+  .sp-tips svg { flex-shrink: 0; color: var(--accent, #7c6aff); margin-top: 1px; }
+  .sp-tips p {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent, #7c6aff);
+    margin: 0;
+    text-wrap: pretty;
+  }
+
+ 
+  .sp-card {
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #e8edf2);
+    border-radius: 20px;
+    padding: 28px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.04);
+  }
+
+ 
+  .sp-progress-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .sp-progress-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--text-muted, #8a9bb0);
+  }
+  .sp-progress-count {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--text-main, #1a1a2e);
+    font-variant-numeric: tabular-nums;
+  }
+  .sp-progress-count.done { color: var(--success, #3a8c00); }
+  .sp-progress-track {
+    height: 10px;
+    background: var(--surface-2, #f0f3f7);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+  .sp-progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent, #7c6aff), var(--accent-2, #5a4acc));
+    position: relative;
+    transition: width .35s cubic-bezier(.4,0,.2,1), background .3s;
+    overflow: hidden;
+  }
+  .sp-progress-fill.done {
+    background: linear-gradient(90deg, var(--success, #3a8c00), color-mix(in srgb, var(--success, #3a8c00) 70%, #fff));
+  }
+  .sp-progress-fill::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent);
+    animation: sp-shine 2s infinite;
+  }
+  @keyframes sp-shine {
+    0% { transform: translateX(-100%); }
+    60%, 100% { transform: translateX(100%); }
+  }
+
+ 
+  .phrase-block {
+    position: relative;
+    background: var(--surface-2, #f9f9fb);
+    border: 1px solid var(--border, #e8edf2);
+    border-radius: 16px;
+    padding: 18px 20px 20px 24px;
+    margin-bottom: 14px;
+    transition: border-color .25s, background .25s;
+    overflow: hidden;
+  }
+  .phrase-block::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; bottom: 0;
+    width: 4px;
+    background: var(--border, #e8edf2);
+    transition: background .25s;
+  }
+  .phrase-block.completed {
+    border-color: color-mix(in srgb, var(--success, #3a8c00) 40%, transparent);
+    background: color-mix(in srgb, var(--success, #3a8c00) 6%, var(--surface, #fff));
+  }
+  .phrase-block.completed::before { background: var(--success, #3a8c00); }
+  .phrase-block.is-recording {
+    border-color: color-mix(in srgb, var(--danger, #ff4b4b) 40%, transparent);
+  }
+  .phrase-block.is-recording::before { background: var(--danger, #ff4b4b); }
+
+  .phrase-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .phrase-num-badge {
+    width: 22px; height: 22px;
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--accent, #7c6aff) 12%, transparent);
+    color: var(--accent, #7c6aff);
+    font-size: 11px;
+    font-weight: 900;
+  }
+  .phrase-block.completed .phrase-num-badge {
+    background: color-mix(in srgb, var(--success, #3a8c00) 14%, transparent);
+    color: var(--success, #3a8c00);
+  }
+  .phrase-num-label {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--text-muted, #b0bec8);
+  }
+  .phrase-done-badge {
+    display: none;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--success, #3a8c00);
+  }
+  .phrase-block.completed .phrase-done-badge { display: inline-flex; }
+
+  .phrase-text {
+    font-size: 18px;
+    font-weight: 900;
+    color: var(--text-main, #1a1a2e);
+    margin-bottom: 4px;
+    text-wrap: balance;
+  }
+  .phrase-translation {
+    font-size: 13px;
+    color: var(--text-muted, #8a9bb0);
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .phrase-ipa {
+    display: inline-block;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent, #7c6aff);
+    font-family: var(--font-mono, monospace);
+    background: color-mix(in srgb, var(--accent, #7c6aff) 8%, transparent);
+    padding: 3px 10px;
+    border-radius: 8px;
+    margin-bottom: 8px;
+  }
+  .phrase-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent, #7c6aff);
+    background: color-mix(in srgb, var(--accent, #7c6aff) 10%, transparent);
+    padding: 5px 12px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+  }
+
+
+  .waveform {
+    height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin: 12px 0;
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #e8edf2);
+    border-radius: 12px;
+    padding: 6px 10px;
+  }
+  .waveform-bar {
+    flex: 1;
+    height: 4px;
+    background: var(--border, #e8edf2);
+    border-radius: 2px;
+    transition: height .1s;
+  }
+  .waveform-bar.active { background: var(--accent, #7c6aff); }
+  .phrase-block.completed .waveform-bar.active { background: var(--success, #3a8c00); }
+
+ 
+  .record-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .btn-record {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 24px;
+    border: none;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background .15s, transform .15s, box-shadow .15s;
+  }
+  .btn-record.start {
+    background: var(--accent, #7c6aff);
+    color: #fff;
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--accent, #7c6aff) 25%, transparent);
+  }
+  .btn-record.start:hover {
+    background: var(--accent-2, #5a4acc);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--accent, #7c6aff) 32%, transparent);
+  }
+  .btn-record.stop {
+    background: var(--danger, #ff4b4b);
+    color: #fff;
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--danger, #ff4b4b) 30%, transparent);
+    animation: sp-pulse 1.2s ease-in-out infinite;
+  }
+  .btn-record.stop:hover { filter: brightness(.92); }
+  .btn-record.uploaded {
+    background: var(--success, #3a8c00);
+    color: #fff;
+    cursor: default;
+    box-shadow: none;
+  }
+  @keyframes sp-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .65; }
+  }
+  .recording-timer {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--accent, #7c6aff);
+    font-variant-numeric: tabular-nums;
+  }
+  .phrase-block.is-recording .recording-timer { color: var(--danger, #ff4b4b); }
+
+
+  .recording-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    margin-top: 12px;
+    font-size: 13px;
+    font-weight: 700;
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #e8edf2);
+    color: var(--text-muted, #8a9bb0);
+  }
+  .recording-status.recording {
+    background: color-mix(in srgb, var(--danger, #ff4b4b) 8%, var(--surface, #fff));
+    border-color: color-mix(in srgb, var(--danger, #ff4b4b) 30%, transparent);
+    color: var(--danger, #ff4b4b);
+    animation: sp-pulse 1.2s ease-in-out infinite;
+  }
+  .recording-status.uploaded {
+    background: color-mix(in srgb, var(--success, #3a8c00) 8%, var(--surface, #fff));
+    border-color: color-mix(in srgb, var(--success, #3a8c00) 30%, transparent);
+    color: var(--success, #3a8c00);
+  }
+  .recording-status.error {
+    background: color-mix(in srgb, var(--danger, #ff4b4b) 8%, var(--surface, #fff));
+    border-color: color-mix(in srgb, var(--danger, #ff4b4b) 30%, transparent);
+    color: var(--danger, #ff4b4b);
+  }
+
+
+  .sp-empty {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--text-faint, #b0bec8);
+  }
+  .sp-empty-icon {
+    width: 56px; height: 56px;
+    margin: 0 auto 14px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface-2, #f0f3f7);
+    color: var(--text-faint, #b0bec8);
+  }
+  .sp-empty p:first-of-type {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--text-muted, #8a9bb0);
+    margin: 0 0 4px;
+  }
+  .sp-empty p:last-of-type { font-size: 13px; font-weight: 600; margin: 0; }
+
+
+  .sp-submit-wrap {
+    margin-top: 24px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border, #e8edf2);
+  }
+  .btn-submit-all {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 14px;
+    background: var(--accent, #7c6aff);
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    font-size: 15px;
+    font-weight: 900;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background .15s, transform .15s, box-shadow .15s;
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--accent, #7c6aff) 25%, transparent);
+  }
+  .btn-submit-all:hover:not(:disabled) {
+    background: var(--accent-2, #5a4acc);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--accent, #7c6aff) 32%, transparent);
+  }
+  .btn-submit-all:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+  .btn-submit-all.pending {
+    background: var(--warning, #f5a623);
+    box-shadow: none;
+  }
+  .sp-submit-note {
+    font-size: 11px;
+    color: var(--text-faint, #b0bec8);
+    text-align: center;
+    margin: 8px 0 0;
+    font-weight: 600;
+  }
+
+ 
+  .sp-toast {
+    position: fixed;
+    top: 20px; right: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--success, #3a8c00);
+    color: #fff;
+    padding: 14px 20px;
+    border-radius: 14px;
+    font-weight: 800;
+    font-size: 14px;
+    z-index: 1000;
+    box-shadow: 0 10px 30px rgba(0,0,0,.18);
+    animation: sp-slide-in .35s cubic-bezier(.34,1.56,.64,1);
+  }
+  @keyframes sp-slide-in {
+    from { transform: translateX(110%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+
+  @media (max-width: 480px) {
+    .sp-card { padding: 20px; }
+    .btn-record { padding: 10px 18px; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="sp-wrap">
+
+  <a href="{% url 'students:course_learn' item.module.course.pk %}" class="sp-back">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+    Назад к курсу
+  </a>
+
+  <div class="sp-header">
+    <div class="sp-header-icon">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/>
+        <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+        <line x1="12" y1="19" x2="12" y2="22"/>
+      </svg>
+    </div>
+    <div>
+      <h1>{{ exercise.title }}</h1>
+      <p>{{ exercise.description|default:'Запишите произношение каждой фразы' }}</p>
+    </div>
+  </div>
+
+  {% if config.pronunciation_tips %}
+  <div class="sp-tips">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 18h6"/><path d="M10 22h4"/>
+      <path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.4 1 2.3h6c0-.9.4-1.8 1-2.3A7 7 0 0 0 12 2z"/>
+    </svg>
+    <p>{{ config.pronunciation_tips }}</p>
+  </div>
+  {% endif %}
+
+  <div class="sp-card">
+    <div class="sp-progress-top">
+      <span class="sp-progress-label">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+          <line x1="12" y1="19" x2="12" y2="22"/>
+        </svg>
+        Записано фраз
+      </span>
+      <span class="sp-progress-count" id="progressCount"><span id="recordedCount">0</span> / <span id="totalPhrases">{{ phrases|length }}</span></span>
+    </div>
+    <div class="sp-progress-track">
+      <div class="sp-progress-fill" id="progressFill"></div>
+    </div>
+
+    <div id="phrasesContainer">
+      {% for phrase in phrases %}
+      <div class="phrase-block" data-index="{{ forloop.counter0 }}" id="phrase-{{ forloop.counter0 }}">
+        <div class="phrase-top">
+          <span class="phrase-num-badge">{{ forloop.counter }}</span>
+          <span class="phrase-num-label">Фраза</span>
+          <span class="phrase-done-badge">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            Записано
+          </span>
+        </div>
+
+        <div class="phrase-text">{{ phrase.text }}</div>
+        {% if phrase.translation %}
+        <div class="phrase-translation">{{ phrase.translation }}</div>
+        {% endif %}
+        {% if phrase.ipa %}
+        <span class="phrase-ipa">{{ phrase.ipa }}</span>
+        {% endif %}
+        {% if phrase.hint %}
+        <div>
+          <span class="phrase-hint">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 18h6"/><path d="M10 22h4"/>
+              <path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.4 1 2.3h6c0-.9.4-1.8 1-2.3A7 7 0 0 0 12 2z"/>
+            </svg>
+            {{ phrase.hint }}
+          </span>
+        </div>
+        {% endif %}
+
+        <div class="waveform" id="waveform-{{ forloop.counter0 }}">
+          {% for i in "1234567890123456789012345678901234567890"|make_list %}
+          <div class="waveform-bar" id="wfbar-{{ forloop.parentloop.counter0 }}-{{ forloop.counter0 }}"></div>
+          {% endfor %}
+        </div>
+
+        <div class="record-row">
+          <button class="btn-record start" id="recordBtn-{{ forloop.counter0 }}" onclick="toggleRecording({{ forloop.counter0 }})">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" y1="19" x2="12" y2="22"/>
+            </svg>
+            <span id="recordBtnText-{{ forloop.counter0 }}">Записать</span>
+          </button>
+          <span class="recording-timer" id="timer-{{ forloop.counter0 }}">0:00</span>
+        </div>
+
+        <div class="recording-status" id="status-{{ forloop.counter0 }}" style="display:none"></div>
+      </div>
+      {% empty %}
+      <div class="sp-empty">
+        <div class="sp-empty-icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" y1="19" x2="12" y2="22"/>
+          </svg>
+        </div>
+        <p>Нет фраз для произношения</p>
+        <p>Преподаватель ещё не добавил фразы</p>
+      </div>
+      {% endfor %}
+    </div>
+
+    {% if phrases %}
+    <div class="sp-submit-wrap">
+      <button class="btn-submit-all" id="submitBtn" onclick="submitAll()" disabled>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        <span id="submitBtnText">Отправить на проверку</span>
+      </button>
+      <p class="sp-submit-note">Все фразы должны быть записаны для отправки</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+  let mediaRecorder = null;
+  let audioChunks = [];
+  let recordings = {};
+  let timerIntervals = {};
+  let isRecording = {};
+  let currentStreams = {};
+
+  const totalPhrases = {{ phrases|length }};
+  const csrfToken = '{{ csrf_token }}';
+  const submitUrl = "{% url 'students:speaking_submit' item.pk %}";
+  const uploadUrl = "{% url 'students:speaking_upload_audio' item.pk %}";
+
+  function updateProgress() {
+    const recorded = Object.keys(recordings).length;
+    document.getElementById('recordedCount').textContent = recorded;
+
+    const countEl = document.getElementById('progressCount');
+    const fillEl = document.getElementById('progressFill');
+    const pct = totalPhrases > 0 ? Math.round((recorded / totalPhrases) * 100) : 0;
+    fillEl.style.width = pct + '%';
+
+    const allDone = totalPhrases > 0 && recorded === totalPhrases;
+    countEl.classList.toggle('done', allDone);
+    fillEl.classList.toggle('done', allDone);
+
+    const submitBtn = document.getElementById('submitBtn');
+    const submitText = document.getElementById('submitBtnText');
+    if (!submitBtn) return;
+    if (allDone) {
+      submitBtn.disabled = false;
+      submitText.textContent = 'Отправить на проверку';
+    } else {
+      submitBtn.disabled = true;
+      submitText.textContent = 'Отправить на проверку (' + recorded + '/' + totalPhrases + ')';
+    }
+  }
+
+  function formatTime(seconds) {
+    const m = Math.floor(seconds / 60);
+    const s = Math.floor(seconds % 60);
+    return m + ':' + String(s).padStart(2, '0');
+  }
+
+  function updateWaveform(index, stream) {
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    const analyser = audioContext.createAnalyser();
+    const source = audioContext.createMediaStreamSource(stream);
+    source.connect(analyser);
+
+    analyser.fftSize = 128;
+    const bufferLength = analyser.frequencyBinCount;
+    const dataArray = new Uint8Array(bufferLength);
+    const bars = document.querySelectorAll(`#waveform-${index} .waveform-bar`);
+    const barCount = bars.length;
+
+    function update() {
+      if (!isRecording[index]) return;
+      analyser.getByteFrequencyData(dataArray);
+
+      const step = Math.floor(bufferLength / barCount);
+
+      bars.forEach((bar, i) => {
+        let sum = 0;
+        let count = 0;
+        for (let j = 0; j < step && (i * step + j) < bufferLength; j++) {
+          sum += dataArray[i * step + j] || 0;
+          count++;
+        }
+        const avg = count > 0 ? sum / count : 0;
+        const height = Math.max(4, (avg / 128) * 32);
+        bar.style.height = height + 'px';
+        bar.classList.add('active');
+      });
+
+      requestAnimationFrame(update);
+    }
+    update();
+  }
+
+  function toggleRecording(index) {
+    if (isRecording[index]) {
+      stopRecording(index);
+    } else {
+      startRecording(index);
+    }
+  }
+
+  const micIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>';
+  const stopIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+  const checkIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+
+  async function startRecording(index) {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      currentStreams[index] = stream;
+
+      mediaRecorder = new MediaRecorder(stream);
+      audioChunks = [];
+
+      mediaRecorder.ondataavailable = event => {
+        audioChunks.push(event.data);
+      };
+
+      mediaRecorder.onstop = async () => {
+        const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+        const statusDiv = document.getElementById('status-' + index);
+        statusDiv.style.display = 'flex';
+        statusDiv.className = 'recording-status uploading';
+        statusDiv.textContent = 'Отправка аудио...';
+
+        const formData = new FormData();
+        formData.append('audio', audioBlob, 'recording.webm');
+        formData.append('phrase_index', index);
+        formData.append('phrase_text', document.querySelector(`#phrase-${index} .phrase-text`)?.textContent || '');
+
+        try {
+          const response = await fetch(uploadUrl, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': csrfToken },
+            body: formData
+          });
+          const data = await response.json();
+
+          if (data.success) {
+            recordings[index] = data.file_path;
+            const btn = document.getElementById('recordBtn-' + index);
+            btn.className = 'btn-record uploaded';
+            btn.innerHTML = checkIcon + '<span id="recordBtnText-' + index + '">Записано</span>';
+            btn.disabled = true;
+            document.getElementById('phrase-' + index).classList.add('completed');
+            statusDiv.className = 'recording-status uploaded';
+            statusDiv.innerHTML = checkIcon + ' Аудио записано и сохранено';
+            updateProgress();
+          } else {
+            statusDiv.className = 'recording-status error';
+            statusDiv.textContent = data.error || 'Ошибка загрузки';
+          }
+        } catch (error) {
+          statusDiv.className = 'recording-status error';
+          statusDiv.textContent = 'Ошибка отправки';
+          console.error(error);
+        }
+
+        stream.getTracks().forEach(track => track.stop());
+        delete currentStreams[index];
+        isRecording[index] = false;
+        clearInterval(timerIntervals[index]);
+        document.getElementById('phrase-' + index).classList.remove('is-recording');
+      };
+
+      mediaRecorder.start();
+      isRecording[index] = true;
+
+      const btn = document.getElementById('recordBtn-' + index);
+      btn.className = 'btn-record stop';
+      btn.innerHTML = stopIcon + '<span id="recordBtnText-' + index + '">Остановить</span>';
+
+      const statusDiv = document.getElementById('status-' + index);
+      statusDiv.style.display = 'flex';
+      statusDiv.className = 'recording-status recording';
+      statusDiv.textContent = 'Идёт запись...';
+
+      document.getElementById('phrase-' + index).classList.add('is-recording');
+
+      let seconds = 0;
+      clearInterval(timerIntervals[index]);
+      timerIntervals[index] = setInterval(() => {
+        seconds++;
+        document.getElementById('timer-' + index).textContent = formatTime(seconds);
+      }, 1000);
+
+      updateWaveform(index, stream);
+
+    } catch (error) {
+      let errorMessage = 'Нет доступа к микрофону. ';
+      if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError') {
+        errorMessage += 'Вы запретили доступ к микрофону. Пожалуйста, разрешите доступ в настройках браузера и обновите страницу.';
+      } else if (error.name === 'NotFoundError' || error.name === 'DevicesNotFoundError') {
+        errorMessage += 'Микрофон не найден. Подключите микрофон и попробуйте снова.';
+      } else if (error.name === 'NotReadableError' || error.name === 'TrackStartError') {
+        errorMessage += 'Микрофон занят другим приложением. Закройте другие программы, использующие микрофон.';
+      } else {
+        errorMessage += 'Пожалуйста, проверьте настройки микрофона и обновите страницу.';
+      }
+      alert(errorMessage);
+      console.error(error);
+    }
+  }
+
+  function stopRecording(index) {
+    if (mediaRecorder && isRecording[index]) {
+      mediaRecorder.stop();
+      isRecording[index] = false;
+      clearInterval(timerIntervals[index]);
+
+      const btn = document.getElementById('recordBtn-' + index);
+      btn.className = 'btn-record start';
+      btn.innerHTML = micIcon + '<span id="recordBtnText-' + index + '">Перезаписать</span>';
+
+      const statusDiv = document.getElementById('status-' + index);
+      statusDiv.className = 'recording-status';
+      statusDiv.textContent = 'Обработка...';
+    }
+  }
+
+  async function submitAll() {
+    const recorded = Object.keys(recordings).length;
+    if (recorded !== totalPhrases) {
+      alert('Запишите все фразы перед отправкой!');
+      return;
+    }
+
+    const submitBtn = document.getElementById('submitBtn');
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span>Отправка...</span>';
+
+    const data = {
+      recordings: Object.entries(recordings).map(([index, filePath]) => ({
+        index: parseInt(index),
+        text: document.querySelector(`#phrase-${index} .phrase-text`)?.textContent || '',
+        file_path: filePath
+      }))
+    };
+
+    try {
+      const response = await fetch(submitUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': csrfToken
+        },
+        body: JSON.stringify(data)
+      });
+      const result = await response.json();
+
+      if (result.success) {
+        const msg = document.createElement('div');
+        msg.className = 'sp-toast';
+        msg.innerHTML = checkIcon + '<span>' + (result.message || 'Задание отправлено на проверку!') + '</span>';
+        document.body.appendChild(msg);
+        setTimeout(() => msg.remove(), 5000);
+
+        submitBtn.className = 'btn-submit-all pending';
+        submitBtn.innerHTML = '<span>Отправлено на проверку</span>';
+        submitBtn.disabled = true;
+
+        setTimeout(() => {
+          window.location.href = "{% url 'students:course_learn' item.module.course.pk %}";
+        }, 3000);
+      } else {
+        alert('Ошибка: ' + (result.error || 'Неизвестная ошибка'));
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<span>Отправить на проверку</span>';
+      }
+    } catch (error) {
+      alert('Ошибка отправки. Попробуйте ещё раз.');
+      console.error(error);
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = '<span>Отправить на проверку</span>';
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    updateProgress();
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,612 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+{% load static %}
+
+{% block title %}Панель преподавателя{% endblock %}
+{% block page_title %}Главная{% endblock %}
+
+{% block extra_css %}
+<style>
+:root {
+    --dash-surface: #ffffff;
+    --dash-surface-2: #f7f8fb;
+    --dash-border: #e8edf2;
+    --dash-text: #1a1a2e;
+    --dash-muted: #8a9bb0;
+    --dash-faint: #b0bec8;
+    --dash-accent: #7c6aff;
+    --dash-accent-deep: #4d3cb7;
+    --dash-accent-soft: #f0edff;
+    --dash-accent-border: #d8d0ff;
+    --dash-track: #eef0f6;
+    --dash-green: #3a8c00;
+    --dash-green-soft: #eaf8e6;
+    --dash-blue: #1c7dbf;
+    --dash-blue-soft: #e6f4fd;
+    --dash-orange: #ff9600;
+    --dash-orange-soft: #fff3e0;
+    --dash-pink: #b0309a;
+    --dash-pink-soft: #fde8f5;
+    --dash-gold: #ffc800;
+    --dash-gold-soft: #fffbe6;
+}
+html.dark {
+    --dash-surface: #1b1c26;
+    --dash-surface-2: #232430;
+    --dash-border: #2c2d3a;
+    --dash-text: #edeef4;
+    --dash-muted: #9aa2b8;
+    --dash-faint: #6c7488;
+    --dash-accent-soft: rgba(124,106,255,.12);
+    --dash-accent-border: rgba(124,106,255,.25);
+    --dash-track: #2a2b38;
+    --dash-green-soft: rgba(58,140,0,.15);
+    --dash-blue-soft: rgba(28,125,191,.15);
+    --dash-orange-soft: rgba(197,112,0,.15);
+    --dash-pink-soft: rgba(176,48,154,.15);
+    --dash-gold-soft: rgba(197,112,0,.15);
+}
+
+
+.dash-hero {
+    border-radius: 20px;
+    overflow: hidden;
+    border: 1px solid var(--dash-border);
+    background: var(--dash-surface);
+    margin-bottom: 20px;
+}
+.dash-hero__top {
+    padding: 26px 28px 24px;
+    background:
+        radial-gradient(circle at 88% 15%, rgba(255,255,255,.18), transparent 45%),
+        radial-gradient(circle at 8% 95%, rgba(255,200,0,.16), transparent 40%),
+        linear-gradient(120deg, #7c6aff 0%, #9c8dff 60%, #b3a6ff 100%);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+.dash-hero__top::after {
+    content: '';
+    position: absolute; inset: 0;
+    background-image: radial-gradient(rgba(255,255,255,.13) 1.5px, transparent 1.5px);
+    background-size: 22px 22px;
+    opacity: .5;
+    pointer-events: none;
+}
+.dash-hero__greet { position: relative; z-index: 1; }
+.dash-hero__title {
+    font-size: 26px; font-weight: 900; color: #fff;
+    line-height: 1.2; text-wrap: balance;
+}
+.dash-hero__sub {
+    font-size: 14px; font-weight: 700; color: rgba(255,255,255,.85);
+    margin-top: 4px;
+}
+.dash-hero__actions {
+    position: relative; z-index: 1;
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.hero-chip {
+    display: flex; align-items: center; gap: 10px;
+    background: rgba(255,255,255,.16);
+    border: 1px solid rgba(255,255,255,.28);
+    backdrop-filter: blur(4px);
+    border-radius: 14px;
+    padding: 10px 16px;
+}
+.hero-chip__val { font-size: 20px; font-weight: 900; color: #fff; line-height: 1; }
+.hero-chip__lbl { font-size: 11px; font-weight: 700; color: rgba(255,255,255,.8); }
+
+.hero-create-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: #fff; color: var(--dash-accent-deep);
+    border: none; cursor: pointer;
+    border-radius: 14px;
+    padding: 12px 22px;
+    font-size: 13px; font-weight: 900;
+    box-shadow: 0 4px 0 rgba(0,0,0,.14);
+    transition: transform .1s, box-shadow .1s;
+}
+.hero-create-btn:hover { transform: translateY(-1px); }
+.hero-create-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.14); }
+
+
+.stats-row {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+    margin-bottom: 20px;
+}
+@media (max-width: 640px) { .stats-row { grid-template-columns: repeat(2, 1fr); } }
+.stat-card {
+    display: flex; align-items: center; gap: 12px;
+    padding: 16px;
+    background: var(--dash-surface);
+    border: 1px solid var(--dash-border);
+    border-radius: 16px;
+    position: relative; overflow: hidden;
+    transition: transform .18s cubic-bezier(.4,0,.2,1), box-shadow .18s, border-color .18s;
+}
+.stat-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: var(--stat-color, var(--dash-accent));
+    border-radius: 3px 3px 0 0;
+    opacity: 0; transition: opacity .18s;
+}
+.stat-card:hover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(0,0,0,.08); }
+.stat-card:hover::before { opacity: 1; }
+.stat-card__icon {
+    width: 42px; height: 42px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+}
+.stat-card__val { font-size: 20px; font-weight: 900; color: var(--dash-text); line-height: 1.1; }
+.stat-card__lbl { font-size: 11px; font-weight: 700; color: var(--dash-muted); margin-top: 2px; }
+
+
+.dash-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 20px;
+    align-items: start;
+}
+@media (max-width: 1024px) { .dash-grid { grid-template-columns: 1fr; } }
+.dash-col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+
+.dash-card {
+    background: var(--dash-surface);
+    border: 1px solid var(--dash-border);
+    border-radius: 18px;
+    padding: 20px;
+}
+.dash-card__head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px; gap: 10px;
+}
+.dash-card__title {
+    font-size: 16px; font-weight: 900; color: var(--dash-text);
+    display: flex; align-items: center; gap: 8px;
+}
+.dash-card__title svg { flex-shrink: 0; }
+.dash-link {
+    font-size: 12px; font-weight: 800; color: var(--dash-accent);
+    text-decoration: none; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 3px;
+    transition: gap .15s;
+}
+.dash-link:hover { gap: 6px; }
+
+
+.qa-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+@media (max-width: 768px) { .qa-grid { grid-template-columns: repeat(2, 1fr); } }
+.qa-item {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    padding: 16px 10px;
+    background: var(--dash-surface-2);
+    border: 1px solid transparent;
+    border-radius: 14px;
+    text-decoration: none;
+    transition: border-color .18s, transform .18s, box-shadow .18s;
+}
+.qa-item:hover {
+    border-color: var(--dash-accent);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(124,106,255,.12);
+}
+.qa-item__icon {
+    width: 38px; height: 38px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+}
+.qa-item__lbl { font-size: 12px; font-weight: 800; color: var(--dash-text); text-align: center; }
+
+
+.course-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;
+}
+@media (max-width: 768px) { .course-grid { grid-template-columns: 1fr; } }
+.course-card {
+    background: var(--dash-surface-2);
+    border: 1px solid transparent;
+    border-radius: 16px;
+    overflow: hidden;
+    transition: border-color .18s, box-shadow .18s, transform .18s;
+}
+.course-card:hover {
+    border-color: var(--dash-accent);
+    box-shadow: 0 8px 22px rgba(124,106,255,.14);
+    transform: translateY(-2px);
+}
+.course-card__cover {
+    position: relative;
+    height: 110px;
+    background: linear-gradient(135deg, #7c6aff, #a78bfa);
+    display: flex; align-items: center; justify-content: center;
+}
+.course-card__cover img { width: 100%; height: 100%; object-fit: cover; }
+.course-card__status {
+    position: absolute; top: 10px; right: 10px;
+    font-size: 10px; font-weight: 800;
+    padding: 3px 10px; border-radius: 20px;
+}
+.course-card__body { padding: 14px; }
+.course-card__title {
+    font-size: 14px; font-weight: 800; color: var(--dash-text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    margin-bottom: 3px;
+}
+.course-card__meta {
+    display: flex; gap: 12px;
+    font-size: 11px; font-weight: 700; color: var(--dash-faint);
+    margin-bottom: 12px;
+}
+.course-card__meta span { display: inline-flex; align-items: center; gap: 4px; }
+.course-card__actions { display: flex; gap: 6px; }
+.cc-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    padding: 8px 12px; border-radius: 9px;
+    font-size: 12px; font-weight: 800; text-decoration: none;
+    transition: background .15s, color .15s;
+    white-space: nowrap;
+}
+.cc-btn--primary { flex: 1; background: var(--dash-accent-soft); color: var(--dash-accent); }
+.cc-btn--primary:hover { background: var(--dash-accent-border); }
+.cc-btn--icon { background: var(--dash-surface); color: var(--dash-muted); border: 1px solid var(--dash-border); }
+.cc-btn--icon:hover { color: var(--dash-accent); border-color: var(--dash-accent-border); }
+
+
+.side-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px;
+    background: var(--dash-surface-2);
+    border-radius: 12px;
+    margin-bottom: 8px;
+    text-decoration: none;
+    transition: transform .15s;
+}
+.side-row:last-child { margin-bottom: 0; }
+.side-row:hover { transform: translateX(3px); }
+.side-row__icon {
+    width: 36px; height: 36px; border-radius: 11px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+}
+.side-row__title {
+    font-size: 13px; font-weight: 800; color: var(--dash-text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.side-row__sub { font-size: 11px; font-weight: 600; color: var(--dash-muted); }
+
+
+.review-cta {
+    background: linear-gradient(135deg, var(--dash-accent-soft), transparent 70%), var(--dash-surface);
+    border: 1px solid var(--dash-accent-border);
+    border-radius: 18px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+}
+.review-cta::after {
+    content: '';
+    position: absolute; right: -30px; top: -30px;
+    width: 110px; height: 110px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(124,106,255,.14), transparent 70%);
+    pointer-events: none;
+}
+.review-cta__btn {
+    display: block; width: 100%; padding: 12px;
+    background: var(--dash-accent); color: #fff;
+    border-radius: 12px; font-size: 13px; font-weight: 900;
+    text-decoration: none; text-align: center;
+    box-shadow: 0 4px 0 var(--dash-accent-deep);
+    transition: transform .1s, box-shadow .1s, background .15s;
+    box-sizing: border-box;
+}
+.review-cta__btn:hover { background: #6657e8; }
+.review-cta__btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--dash-accent-deep); }
+
+
+.empty-mini { text-align: center; padding: 18px 0; }
+.empty-mini__icon {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: var(--dash-surface-2);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 8px;
+}
+.empty-mini__txt { font-size: 12px; font-weight: 700; color: var(--dash-faint); }
+
+.courses-empty {
+    text-align: center; padding: 36px 20px;
+    background: var(--dash-surface-2);
+    border-radius: 16px;
+}
+.btn-primary {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 11px 22px;
+    background: var(--dash-accent); color: #fff;
+    border: none; cursor: pointer;
+    border-radius: 12px; font-size: 13px; font-weight: 900;
+    text-decoration: none;
+    box-shadow: 0 4px 0 var(--dash-accent-deep);
+    transition: transform .1s, box-shadow .1s, background .15s;
+}
+.btn-primary:hover { background: #6657e8; }
+.btn-primary:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--dash-accent-deep); }
+
+.hero-create-btn, .btn-primary { text-decoration: none; }
+
+@media (max-width: 640px) {
+    .dash-hero__top { padding: 20px; }
+    .dash-hero__title { font-size: 21px; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:1120px;margin:0 auto">
+
+  
+    <div class="dash-hero">
+        <div class="dash-hero__top">
+            <div class="dash-hero__greet">
+                <h1 class="dash-hero__title">
+                    Добро пожаловать, {% if request.user.first_name %}{{ request.user.first_name }}{% else %}{{ request.user.username }}{% endif %}!
+                </h1>
+                <p class="dash-hero__sub">Ваши студенты ждут новых знаний — продолжайте создавать</p>
+            </div>
+            <div class="dash-hero__actions">
+                <div class="hero-chip">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+                    <div>
+                        <div class="hero-chip__val">{{ active_students|default:"0" }}</div>
+                        <div class="hero-chip__lbl">студентов</div>
+                    </div>
+                </div>
+                <a href="{% url 'teachers:course_create' %}" class="hero-create-btn">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    Создать курс
+                </a>
+            </div>
+        </div>
+    </div>
+
+   
+    <div class="stats-row">
+        <div class="stat-card" style="--stat-color:#7c6aff">
+            <div class="stat-card__icon" style="background:var(--dash-accent-soft)">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7c6aff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
+            </div>
+            <div>
+                <div class="stat-card__val">{{ modules_count|default:"0" }}</div>
+                <div class="stat-card__lbl">Курсов</div>
+            </div>
+        </div>
+        <div class="stat-card" style="--stat-color:#1c7dbf">
+            <div class="stat-card__icon" style="background:var(--dash-blue-soft)">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1c7dbf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+            </div>
+            <div>
+                <div class="stat-card__val">{{ active_students|default:"0" }}</div>
+                <div class="stat-card__lbl">Студентов</div>
+            </div>
+        </div>
+        <div class="stat-card" style="--stat-color:#ff9600">
+            <div class="stat-card__icon" style="background:var(--dash-orange-soft)">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c57000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+            </div>
+            <div>
+                <div class="stat-card__val">{{ videos_count|default:"0" }}</div>
+                <div class="stat-card__lbl">Видеоуроков</div>
+            </div>
+        </div>
+        <div class="stat-card" style="--stat-color:#b0309a">
+            <div class="stat-card__icon" style="background:var(--dash-pink-soft)">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#b0309a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            </div>
+            <div>
+                <div class="stat-card__val">{{ exercises_count|default:"0" }}</div>
+                <div class="stat-card__lbl">Упражнений</div>
+            </div>
+        </div>
+    </div>
+
+   
+    <div class="dash-grid">
+
+        
+        <div class="dash-col">
+
+           
+            <div class="dash-card">
+                <div class="dash-card__head">
+                    <h2 class="dash-card__title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--dash-accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                        Быстрые действия
+                    </h2>
+                </div>
+                <div class="qa-grid">
+                    <a href="{% url 'teachers:exercise_type_select' %}" class="qa-item">
+                        <div class="qa-item__icon" style="background:var(--dash-accent-soft)">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#7c6aff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                        </div>
+                        <span class="qa-item__lbl">Создать упражнение</span>
+                    </a>
+                    <a href="{% url 'teachers:lesson_create' %}" class="qa-item">
+                        <div class="qa-item__icon" style="background:var(--dash-gold-soft)">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#9a7000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                        </div>
+                        <span class="qa-item__lbl">Новый урок</span>
+                    </a>
+                    <a href="{% url 'teachers:video_create' %}" class="qa-item">
+                        <div class="qa-item__icon" style="background:var(--dash-pink-soft)">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#b0309a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+                        </div>
+                        <span class="qa-item__lbl">Загрузить видео</span>
+                    </a>
+                    <a href="{% url 'teachers:course_progress_select' %}" class="qa-item">
+                        <div class="qa-item__icon" style="background:var(--dash-green-soft)">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#3a8c00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                        </div>
+                        <span class="qa-item__lbl">Прогресс студентов</span>
+                    </a>
+                </div>
+            </div>
+
+         
+            <div class="dash-card">
+                <div class="dash-card__head">
+                    <h2 class="dash-card__title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--dash-accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+                        Мои курсы
+                    </h2>
+                    <a href="{% url 'teachers:course_list' %}" class="dash-link">Все курсы <span aria-hidden="true">→</span></a>
+                </div>
+
+                {% if courses %}
+                <div class="course-grid">
+                    {% for course in courses %}
+                    <div class="course-card">
+                        <div class="course-card__cover">
+                            {% if course.image %}
+                            <img src="{{ course.image.url }}" alt="{{ course.title }}">
+                            {% else %}
+                            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                            {% endif %}
+                            {% if course.is_published %}
+                            <span class="course-card__status" style="background:#eaf8e6;color:#3a8c00">Опубликован</span>
+                            {% else %}
+                            <span class="course-card__status" style="background:rgba(255,255,255,0.9);color:#8a9bb0">Черновик</span>
+                            {% endif %}
+                        </div>
+                        <div class="course-card__body">
+                            <h3 class="course-card__title">{{ course.title }}</h3>
+                            <div class="course-card__meta">
+                                <span>
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2l8 4.5v9L12 20l-8-4.5v-9L12 2z"/></svg>
+                                    {{ course.modules.count }} модулей
+                                </span>
+                                <span>
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                                    {{ course.get_total_items_count }} уроков
+                                </span>
+                            </div>
+                            <div class="course-card__actions">
+                                <a href="{% url 'teachers:course_builder' course.pk %}" class="cc-btn cc-btn--primary">Редактировать</a>
+                                <a href="{% url 'teachers:course_progress_detail' course.pk %}" class="cc-btn cc-btn--icon" title="Статистика" aria-label="Статистика курса">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                                </a>
+                                <a href="{% url 'teachers:course_preview' course.pk %}" class="cc-btn cc-btn--icon" title="Просмотр" aria-label="Просмотр курса">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="courses-empty">
+                    <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="var(--dash-faint)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 16px;display:block"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
+                    <h3 style="font-size:17px;font-weight:800;color:var(--dash-text);margin-bottom:6px">У вас пока нет курсов</h3>
+                    <p style="color:var(--dash-muted);font-weight:600;font-size:13px;margin-bottom:18px">Создайте свой первый курс и начните обучение!</p>
+                    <a href="{% url 'teachers:course_create' %}" class="btn-primary">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        Создать курс
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+      
+        <div class="dash-col">
+
+          
+            <div class="review-cta">
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;position:relative;z-index:1">
+                    <div style="width:38px;height:38px;border-radius:12px;background:var(--dash-accent-soft);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--dash-accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                    </div>
+                    <div style="font-size:14px;font-weight:900;color:var(--dash-text)">Проверка заданий</div>
+                </div>
+                <p style="font-size:12px;font-weight:600;color:var(--dash-muted);margin:0 0 14px;position:relative;z-index:1">Студенты ждут вашей обратной связи по выполненным заданиям</p>
+                <a href="{% url 'private_courses:review_dashboard' %}" class="review-cta__btn">Перейти к проверке</a>
+            </div>
+
+           
+            <div class="dash-card">
+                <div class="dash-card__head">
+                    <h2 class="dash-card__title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--dash-accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8 4.5v9L12 20l-8-4.5v-9L12 2z"/></svg>
+                        Библиотека
+                    </h2>
+                    <a href="{% url 'teachers:library' %}" class="dash-link">Открыть <span aria-hidden="true">→</span></a>
+                </div>
+
+                <a href="{% url 'teachers:library' %}?tab=modules" class="side-row">
+                    <div class="side-row__icon" style="background:var(--dash-accent-soft)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7c6aff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4.5v9L12 20l-8-4.5v-9L12 2z"/><path d="M12 11L4 6.5"/><path d="M12 11l8-4.5"/><path d="M12 11v9"/></svg>
+                    </div>
+                    <div style="min-width:0">
+                        <div class="side-row__title">Модули</div>
+                        <div class="side-row__sub">Собирайте уроки в модули</div>
+                    </div>
+                </a>
+                <a href="{% url 'teachers:library' %}?tab=lessons" class="side-row">
+                    <div class="side-row__icon" style="background:var(--dash-gold-soft)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9a7000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    </div>
+                    <div style="min-width:0">
+                        <div class="side-row__title">Уроки</div>
+                        <div class="side-row__sub">Теория и материалы к уроку</div>
+                    </div>
+                </a>
+                <a href="{% url 'teachers:library' %}?tab=exercises" class="side-row">
+                    <div class="side-row__icon" style="background:var(--dash-pink-soft)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#b0309a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                    </div>
+                    <div style="min-width:0">
+                        <div class="side-row__title">Упражнения</div>
+                        <div class="side-row__sub">Практические задания</div>
+                    </div>
+                </a>
+                <a href="{% url 'teachers:library' %}?tab=tests" class="side-row">
+                    <div class="side-row__icon" style="background:var(--dash-green-soft)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3a8c00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+                    </div>
+                    <div style="min-width:0">
+                        <div class="side-row__title">Тесты</div>
+                        <div class="side-row__sub">Проверка знаний студентов</div>
+                    </div>
+                </a>
+                <a href="{% url 'teachers:library' %}?tab=materials" class="side-row">
+                    <div class="side-row__icon" style="background:var(--dash-blue-soft)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1c7dbf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>
+                    </div>
+                    <div style="min-width:0">
+                        <div class="side-row__title">Материалы</div>
+                        <div class="side-row__sub">Файлы и документы</div>
+                    </div>
+                </a>
+            </div>
+
+            
+            <div class="dash-card">
+                <div class="dash-card__head">
+                    <h2 class="dash-card__title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--dash-accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+                        Общение
+                    </h2>
+                    <a href="{% url 'chats:chat_list' %}" class="dash-link">Все чаты <span aria-hidden="true">→</span></a>
+                </div>
+                <div class="empty-mini">
+                    <div class="empty-mini__icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--dash-faint)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+                    </div>
+                    <div class="empty-mini__txt">Отвечайте студентам в чатах</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

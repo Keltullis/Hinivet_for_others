@@ -1,0 +1,1456 @@
+{% extends 'students/sidebar_student.html' %}
+{% load static %}
+
+{% block title %}Прохождение теста - {{ test.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+  .tt-wrap { max-width: 760px; margin: 0 auto; }
+
+ 
+  .no-copy {
+    user-select: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+  }
+  input, textarea, select {
+    user-select: text !important;
+    -webkit-user-select: text !important;
+  }
+  body.screenshot-detected {
+    filter: blur(10px) brightness(0.3);
+    transition: all .1s ease;
+  }
+  .block-screen {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 10, 20, .97);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    z-index: 99999;
+    text-align: center;
+    padding: 20px;
+  }
+  .block-screen-icon {
+    width: 72px; height: 72px;
+    border-radius: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 75, 75, .15);
+    color: #ff6b6b;
+  }
+  .block-screen-icon.warn {
+    background: rgba(245, 166, 35, .15);
+    color: #f5a623;
+  }
+  .block-screen h2 {
+    font-size: 20px;
+    font-weight: 900;
+    margin: 0;
+    color: #fff;
+  }
+  .block-screen p {
+    font-size: 14px;
+    font-weight: 600;
+    max-width: 400px;
+    margin: 0;
+    color: rgba(255,255,255,.7);
+    text-wrap: pretty;
+  }
+  .block-screen button {
+    padding: 12px 28px;
+    background: var(--accent, #7c6aff);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    font-weight: 800;
+    font-size: 14px;
+    font-family: inherit;
+    transition: background .15s, transform .15s;
+  }
+  .block-screen button:hover {
+    background: var(--accent-2, #5a4acc);
+    transform: translateY(-2px);
+  }
+
+
+  .tt-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted, #8a9bb0);
+    text-decoration: none;
+    margin-bottom: 16px;
+    cursor: pointer;
+    transition: color .15s, gap .15s;
+  }
+  .tt-back:hover { color: var(--accent, #7c6aff); gap: 9px; }
+
+ 
+  .tt-header {
+    position: relative;
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #e8edf2);
+    border-radius: 20px;
+    padding: 22px 24px;
+    margin-bottom: 20px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.04);
+  }
+  .tt-header::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--accent, #7c6aff), var(--accent-2, #5a4acc));
+  }
+  .tt-header-icon {
+    flex-shrink: 0;
+    width: 52px; height: 52px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--accent, #7c6aff), var(--accent-2, #5a4acc));
+    color: #fff;
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--accent, #7c6aff) 30%, transparent);
+  }
+  .tt-header-info { flex: 1; min-width: 0; }
+  .tt-header h1 {
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--text-main, #1a1a2e);
+    margin: 0 0 4px;
+    text-wrap: balance;
+  }
+  .tt-header p {
+    font-size: 13px;
+    color: var(--text-muted, #8a9bb0);
+    font-weight: 600;
+    margin: 0;
+  }
+  .tt-header p span {
+    color: var(--accent, #7c6aff);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+ 
+  .tt-timer {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: color-mix(in srgb, var(--warning, #f5a623) 12%, var(--surface, #fff));
+    border: 1px solid color-mix(in srgb, var(--warning, #f5a623) 35%, transparent);
+    border-radius: 12px;
+    padding: 10px 16px;
+    color: color-mix(in srgb, var(--warning, #9a6a00) 85%, var(--text-main, #1a1a2e));
+  }
+  .tt-timer.urgent {
+    background: color-mix(in srgb, var(--danger, #ff4b4b) 10%, var(--surface, #fff));
+    border-color: color-mix(in srgb, var(--danger, #ff4b4b) 40%, transparent);
+    color: var(--danger, #dc2626);
+    animation: tt-pulse 1s infinite;
+  }
+  @keyframes tt-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .65; }
+  }
+  .tt-timer-value {
+    font-weight: 900;
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+    font-family: var(--font-mono, monospace);
+  }
+
+
+  .tt-progress-track {
+    height: 10px;
+    background: var(--surface-2, #f0f3f7);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .tt-progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent, #7c6aff), var(--accent-2, #5a4acc));
+    position: relative;
+    overflow: hidden;
+    transition: width .35s cubic-bezier(.4,0,.2,1);
+  }
+  .tt-progress-fill::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent);
+    animation: tt-shine 2s infinite;
+  }
+  @keyframes tt-shine {
+    0% { transform: translateX(-100%); }
+    60%, 100% { transform: translateX(100%); }
+  }
+
+  
+  .tt-dots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .q-dot {
+    width: 28px; height: 28px;
+    border-radius: 9px;
+    background: var(--surface-2, #f0f3f7);
+    border: 1.5px solid var(--border, #e8edf2);
+    color: var(--text-muted, #8a9bb0);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all .18s;
+    font-variant-numeric: tabular-nums;
+  }
+  .q-dot:hover {
+    border-color: var(--accent, #7c6aff);
+    color: var(--accent, #7c6aff);
+    transform: translateY(-2px);
+  }
+  .q-dot.answered {
+    background: color-mix(in srgb, var(--success, #3a8c00) 12%, var(--surface, #fff));
+    border-color: color-mix(in srgb, var(--success, #3a8c00) 40%, transparent);
+    color: var(--success, #3a8c00);
+  }
+  .q-dot.current {
+    background: var(--accent, #7c6aff);
+    border-color: var(--accent, #7c6aff);
+    color: #fff;
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--accent, #7c6aff) 35%, transparent);
+  }
+
+ 
+  .question-card {
+    position: relative;
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #e8edf2);
+    border-radius: 20px;
+    padding: 26px 28px;
+    margin-bottom: 16px;
+    overflow: hidden;
+    box-shadow: 0 2px 12px rgba(0,0,0,.04);
+    animation: tt-fade-in .3s ease;
+  }
+  @keyframes tt-fade-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .question-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; bottom: 0;
+    width: 4px;
+    background: var(--accent, #7c6aff);
+  }
+  .q-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .q-num {
+    flex-shrink: 0;
+    width: 36px; height: 36px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--accent, #7c6aff) 12%, transparent);
+    color: var(--accent, #7c6aff);
+    font-weight: 900;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  .q-text {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-main, #1a1a2e);
+    line-height: 1.5;
+    margin: 0;
+    padding-top: 7px;
+    text-wrap: pretty;
+  }
+  .q-image {
+    margin: 0 0 18px 50px;
+  }
+  .q-image img {
+    max-width: 100%;
+    max-height: 220px;
+    border-radius: 14px;
+    border: 1px solid var(--border, #e8edf2);
+  }
+  .q-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-left: 50px;
+  }
+
+ 
+  .answer-label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 16px;
+    background: var(--surface-2, #f9f9fb);
+    border: 1.5px solid var(--border, #e8edf2);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .answer-label:hover {
+    background: color-mix(in srgb, var(--accent, #7c6aff) 7%, var(--surface, #fff));
+    border-color: color-mix(in srgb, var(--accent, #7c6aff) 45%, var(--border, #e8edf2));
+  }
+  .answer-label input[type="radio"],
+  .answer-label input[type="checkbox"] {
+    width: 18px; height: 18px;
+    accent-color: var(--accent, #7c6aff);
+    flex-shrink: 0;
+  }
+  .answer-label:has(input:checked) {
+    background: color-mix(in srgb, var(--accent, #7c6aff) 9%, var(--surface, #fff));
+    border-color: var(--accent, #7c6aff);
+  }
+  .answer-label span {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-main, #1a1a2e);
+  }
+
+  
+  .text-answer {
+    width: 100%;
+    padding: 13px 16px;
+    background: var(--surface-2, #f9f9fb);
+    border: 1.5px solid var(--border, #e8edf2);
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-main, #1a1a2e);
+    outline: none;
+    font-family: inherit;
+    transition: all .15s;
+  }
+  .text-answer::placeholder { color: var(--text-faint, #b0bec8); font-weight: 500; }
+  .text-answer:focus {
+    border-color: var(--accent, #7c6aff);
+    background: var(--surface, #fff);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #7c6aff) 14%, transparent);
+  }
+
+
+  .true-false-group { display: flex; gap: 12px; flex-wrap: wrap; }
+  .tf-label {
+    flex: 1;
+    min-width: 140px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 14px 20px;
+    background: var(--surface-2, #f9f9fb);
+    border: 1.5px solid var(--border, #e8edf2);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .tf-label input {
+    width: 18px; height: 18px;
+    accent-color: var(--accent, #7c6aff);
+  }
+  .tf-label span { font-weight: 800; font-size: 14px; }
+  .tf-label.tf-true span { color: var(--success, #3a8c00); }
+  .tf-label.tf-false span { color: var(--danger, #dc2626); }
+  .tf-label.tf-true:hover,
+  .tf-label.tf-true:has(input:checked) {
+    background: color-mix(in srgb, var(--success, #3a8c00) 8%, var(--surface, #fff));
+    border-color: color-mix(in srgb, var(--success, #3a8c00) 45%, transparent);
+  }
+  .tf-label.tf-false:hover,
+  .tf-label.tf-false:has(input:checked) {
+    background: color-mix(in srgb, var(--danger, #ff4b4b) 7%, var(--surface, #fff));
+    border-color: color-mix(in srgb, var(--danger, #ff4b4b) 40%, transparent);
+  }
+
+  
+  .blank-row { display: flex; flex-direction: column; gap: 8px; }
+  .blank-number {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: color-mix(in srgb, var(--accent, #7c6aff) 12%, transparent);
+    color: var(--accent, #7c6aff);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+  }
+  .fill-blank-input {
+    width: 100%;
+    padding: 12px 16px;
+    background: var(--surface-2, #f9f9fb);
+    border: 1.5px solid var(--border, #e8edf2);
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-main, #1a1a2e);
+    outline: none;
+    font-family: inherit;
+    transition: all .15s;
+  }
+  .fill-blank-input::placeholder { color: var(--text-faint, #b0bec8); font-weight: 500; }
+  .fill-blank-input:focus {
+    border-color: var(--accent, #7c6aff);
+    background: var(--surface, #fff);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #7c6aff) 14%, transparent);
+  }
+
+ 
+  .f-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted, #8a9bb0);
+  }
+  .f-hint svg { flex-shrink: 0; color: var(--accent, #7c6aff); }
+
+ 
+  .matching-container {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .matching-left-col, .matching-right-col { flex: 1; min-width: 200px; }
+  .matching-col-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--text-muted, #8a9bb0);
+    margin-bottom: 10px;
+  }
+  .matching-col-label svg { color: var(--accent, #7c6aff); }
+  .matching-left-item, .matching-right-item {
+    padding: 12px 16px;
+    background: var(--surface-2, #f9f9fb);
+    border: 1.5px solid var(--border, #e8edf2);
+    border-radius: 12px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: all .15s;
+    text-align: center;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--text-main, #1a1a2e);
+  }
+  .matching-left-item:hover:not(.connected),
+  .matching-right-item:hover:not(.connected) {
+    border-color: color-mix(in srgb, var(--accent, #7c6aff) 45%, var(--border, #e8edf2));
+    background: color-mix(in srgb, var(--accent, #7c6aff) 6%, var(--surface, #fff));
+    transform: translateY(-1px);
+  }
+  .matching-left-item.selected, .matching-right-item.selected {
+    background: color-mix(in srgb, var(--accent, #7c6aff) 10%, var(--surface, #fff));
+    border-color: var(--accent, #7c6aff);
+    color: var(--accent, #7c6aff);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #7c6aff) 14%, transparent);
+  }
+  .matching-left-item.connected, .matching-right-item.connected {
+    background: color-mix(in srgb, var(--success, #3a8c00) 8%, var(--surface, #fff));
+    border-color: color-mix(in srgb, var(--success, #3a8c00) 40%, transparent);
+    color: var(--success, #3a8c00);
+    cursor: default;
+    opacity: .75;
+  }
+  .matching-pairs-list { display: flex; flex-direction: column; }
+  .matching-pair {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    margin-top: 12px;
+    padding: 10px 14px;
+    background: color-mix(in srgb, var(--success, #3a8c00) 6%, var(--surface, #fff));
+    border: 1px solid color-mix(in srgb, var(--success, #3a8c00) 25%, transparent);
+    border-radius: 12px;
+    animation: tt-fade-in .25s ease;
+  }
+  .matching-pair-left { font-weight: 700; font-size: 13px; color: var(--text-main, #1a1a2e); }
+  .matching-pair-right { font-weight: 700; font-size: 13px; color: var(--success, #3a8c00); }
+  .matching-pair-remove {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px; height: 26px;
+    color: var(--danger, #dc2626);
+    cursor: pointer;
+    border-radius: 8px;
+    flex-shrink: 0;
+    transition: background .15s;
+  }
+  .matching-pair-remove:hover {
+    background: color-mix(in srgb, var(--danger, #ff4b4b) 12%, transparent);
+  }
+
+
+  .ordering-list { display: flex; flex-direction: column; gap: 10px; }
+  .ordering-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--surface-2, #f9f9fb);
+    border: 1.5px solid var(--border, #e8edf2);
+    border-radius: 12px;
+    cursor: grab;
+    transition: border-color .15s, background .15s, box-shadow .15s;
+  }
+  .ordering-item:hover {
+    border-color: color-mix(in srgb, var(--accent, #7c6aff) 40%, var(--border, #e8edf2));
+  }
+  .ordering-item:active { cursor: grabbing; }
+  .ordering-item.dragging { opacity: .4; cursor: grabbing; }
+  .ordering-item.drag-over {
+    border-color: var(--accent, #7c6aff);
+    background: color-mix(in srgb, var(--accent, #7c6aff) 8%, var(--surface, #fff));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #7c6aff) 14%, transparent);
+  }
+  .ordering-handle {
+    cursor: grab;
+    color: var(--text-faint, #b0bec8);
+    display: flex;
+    flex-shrink: 0;
+  }
+  .ordering-handle:active { cursor: grabbing; }
+  .ordering-number {
+    flex-shrink: 0;
+    width: 30px; height: 30px;
+    background: linear-gradient(135deg, var(--accent, #7c6aff), var(--accent-2, #5a4acc));
+    color: #fff;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  .ordering-text {
+    flex: 1;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--text-main, #1a1a2e);
+  }
+
+ 
+  .tt-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 6px;
+  }
+  .tt-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 13px 26px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all .15s;
+  }
+  .tt-btn-secondary {
+    background: var(--surface, #fff);
+    color: var(--text-muted, #4a5568);
+    border: 1.5px solid var(--border, #e8edf2);
+  }
+  .tt-btn-secondary:hover {
+    border-color: color-mix(in srgb, var(--accent, #7c6aff) 45%, var(--border, #e8edf2));
+    color: var(--accent, #7c6aff);
+  }
+  .tt-btn-primary {
+    background: var(--accent, #7c6aff);
+    color: #fff;
+    border: none;
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--accent, #7c6aff) 25%, transparent);
+  }
+  .tt-btn-primary:hover {
+    background: var(--accent-2, #5a4acc);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--accent, #7c6aff) 32%, transparent);
+  }
+  .tt-btn-submit {
+    background: var(--success, #3a8c00);
+    color: #fff;
+    border: none;
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--success, #3a8c00) 25%, transparent);
+  }
+  .tt-btn-submit:hover {
+    filter: brightness(1.08);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--success, #3a8c00) 32%, transparent);
+  }
+
+  @media (max-width: 560px) {
+    .question-card { padding: 20px; }
+    .q-body { padding-left: 0; }
+    .q-image { margin-left: 0; }
+    .tt-header { flex-wrap: wrap; }
+    .tt-btn { padding: 12px 18px; flex: 1; justify-content: center; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="no-copy tt-wrap">
+
+  <a href="javascript:void(0)" onclick="confirmExit()" class="tt-back">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+    Назад к курсу
+  </a>
+
+  <div class="tt-header">
+    <div class="tt-header-icon">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 11l3 3L22 4"/>
+        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+      </svg>
+    </div>
+    <div class="tt-header-info">
+      <h1>{{ test.title }}</h1>
+      <p>Вопрос <span id="currentQuestion">1</span> из {{ questions|length }}</p>
+    </div>
+    {% if test.time_limit > 0 and time_left is not None %}
+    <div class="tt-timer" id="timerBox">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span class="tt-timer-value" id="timer">--:--</span>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="tt-progress-track">
+    <div id="progressBar" class="tt-progress-fill"></div>
+  </div>
+
+  <div id="qDots" class="tt-dots"></div>
+
+  <form method="post" action="{% url 'students:test_submit' attempt.pk %}" id="testForm">
+    {% csrf_token %}
+
+    {% for question in questions %}
+    <div class="question-card" data-question-index="{{ forloop.counter0 }}" data-question-type="{{ question.question_type }}" data-question-id="{{ question.pk }}" {% if not forloop.first %}style="display:none"{% endif %}>
+      <div class="q-head">
+        <div class="q-num">{{ forloop.counter }}</div>
+        <p class="q-text">{{ question.question_text }}</p>
+      </div>
+
+      {% if question.image %}
+      <div class="q-image">
+        <img src="{{ question.image.url }}" alt="Иллюстрация к вопросу {{ forloop.counter }}">
+      </div>
+      {% endif %}
+
+      <div class="q-body">
+
+        {% if question.question_type == 'single' %}
+          {% for answer in question.answers.all %}
+          <label class="answer-label">
+            <input type="radio" name="question_{{ question.pk }}" value="{{ answer.pk }}">
+            <span>{{ answer.answer_text }}</span>
+          </label>
+          {% endfor %}
+
+        {% elif question.question_type == 'multiple' %}
+          {% for answer in question.answers.all %}
+          <label class="answer-label">
+            <input type="checkbox" name="question_{{ question.pk }}" value="{{ answer.pk }}">
+            <span>{{ answer.answer_text }}</span>
+          </label>
+          {% endfor %}
+
+        {% elif question.question_type == 'text' %}
+          <input type="text" name="question_{{ question.pk }}" class="text-answer" placeholder="Введите ваш ответ...">
+
+        {% elif question.question_type == 'true_false' %}
+          <div class="true-false-group">
+            <label class="tf-label tf-true">
+              <input type="radio" name="question_{{ question.pk }}" value="true">
+              <span>Верно</span>
+            </label>
+            <label class="tf-label tf-false">
+              <input type="radio" name="question_{{ question.pk }}" value="false">
+              <span>Неверно</span>
+            </label>
+          </div>
+
+        {% elif question.question_type == 'fill_blank' %}
+          {% with blanks=question.config.blanks %}
+            {% if blanks %}
+              {% for blank in blanks %}
+              <div class="blank-row">
+                <span class="blank-number">Пропуск {{ forloop.counter }}</span>
+                <input type="text" name="question_{{ question.pk }}_blank_{{ forloop.counter0 }}" class="fill-blank-input" placeholder="Введите ответ для пропуска {{ forloop.counter }}">
+              </div>
+              {% endfor %}
+            {% else %}
+              <div class="blank-row">
+                <span class="blank-number">Пропуск 1</span>
+                <input type="text" name="question_{{ question.pk }}_blank_0" class="fill-blank-input" placeholder="Введите ответ для пропуска">
+              </div>
+            {% endif %}
+          {% endwith %}
+          <span class="f-hint">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            Введите ответ для каждого пропуска
+          </span>
+
+        {% elif question.question_type == 'matching' %}
+          {% with pairs=question.config.pairs %}
+            {% if pairs %}
+              <div id="matching-{{ question.pk }}" class="matching-container">
+                <div class="matching-left-col" id="matching-left-{{ question.pk }}">
+                  <span class="matching-col-label">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                    Левая колонка
+                  </span>
+                  {% for pair in pairs %}
+                  <div class="matching-left-item" data-left="{{ pair.left }}" data-pair-index="{{ forloop.counter0 }}">
+                    {{ pair.left }}
+                  </div>
+                  {% endfor %}
+                </div>
+                <div class="matching-right-col" id="matching-right-{{ question.pk }}">
+                  <span class="matching-col-label">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    Правая колонка
+                  </span>
+                  {% for pair in pairs %}
+                  <div class="matching-right-item" data-right="{{ pair.right }}" data-pair-index="{{ forloop.counter0 }}">
+                    {{ pair.right }}
+                  </div>
+                  {% endfor %}
+                </div>
+              </div>
+              <div id="matching-pairs-{{ question.pk }}" class="matching-pairs-list"></div>
+              <input type="hidden" name="question_{{ question.pk }}_matches" id="matches-{{ question.pk }}" value="{}">
+            {% else %}
+              <span class="f-hint">Нет данных для сопоставления</span>
+            {% endif %}
+          {% endwith %}
+          <span class="f-hint">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9l5 12 1.8-5.2L21 14z"/><path d="M7.2 2.2L8 5.1"/><path d="M5.1 8l-2.9-.8"/><path d="M14 4.1L12 6"/><path d="M6 12l-1.9 2"/></svg>
+            Кликните на элемент слева, затем на элемент справа, чтобы соединить их
+          </span>
+
+        {% elif question.question_type == 'ordering' %}
+          {% with items=question.config.items %}
+            {% if items %}
+              <div id="ordering-{{ question.pk }}" class="ordering-list">
+                {% for item in items %}
+                <div class="ordering-item" draggable="true" data-original-text="{{ item.text }}" data-original-index="{{ forloop.counter0 }}">
+                  <span class="ordering-handle">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
+                  </span>
+                  <span class="ordering-number">{{ forloop.counter }}</span>
+                  <span class="ordering-text">{{ item.text }}</span>
+                </div>
+                {% endfor %}
+              </div>
+              <input type="hidden" name="question_{{ question.pk }}_order" id="order_data_{{ question.pk }}" value="">
+            {% else %}
+              <span class="f-hint">Нет элементов для упорядочивания</span>
+            {% endif %}
+          {% endwith %}
+          <span class="f-hint">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 13 12 18 17 13"/><polyline points="7 6 12 11 17 6"/></svg>
+            Перетащите элементы в правильном порядке, захватив за точки слева
+          </span>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+
+    <div class="tt-nav">
+      <button type="button" id="prevBtn" class="tt-btn tt-btn-secondary" style="display:none">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+        Назад
+      </button>
+      <div style="flex:1"></div>
+      <button type="button" id="nextBtn" class="tt-btn tt-btn-primary">
+        Далее
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+      <button type="submit" id="submitBtn" class="tt-btn tt-btn-submit" style="display:none">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+        Завершить тест
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+    
+
+    var VIOLATION_TYPE_MAP = {
+        'context-menu': 'context_menu',
+        'select-text': 'select_text',
+        'tab-switch': 'tab_switch',
+        'copy': 'copy',
+        'paste': 'paste',
+        'save': 'save',
+        'print': 'print',
+        'devtools': 'devtools',
+        'screenshot': 'screenshot'
+    };
+
+    function logViolation(type) {
+        var violationType = VIOLATION_TYPE_MAP[type] || type;
+        fetch("{% url 'students:security_report' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            },
+            keepalive: true,
+            body: JSON.stringify({
+                violation_type: violationType,
+                test_id: {{ test.pk }},
+                attempt_id: {{ attempt.pk }}
+            })
+        }).catch(function() {});
+    }
+
+    const CAMERA_ICON = `<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>`;
+    const WARNING_ICON = `<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`;
+
+    function showScreenshotWarning() {
+        if (document.querySelector('.block-screen')) return;
+
+        document.body.classList.add('screenshot-detected');
+        const warning = document.createElement('div');
+        warning.className = 'block-screen';
+        warning.innerHTML = `
+            <div class="block-screen-icon">${CAMERA_ICON}</div>
+            <h2>Скриншот запрещён</h2>
+            <p>Попытка сделать скриншот зафиксирована и передана преподавателю.</p>
+            <button onclick="this.parentElement.remove(); document.body.classList.remove('screenshot-detected');">Продолжить тест</button>
+        `;
+        document.body.appendChild(warning);
+
+        setTimeout(() => {
+            const blocker = document.querySelector('.block-screen');
+            if (blocker) {
+                blocker.remove();
+                document.body.classList.remove('screenshot-detected');
+            }
+        }, 3000);
+    }
+
+    function showTabSwitchWarning() {
+        if (document.querySelector('.block-screen')) return;
+
+        const warning = document.createElement('div');
+        warning.className = 'block-screen';
+        warning.innerHTML = `
+            <div class="block-screen-icon warn">${WARNING_ICON}</div>
+            <h2>Переключение вкладок запрещено</h2>
+            <p>Не покидайте страницу теста. Нарушение зафиксировано и передано преподавателю.</p>
+            <button onclick="this.parentElement.remove();">Вернуться к тесту</button>
+        `;
+        document.body.appendChild(warning);
+
+        setTimeout(() => {
+            const blocker = document.querySelector('.block-screen');
+            if (blocker) blocker.remove();
+        }, 2000);
+    }
+
+    
+
+    document.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+        logViolation('context-menu');
+        return false;
+    });
+
+    document.addEventListener('selectstart', function(e) {
+        if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA' && e.target.tagName !== 'SELECT') {
+            e.preventDefault();
+            logViolation('select-text');
+            return false;
+        }
+    });
+
+    document.addEventListener('copy', function(e) {
+        e.preventDefault();
+        logViolation('copy');
+        return false;
+    });
+
+    document.addEventListener('cut', function(e) {
+        e.preventDefault();
+        logViolation('copy');
+        return false;
+    });
+
+    document.addEventListener('paste', function(e) {
+        e.preventDefault();
+        logViolation('paste');
+        return false;
+    });
+
+    document.addEventListener('dragstart', function(e) {
+        if (!e.target.closest('.ordering-item')) {
+            e.preventDefault();
+            return false;
+        }
+    });
+
+    document.addEventListener('keydown', function(e) {
+        if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
+            e.preventDefault();
+            logViolation('save');
+            return false;
+        }
+        if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'I' || e.key === 'i')) {
+            e.preventDefault();
+            logViolation('devtools');
+            return false;
+        }
+        if (e.key === 'F12') {
+            e.preventDefault();
+            logViolation('devtools');
+            return false;
+        }
+        if ((e.ctrlKey || e.metaKey) && (e.key === 'u' || e.key === 'U')) {
+            e.preventDefault();
+            logViolation('devtools');
+            return false;
+        }
+        if ((e.ctrlKey || e.metaKey) && (e.key === 'p' || e.key === 'P')) {
+            e.preventDefault();
+            logViolation('print');
+            return false;
+        }
+    });
+
+    document.addEventListener('keyup', function(e) {
+        if (e.key === 'PrintScreen') {
+            logViolation('screenshot');
+            showScreenshotWarning();
+        }
+    });
+
+    
+
+    var lastMetaTs = 0;
+    var focusEpisodeReported = false;
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Meta' || e.metaKey) lastMetaTs = Date.now();
+        if (e.metaKey && e.shiftKey && (e.key === 's' || e.key === 'S')) {
+            logViolation('screenshot');
+            showScreenshotWarning();
+        }
+    }, true);
+
+    function reportFocusLoss() {
+        if (focusEpisodeReported) return;
+        focusEpisodeReported = true;
+        if (Date.now() - lastMetaTs < 1500) {
+            logViolation('screenshot');
+            showScreenshotWarning();
+        } else {
+            logViolation('tab-switch');
+            showTabSwitchWarning();
+        }
+    }
+
+    window.addEventListener('focus', function() { focusEpisodeReported = false; });
+
+    document.addEventListener('visibilitychange', function() {
+        if (document.hidden) {
+            reportFocusLoss();
+        } else if (document.hasFocus()) {
+            focusEpisodeReported = false;
+        }
+    });
+
+    window.addEventListener('blur', function() {
+        setTimeout(function() {
+            if (document.activeElement && document.activeElement.tagName === 'IFRAME') return;
+            if (!document.hasFocus()) reportFocusLoss();
+        }, 120);
+    });
+
+    setInterval(function() {
+        if (!document.hasFocus() && !document.hidden) {
+            reportFocusLoss();
+        }
+    }, 2000);
+
+  
+    let devToolsOpen = false;
+    const element = new Image();
+    Object.defineProperty(element, 'id', {
+        get: function() {
+            devToolsOpen = true;
+            logViolation('devtools');
+            showScreenshotWarning();
+            return '';
+        }
+    });
+    setInterval(() => {
+        devToolsOpen = false;
+        console.log(element);
+        console.clear();
+        if (devToolsOpen) {
+            logViolation('devtools');
+            showScreenshotWarning();
+        }
+    }, 1000);
+
+  
+    window.confirmExit = function() {
+        const confirmed = confirm("Вы уверены, что хотите покинуть тест? Прогресс будет сохранён, но вы сможете вернуться позже.");
+        if (confirmed) {
+            window.location.href = "{% url 'students:course_learn' item.module.course.pk %}";
+        }
+    };
+
+   
+
+    const matchingConnections = {};
+    const orderingOrders = {};
+    const orderingInteracted = {};   
+
+    function shuffleArray(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+
+   
+    function initMatching(questionId) {
+        const leftContainer = document.getElementById(`matching-left-${questionId}`);
+        const rightContainer = document.getElementById(`matching-right-${questionId}`);
+        const pairsContainer = document.getElementById(`matching-pairs-${questionId}`);
+
+        if (!leftContainer || !rightContainer) return;
+
+        let selectedLeft = null;
+        const leftItems = Array.from(leftContainer.querySelectorAll('.matching-left-item'));
+        const rightItems = Array.from(rightContainer.querySelectorAll('.matching-right-item'));
+
+        const shuffledRight = shuffleArray([...rightItems]);
+        rightItems.forEach(item => item.remove());
+        shuffledRight.forEach(item => rightContainer.appendChild(item));
+
+        matchingConnections[questionId] = {};
+
+        function updatePairsDisplay() {
+            if (!pairsContainer) return;
+            pairsContainer.innerHTML = '';
+            const matches = matchingConnections[questionId];
+
+            for (const [leftText, rightText] of Object.entries(matches)) {
+                const pairDiv = document.createElement('div');
+                pairDiv.className = 'matching-pair';
+                pairDiv.innerHTML = `
+                    <span class="matching-pair-left">${escapeHtml(leftText)}</span>
+                    <span class="matching-pair-right">&rarr; ${escapeHtml(rightText)}</span>
+                    <span class="matching-pair-remove" role="button" aria-label="Удалить пару" data-left="${escapeHtml(leftText)}" data-right="${escapeHtml(rightText)}">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </span>
+                `;
+                pairsContainer.appendChild(pairDiv);
+            }
+
+            const hiddenInput = document.getElementById(`matches-${questionId}`);
+            if (hiddenInput) hiddenInput.value = JSON.stringify(matchingConnections[questionId]);
+
+            const questionCard = document.querySelector(`.question-card[data-question-id="${questionId}"]`);
+            if (questionCard) {
+                const idx = parseInt(questionCard.dataset.questionIndex);
+                const answeredCount = Object.keys(matchingConnections[questionId]).length;
+                const totalPairs = leftItems.length;
+                answered[idx] = answeredCount === totalPairs;
+                updateDots();
+            }
+        }
+
+        leftContainer.querySelectorAll('.matching-left-item').forEach(leftItem => {
+            leftItem.addEventListener('click', () => {
+                const leftText = leftItem.dataset.left;
+                if (matchingConnections[questionId] && matchingConnections[questionId][leftText]) return;
+
+                leftContainer.querySelectorAll('.matching-left-item').forEach(item => item.classList.remove('selected'));
+                rightContainer.querySelectorAll('.matching-right-item').forEach(item => item.classList.remove('selected'));
+
+                leftItem.classList.add('selected');
+                selectedLeft = leftText;
+            });
+        });
+
+        rightContainer.querySelectorAll('.matching-right-item').forEach(rightItem => {
+            rightItem.addEventListener('click', () => {
+                const rightText = rightItem.dataset.right;
+                if (Object.values(matchingConnections[questionId] || {}).includes(rightText)) return;
+
+                if (selectedLeft) {
+                    matchingConnections[questionId][selectedLeft] = rightText;
+
+                    const leftElem = leftContainer.querySelector(`.matching-left-item[data-left="${selectedLeft}"]`);
+                    const rightElem = rightContainer.querySelector(`.matching-right-item[data-right="${rightText}"]`);
+                    if (leftElem) leftElem.classList.add('connected');
+                    if (rightElem) rightElem.classList.add('connected');
+
+                    leftContainer.querySelectorAll('.matching-left-item').forEach(item => item.classList.remove('selected'));
+                    rightContainer.querySelectorAll('.matching-right-item').forEach(item => item.classList.remove('selected'));
+
+                    selectedLeft = null;
+                    updatePairsDisplay();
+                }
+            });
+        });
+
+        if (pairsContainer) {
+            pairsContainer.addEventListener('click', (e) => {
+                const removeBtn = e.target.closest('.matching-pair-remove');
+                if (removeBtn) {
+                    const left = removeBtn.dataset.left;
+                    const right = removeBtn.dataset.right;
+
+                    delete matchingConnections[questionId][left];
+
+                    const leftElem = leftContainer.querySelector(`.matching-left-item[data-left="${left}"]`);
+                    const rightElem = rightContainer.querySelector(`.matching-right-item[data-right="${right}"]`);
+                    if (leftElem) leftElem.classList.remove('connected');
+                    if (rightElem) rightElem.classList.remove('connected');
+
+                    updatePairsDisplay();
+                }
+            });
+        }
+
+        updatePairsDisplay();
+    }
+
+   
+    function initOrdering(questionId) {
+        const container = document.getElementById(`ordering-${questionId}`);
+        if (!container) return;
+
+        let dragSrc = null;
+        const items = Array.from(container.children);
+
+        const shuffled = shuffleArray([...items]);
+        container.innerHTML = '';
+        shuffled.forEach(item => container.appendChild(item));
+
+        orderingInteracted[questionId] = false;
+
+        function updateOrderData(markAnswered) {
+            const children = Array.from(container.children);
+            const orderArray = [];
+
+            children.forEach((item, idx) => {
+                const numberSpan = item.querySelector('.ordering-number');
+                if (numberSpan) numberSpan.textContent = idx + 1;
+                const textSpan = item.querySelector('.ordering-text');
+                if (textSpan) orderArray.push(textSpan.textContent);
+            });
+
+            orderingOrders[questionId] = orderArray;
+
+            const hiddenInput = document.getElementById(`order_data_${questionId}`);
+            if (hiddenInput) hiddenInput.value = JSON.stringify(orderArray);
+
+            if (markAnswered) {
+                const questionCard = document.querySelector(`.question-card[data-question-id="${questionId}"]`);
+                if (questionCard) {
+                    const idx = parseInt(questionCard.dataset.questionIndex);
+                    orderingInteracted[questionId] = true;
+                    answered[idx] = true;
+                    updateDots();
+                }
+            }
+        }
+
+        function makeDraggable(item) {
+            item.setAttribute('draggable', 'true');
+
+            item.addEventListener('dragstart', (e) => {
+                dragSrc = item;
+                e.dataTransfer.effectAllowed = 'move';
+                item.classList.add('dragging');
+                e.dataTransfer.setData('text/plain', '');
+            });
+
+            item.addEventListener('dragend', (e) => {
+                item.classList.remove('dragging');
+                dragSrc = null;
+                container.querySelectorAll('.ordering-item').forEach(i => i.classList.remove('drag-over'));
+                updateOrderData(true);
+            });
+
+            item.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+            });
+
+            item.addEventListener('dragenter', (e) => {
+                e.preventDefault();
+                if (dragSrc && dragSrc !== item) item.classList.add('drag-over');
+            });
+
+            item.addEventListener('dragleave', (e) => {
+                item.classList.remove('drag-over');
+            });
+
+            item.addEventListener('drop', (e) => {
+                e.preventDefault();
+                item.classList.remove('drag-over');
+
+                if (dragSrc && dragSrc !== item) {
+                    const parent = container;
+                    const children = Array.from(parent.children);
+                    const dragIndex = children.indexOf(dragSrc);
+                    const dropIndex = children.indexOf(item);
+
+                    if (dragIndex < dropIndex) {
+                        parent.insertBefore(dragSrc, item.nextSibling);
+                    } else {
+                        parent.insertBefore(dragSrc, item);
+                    }
+
+                    updateOrderData(true);
+                }
+            });
+        }
+
+        container.querySelectorAll('.ordering-item').forEach(item => makeDraggable(item));
+
+       
+        updateOrderData(false);
+    }
+
+  
+
+    const questions = document.querySelectorAll('.question-card');
+    const total = questions.length;
+    let currentIndex = 0;
+    const answered = new Array(total).fill(false);
+
+    function isQuestionAnswered(questionCard) {
+        const questionType = questionCard.dataset.questionType;
+        const questionId = questionCard.dataset.questionId;
+
+        if (questionType === 'single') return questionCard.querySelector('input[type="radio"]:checked') !== null;
+        else if (questionType === 'multiple') return questionCard.querySelectorAll('input[type="checkbox"]:checked').length > 0;
+        else if (questionType === 'text') {
+            const input = questionCard.querySelector('input[type="text"]');
+            return input && input.value.trim() !== '';
+        }
+        else if (questionType === 'true_false') return questionCard.querySelector('input[type="radio"]:checked') !== null;
+        else if (questionType === 'fill_blank') {
+            const inputs = questionCard.querySelectorAll('input[type="text"]');
+            let allFilled = true;
+            inputs.forEach(input => { if (input.value.trim() === '') allFilled = false; });
+            return allFilled && inputs.length > 0;
+        }
+        else if (questionType === 'matching') {
+            const matches = matchingConnections[questionId];
+            const totalPairs = questionCard.querySelectorAll('.matching-left-item').length;
+            return matches && Object.keys(matches).length === totalPairs;
+        }
+        else if (questionType === 'ordering') {
+            return orderingInteracted[questionId] === true;
+        }
+        return false;
+    }
+
+    function updateAllAnsweredStatus() {
+        questions.forEach((q, idx) => {
+            if (isQuestionAnswered(q)) answered[idx] = true;
+        });
+        updateDots();
+    }
+
+    const dotsWrap = document.getElementById('qDots');
+    const dots = [];
+    for (let i = 0; i < total; i++) {
+        const d = document.createElement('div');
+        d.className = 'q-dot';
+        d.textContent = i + 1;
+        d.title = 'Вопрос ' + (i + 1);
+        d.addEventListener('click', () => goTo(i));
+        dotsWrap.appendChild(d);
+        dots.push(d);
+    }
+
+    function addEventListenersToQuestion(questionCard) {
+        const questionType = questionCard.dataset.questionType;
+
+        if (questionType === 'single' || questionType === 'true_false') {
+            questionCard.querySelectorAll('input[type="radio"]').forEach(inp => {
+                inp.addEventListener('change', () => {
+                    const idx = parseInt(questionCard.dataset.questionIndex);
+                    answered[idx] = true;
+                    updateDots();
+                });
+            });
+        }
+        else if (questionType === 'multiple') {
+            questionCard.querySelectorAll('input[type="checkbox"]').forEach(inp => {
+                inp.addEventListener('change', () => {
+                    const idx = parseInt(questionCard.dataset.questionIndex);
+                    answered[idx] = isQuestionAnswered(questionCard);
+                    updateDots();
+                });
+            });
+        }
+        else if (questionType === 'text') {
+            const input = questionCard.querySelector('input[type="text"]');
+            if (input) {
+                input.addEventListener('input', () => {
+                    const idx = parseInt(questionCard.dataset.questionIndex);
+                    answered[idx] = input.value.trim() !== '';
+                    updateDots();
+                });
+            }
+        }
+        else if (questionType === 'fill_blank') {
+            questionCard.querySelectorAll('input[type="text"]').forEach(inp => {
+                inp.addEventListener('input', () => {
+                    const idx = parseInt(questionCard.dataset.questionIndex);
+                    answered[idx] = isQuestionAnswered(questionCard);
+                    updateDots();
+                });
+            });
+        }
+    }
+
+    questions.forEach(q => {
+        addEventListenersToQuestion(q);
+        const questionType = q.dataset.questionType;
+        const questionId = q.dataset.questionId;
+        if (questionType === 'matching') initMatching(questionId);
+        else if (questionType === 'ordering') initOrdering(questionId);
+    });
+
+    function goTo(idx) {
+        questions[currentIndex].style.display = 'none';
+        currentIndex = idx;
+        questions[currentIndex].style.display = 'block';
+        update();
+    }
+
+    function update() {
+        document.getElementById('currentQuestion').textContent = currentIndex + 1;
+        document.getElementById('progressBar').style.width = ((currentIndex + 1) / total * 100) + '%';
+
+        const prev = document.getElementById('prevBtn');
+        const next = document.getElementById('nextBtn');
+        const sub = document.getElementById('submitBtn');
+
+        prev.style.display = currentIndex === 0 ? 'none' : 'inline-flex';
+        if (currentIndex === total - 1) {
+            next.style.display = 'none';
+            sub.style.display = 'inline-flex';
+        } else {
+            next.style.display = 'inline-flex';
+            sub.style.display = 'none';
+        }
+        updateDots();
+    }
+
+    function updateDots() {
+        dots.forEach((d, i) => {
+            d.classList.remove('answered', 'current');
+            if (answered[i]) d.classList.add('answered');
+            if (i === currentIndex) d.classList.add('current');
+        });
+    }
+
+    document.getElementById('nextBtn').onclick = () => { if (currentIndex < total - 1) goTo(currentIndex + 1); };
+    document.getElementById('prevBtn').onclick = () => { if (currentIndex > 0) goTo(currentIndex - 1); };
+
+   
+    {% if test.time_limit > 0 and time_left is not None %}
+    const timerEl = document.getElementById('timer');
+    const timerBox = document.getElementById('timerBox');
+    let timeLeft = {{ time_left }};
+    let timerInterval = null;
+
+    function tickTimer() {
+        if (timeLeft <= 0) {
+            if (timerEl) timerEl.textContent = '00:00';
+            if (timerBox) timerBox.classList.add('urgent');
+            if (timerInterval) clearInterval(timerInterval);
+            document.getElementById('testForm').submit();
+            return;
+        }
+        const m = Math.floor(timeLeft / 60);
+        const s = timeLeft % 60;
+        if (timerEl) timerEl.textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+        if (timeLeft < 60 && timerBox) timerBox.classList.add('urgent');
+        timeLeft--;
+    }
+    tickTimer();
+    timerInterval = setInterval(tickTimer, 1000);
+    {% endif %}
+
+    update();
+    updateAllAnsweredStatus();
+</script>
+{% endblock %}

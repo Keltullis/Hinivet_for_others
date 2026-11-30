@@ -1,0 +1,186 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+
+{% block title %}Интерактивные доски{% endblock %}
+{% block page_title %}Интерактивные доски{% endblock %}
+
+{% block extra_css %}
+<style>
+.boards-wrap { max-width: 1040px; margin: 0 auto; padding: 26px 24px 60px; }
+
+.boards-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+.boards-head h1 { margin: 0; font-size: 24px; font-weight: 900; color: var(--text-main); }
+.boards-head p { margin: 4px 0 0; font-size: 13.5px; font-weight: 600; color: var(--text-muted); max-width: 60ch; line-height: 1.5; }
+
+
+.create-card {
+  display: grid; grid-template-columns: 1.2fr 1fr auto; gap: 12px; align-items: end;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 18px 20px; margin-bottom: 30px;
+  position: relative; overflow: hidden;
+}
+.create-card::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 5px; background: linear-gradient(180deg, var(--accent), #a78bfa); }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field label { font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: .08em; color: var(--text-muted); }
+.field input[type=text], .field select {
+  height: 42px; padding: 0 12px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface-2); color: var(--text-main);
+  font-size: 14px; font-weight: 700; outline: none; transition: border-color .15s;
+}
+.field input:focus, .field select:focus { border-color: var(--accent); }
+.create-opts { grid-column: 1 / -1; display: flex; gap: 18px; flex-wrap: wrap; }
+.opt { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--text-main); cursor: pointer; user-select: none; }
+.opt input { width: 16px; height: 16px; accent-color: var(--accent); }
+.opt small { color: var(--text-muted); font-weight: 600; }
+.btn-primary {
+  height: 42px; padding: 0 18px; border-radius: 12px; border: 0; background: var(--accent); color: #fff; font-size: 14px; font-weight: 800; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; transition: filter .15s, transform .12s;
+}
+.btn-primary:hover { filter: brightness(1.07); transform: translateY(-1px); }
+
+
+.section-label { font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: .12em; color: var(--accent); margin: 0 0 12px; display: flex; align-items: center; gap: 10px; }
+.section-label::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.section-label.muted { color: var(--text-faint); }
+
+.board-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-bottom: 34px; }
+.board-card {
+  display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 18px;
+  background: var(--surface); border: 1.5px solid var(--border); transition: transform .16s, box-shadow .16s, border-color .16s;
+}
+.board-card:hover { transform: translateY(-3px); box-shadow: 0 10px 26px color-mix(in srgb, var(--text-main) 10%, transparent); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+.board-card.is-open { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+.board-card.is-closed { opacity: .8; }
+.bc-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.bc-course { font-size: 10.5px; font-weight: 900; text-transform: uppercase; letter-spacing: .08em; color: var(--text-faint); margin-bottom: 3px; }
+.bc-title { font-size: 16px; font-weight: 900; color: var(--text-main); line-height: 1.3; text-decoration: none; display: block; }
+.bc-title:hover { color: var(--accent); }
+.bc-live { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 900; color: #3a8c00; background: color-mix(in srgb, #58cc02 14%, var(--surface-2)); padding: 4px 9px; border-radius: 99px; white-space: nowrap; }
+.bc-live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #58cc02; box-shadow: 0 0 0 3px rgba(88,204,2,.25); }
+html.dark .bc-live { color: #4aad00; }
+.bc-closed-pill { font-size: 11px; font-weight: 900; color: var(--text-faint); background: var(--surface-2); padding: 4px 9px; border-radius: 99px; }
+
+.bc-meta { display: flex; gap: 8px; flex-wrap: wrap; }
+.bc-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 800; color: var(--text-muted); background: var(--surface-2); border: 1px solid var(--border); padding: 4px 10px; border-radius: 99px; }
+.bc-chip.key { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
+.bc-chip.key code { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; letter-spacing: .15em; }
+.bc-chip.lock { color: #c78500; background: color-mix(in srgb, #ffb020 16%, var(--surface-2)); border-color: transparent; }
+
+.bc-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; padding-top: 4px; }
+.bc-actions form { display: contents; }
+.a-btn { height: 34px; padding: 0 13px; border-radius: 10px; font-size: 12.5px; font-weight: 800; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-muted); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; transition: all .15s; }
+.a-btn:hover { color: var(--accent); border-color: var(--accent); }
+.a-btn.go { background: var(--accent); border-color: transparent; color: #fff; }
+.a-btn.go:hover { filter: brightness(1.07); color: #fff; }
+.a-btn.danger:hover { color: #e05252; border-color: #e05252; }
+
+.empty { text-align: center; padding: 44px 20px; border: 1.5px dashed var(--border); border-radius: 18px; color: var(--text-muted); font-weight: 600; margin-bottom: 34px; }
+.empty strong { display: block; color: var(--text-main); font-size: 15px; font-weight: 800; margin-bottom: 4px; }
+
+@media (max-width: 720px) {
+  .boards-wrap { padding: 18px 14px 50px; }
+  .create-card { grid-template-columns: 1fr; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="boards-wrap">
+
+  <div class="boards-head">
+    <div>
+      <h1>Интерактивные доски</h1>
+      <p>Рисуйте вместе со студентами в реальном времени: штрихи, фигуры, текст, стикеры и картинки. Доступ — по курсу или по ключу, который вы отправляете нужным студентам.</p>
+    </div>
+  </div>
+
+  {% if courses %}
+  <form method="post" action="{% url 'boards:board_create' %}" class="create-card">
+    {% csrf_token %}
+    <div class="field">
+      <label for="bTitle">Название доски</label>
+      <input type="text" id="bTitle" name="title" maxlength="120" placeholder="Например: Разбор Past Simple" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="bCourse">Курс</label>
+      <select id="bCourse" name="course" required>
+        {% for c in courses %}
+        <option value="{{ c.pk }}" {% if selected_course_id|stringformat:'s' == c.pk|stringformat:'s' %}selected{% endif %}>{{ c.title }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn-primary">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+      Создать и открыть
+    </button>
+    <div class="create-opts">
+      <label class="opt"><input type="checkbox" name="students_can_edit" checked> Студенты могут рисовать <small>(можно переключать прямо на доске)</small></label>
+      <label class="opt"><input type="checkbox" name="require_key"> Вход только по ключу <small>(ключ покажем на доске — отправьте его нужным студентам)</small></label>
+    </div>
+  </form>
+  {% else %}
+  <div class="empty"><strong>У вас пока нет курсов</strong>Создайте курс — доска всегда привязана к курсу, чтобы на неё могли зайти только его студенты.</div>
+  {% endif %}
+
+  <p class="section-label">Активные доски</p>
+  {% if open_boards %}
+  <div class="board-grid">
+    {% for b in open_boards %}
+    <div class="board-card is-open">
+      <div class="bc-top">
+        <div>
+          <div class="bc-course">{{ b.course.title }}</div>
+          <a href="{% url 'boards:board' b.pk %}" class="bc-title">{{ b.title }}</a>
+        </div>
+        <span class="bc-live">{{ b.online_count }} онлайн</span>
+      </div>
+      <div class="bc-meta">
+        {% if b.requires_key %}
+        <span class="bc-chip key" title="Ключ доступа">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
+          <code>{{ b.access_key }}</code>
+        </span>
+        {% else %}
+        <span class="bc-chip">Все студенты курса</span>
+        {% endif %}
+        {% if not b.students_can_edit %}<span class="bc-chip lock">Только просмотр</span>{% endif %}
+        <span class="bc-chip">{{ b.elements_count }} объектов</span>
+        <span class="bc-chip">{{ b.created_at|date:'d.m H:i' }}</span>
+      </div>
+      <div class="bc-actions">
+        <a href="{% url 'boards:board' b.pk %}" class="a-btn go">Открыть</a>
+        <form method="post" action="{% url 'boards:close' b.pk %}" onsubmit="return confirm('Закрыть доску для студентов?')">{% csrf_token %}<button type="submit" class="a-btn">Закрыть</button></form>
+        <form method="post" action="{% url 'boards:delete' b.pk %}" onsubmit="return confirm('Удалить доску вместе со всем содержимым?')">{% csrf_token %}<button type="submit" class="a-btn danger">Удалить</button></form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty"><strong>Активных досок нет</strong>Создайте доску выше — студенты увидят её на странице курса.</div>
+  {% endif %}
+
+  {% if closed_boards %}
+  <p class="section-label muted">Закрытые</p>
+  <div class="board-grid">
+    {% for b in closed_boards %}
+    <div class="board-card is-closed">
+      <div class="bc-top">
+        <div>
+          <div class="bc-course">{{ b.course.title }}</div>
+          <a href="{% url 'boards:board' b.pk %}" class="bc-title">{{ b.title }}</a>
+        </div>
+        <span class="bc-closed-pill">закрыта {{ b.closed_at|date:'d.m' }}</span>
+      </div>
+      <div class="bc-meta">
+        <span class="bc-chip">{{ b.elements_count }} объектов</span>
+        <span class="bc-chip">{{ b.created_at|date:'d.m.Y' }}</span>
+      </div>
+      <div class="bc-actions">
+        <a href="{% url 'boards:board' b.pk %}" class="a-btn">Посмотреть / скачать</a>
+        <form method="post" action="{% url 'boards:reopen' b.pk %}">{% csrf_token %}<button type="submit" class="a-btn">Открыть снова</button></form>
+        <form method="post" action="{% url 'boards:delete' b.pk %}" onsubmit="return confirm('Удалить доску вместе со всем содержимым?')">{% csrf_token %}<button type="submit" class="a-btn danger">Удалить</button></form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

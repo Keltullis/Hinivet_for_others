@@ -1,0 +1,581 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ course.title }} — экспорт курса</title>
+    <style>
+        :root {
+            --ink: #1c1b29;
+            --ink-soft: #55536b;
+            --ink-faint: #8f8da6;
+            --accent: #5b48d9;
+            --accent-soft: #efecfe;
+            --line: #e4e2f0;
+            --ok: #2f7d32;
+            --ok-bg: #e8f5e9;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { background: #edecf5; }
+        body {
+            font-family: Georgia, 'Times New Roman', serif;
+            color: var(--ink);
+            font-size: 12pt;
+            line-height: 1.6;
+        }
+        .sans { font-family: 'Segoe UI', system-ui, Arial, sans-serif; }
+
+        .sheet {
+            max-width: 800px; margin: 24px auto 60px;
+            background: #fff; padding: 56px 64px;
+            box-shadow: 0 4px 30px rgba(30, 25, 80, .12);
+        }
+
+        
+        .toolbar {
+            position: sticky; top: 0; z-index: 10;
+            display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+            background: #191828; color: #fff;
+            padding: 12px 28px;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+        .toolbar__title { font-size: 13px; font-weight: 700; opacity: .85; }
+        .toolbar__actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .toolbar a, .toolbar button {
+            font-family: inherit; font-size: 13px; font-weight: 700;
+            padding: 8px 16px; border-radius: 10px; cursor: pointer;
+            border: 1px solid rgba(255,255,255,.25); background: transparent; color: #fff;
+            text-decoration: none;
+        }
+        .toolbar button.primary { background: var(--accent); border-color: var(--accent); }
+        .toolbar a:hover, .toolbar button:hover { border-color: rgba(255,255,255,.6); }
+        .toolbar__modes {
+            display: inline-flex; border: 1px solid rgba(255,255,255,.25);
+            border-radius: 10px; overflow: hidden;
+        }
+        .toolbar__modes a { border: none; border-radius: 0; padding: 8px 14px; opacity: .75; }
+        .toolbar__modes a + a { border-left: 1px solid rgba(255,255,255,.25); }
+        .toolbar__modes a.mode-active { background: var(--accent); opacity: 1; }
+
+       
+        .ws-head {
+            border: 2pt solid var(--ink); border-radius: 12px;
+            padding: 18px 22px; margin-bottom: 28px;
+            page-break-inside: avoid;
+        }
+        .ws-head__course { font-size: 16pt; font-weight: 700; margin-bottom: 2px; }
+        .ws-head__sub { font-size: 9.5pt; color: var(--ink-faint); margin-bottom: 16px; }
+        .ws-head__fields { display: flex; flex-wrap: wrap; gap: 14px 28px; font-size: 10.5pt; }
+        .ws-field { display: flex; align-items: baseline; gap: 8px; }
+        .ws-field span { font-weight: 700; white-space: nowrap; }
+        .ws-field .line { display: inline-block; border-bottom: 1pt solid var(--ink); }
+        .ws-field .line--lg { width: 220px; }
+        .ws-field .line--md { width: 120px; }
+        .ws-field .line--sm { width: 80px; }
+
+        
+        .score-table { width: 100%; border-collapse: collapse; margin-bottom: 28px; font-size: 10pt; }
+        .score-table th, .score-table td {
+            border: 1pt solid var(--ink); padding: 7px 10px; text-align: left;
+        }
+        .score-table th {
+            background: var(--accent-soft); font-weight: 700;
+            font-size: 8.5pt; letter-spacing: .06em; text-transform: uppercase;
+        }
+        .score-table td.num { text-align: center; width: 70px; }
+        .score-table tr.total td { font-weight: 700; background: #f7f6fd; }
+
+        
+        .points-box {
+            float: right; margin-left: 12px;
+            display: inline-flex; align-items: center; gap: 6px;
+            border: 1.4pt solid var(--ink); border-radius: 8px;
+            padding: 4px 10px; font-size: 9pt; font-weight: 700;
+        }
+        .points-box .blank { display: inline-block; width: 34px; border-bottom: 1pt solid var(--ink); height: 12pt; }
+        .ws-instructions {
+            background: var(--accent-soft); border-radius: 10px;
+            padding: 12px 18px; font-size: 10.5pt; color: var(--ink-soft);
+            margin-bottom: 26px;
+        }
+        .ws-instructions b { color: var(--ink); }
+
+        .word-bank {
+            display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px;
+            background: var(--accent-soft); border-radius: 8px;
+            padding: 8px 12px; margin: 8px 0 10px;
+            font-size: 9.5pt; color: var(--ink-soft);
+            page-break-inside: avoid;
+        }
+        .word-bank span {
+            display: inline-block; border: 1pt solid var(--ink-faint);
+            border-radius: 6px; padding: 2px 8px;
+            background: #fff; color: var(--ink); font-weight: 600;
+        }
+
+      
+        body.ws .chapter { page-break-before: auto; }
+        body.ws .chapter__head { border-bottom-width: 1.4pt; padding-bottom: 10px; margin-bottom: 20px; }
+        body.ws .chapter__head .h-page-title { font-size: 15pt; }
+        body.ws .endpage { padding-top: 60px; }
+
+      
+        .cover {
+            min-height: 235mm;
+            display: flex; flex-direction: column;
+            page-break-after: always;
+        }
+        .cover__brand {
+            display: flex; align-items: center; gap: 10px;
+            font-size: 10pt; letter-spacing: .18em; text-transform: uppercase;
+            color: var(--ink-faint); font-weight: 700;
+            padding-bottom: 16px; border-bottom: 2.5pt solid var(--ink);
+        }
+        .cover__brand::before {
+            content: ''; width: 11px; height: 11px; border-radius: 3px;
+            background: var(--accent);
+        }
+        .cover__body { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 44px 0; }
+        .cover__kicker {
+            font-size: 9.5pt; letter-spacing: .22em; text-transform: uppercase;
+            color: var(--accent); font-weight: 700; margin-bottom: 18px;
+        }
+        .cover__title {
+            font-size: 33pt; line-height: 1.12; font-weight: 700;
+            letter-spacing: -.01em; margin-bottom: 22px; text-wrap: balance;
+        }
+        .cover__desc {
+            font-size: 12.5pt; color: var(--ink-soft); max-width: 58ch;
+            border-left: 3pt solid var(--accent); padding-left: 18px;
+        }
+        .cover__img { margin-top: 32px; max-height: 190px; max-width: 100%; object-fit: cover; border-radius: 10px; }
+        .cover__stats {
+            display: flex; flex-wrap: wrap;
+            border-top: 1pt solid var(--line); border-bottom: 1pt solid var(--line);
+            margin-top: auto;
+        }
+        .cover__stat { flex: 1; min-width: 90px; padding: 16px 8px; text-align: center; }
+        .cover__stat + .cover__stat { border-left: 1pt solid var(--line); }
+        .cover__stat b { display: block; font-size: 20pt; }
+        .cover__stat span {
+            display: block; font-size: 8pt; letter-spacing: .1em;
+            text-transform: uppercase; color: var(--ink-faint); margin-top: 3px;
+        }
+        .cover__foot {
+            display: flex; justify-content: space-between; gap: 16px;
+            padding-top: 16px; font-size: 9.5pt; color: var(--ink-faint);
+        }
+
+     
+        .toc { page-break-after: always; }
+        .h-section {
+            font-size: 9.5pt; letter-spacing: .2em; text-transform: uppercase;
+            color: var(--accent); font-weight: 700; margin-bottom: 8px;
+        }
+        .h-page-title { font-size: 21pt; font-weight: 700; letter-spacing: -.01em; margin-bottom: 26px; }
+        .toc__module { margin-bottom: 22px; }
+        .toc__module-row { display: flex; align-items: baseline; gap: 12px; font-weight: 700; font-size: 13pt; margin-bottom: 8px; }
+        .toc__num {
+            flex-shrink: 0; width: 28px; height: 28px; border-radius: 8px;
+            background: var(--ink); color: #fff;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 10.5pt; transform: translateY(5px);
+        }
+        .toc__items { list-style: none; margin-left: 40px; }
+        .toc__items li { display: flex; align-items: baseline; gap: 8px; font-size: 11pt; color: var(--ink-soft); padding: 3px 0; }
+        .toc__items li::after { content: ''; flex: 1; border-bottom: 1pt dotted var(--line); transform: translateY(-3px); }
+        .toc__type {
+            font-size: 7.5pt; letter-spacing: .06em; text-transform: uppercase; font-weight: 700;
+            color: var(--accent); background: var(--accent-soft);
+            padding: 1.5px 8px; border-radius: 20px; order: 3;
+        }
+
+       
+        .chapter { page-break-before: always; }
+        .chapter:first-of-type { page-break-before: auto; }
+        .chapter__head { border-bottom: 2.5pt solid var(--ink); padding-bottom: 18px; margin-bottom: 30px; }
+        .chapter__desc { color: var(--ink-soft); font-size: 11.5pt; margin-top: 6px; max-width: 62ch; }
+
+      
+        .block { margin-bottom: 34px; page-break-inside: avoid; }
+        .block--breakable { page-break-inside: auto; }
+        .block__head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+        .block__no { font-weight: 700; font-size: 10pt; color: var(--ink-faint); flex-shrink: 0; }
+        .block__title { font-size: 15pt; font-weight: 700; }
+        .block__badge {
+            font-size: 7.5pt; letter-spacing: .07em; text-transform: uppercase; font-weight: 700;
+            color: var(--accent); background: var(--accent-soft);
+            padding: 2px 9px; border-radius: 20px; flex-shrink: 0; transform: translateY(-2px);
+        }
+
+        .lesson-body { font-size: 11.5pt; }
+        .lesson-body p { margin-bottom: 10px; }
+        .lesson-body h1, .lesson-body h2, .lesson-body h3 { margin: 16px 0 8px; }
+        .lesson-body img { max-width: 100%; height: auto; border-radius: 8px; margin: 10px 0; }
+        .lesson-body ul, .lesson-body ol { margin: 8px 0 10px 22px; }
+        .lesson-body blockquote {
+            border-left: 3pt solid var(--accent); padding: 6px 16px;
+            background: var(--accent-soft); border-radius: 0 8px 8px 0;
+            margin: 10px 0; color: var(--ink-soft);
+        }
+        .lesson-summary { font-style: italic; color: var(--ink-soft); font-size: 11pt; margin-bottom: 10px; }
+
+       
+        .answers-note {
+            font-size: 8.5pt; font-weight: 700; color: var(--ok); background: var(--ok-bg);
+            display: inline-block; padding: 3px 10px; border-radius: 20px; margin-bottom: 14px;
+        }
+        .question { margin-bottom: 18px; page-break-inside: avoid; }
+        .question__text { font-weight: 700; font-size: 11.5pt; margin-bottom: 8px; }
+        .question__meta { font-size: 8.5pt; color: var(--ink-faint); font-weight: 600; margin-left: 8px; }
+        .answers { list-style: none; margin-left: 6px; }
+        .answers li { display: flex; align-items: baseline; gap: 10px; padding: 4px 0; font-size: 11pt; color: var(--ink-soft); }
+        .answers .box {
+            flex-shrink: 0; width: 12px; height: 12px;
+            border: 1.4pt solid var(--ink-faint); border-radius: 3px;
+            transform: translateY(1.5px); position: relative;
+        }
+        .answers .box--radio { border-radius: 50%; }
+        .answers li.correct { color: var(--ok); font-weight: 700; }
+        .answers li.correct .box { border-color: var(--ok); background: var(--ok-bg); }
+        .answers li.correct .box::after {
+            content: '✓'; position: absolute; inset: 0;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 9px; color: var(--ok);
+        }
+        .write-lines { margin: 8px 0 0 6px; }
+        .write-lines div { border-bottom: 1pt solid var(--line); height: 22pt; }
+
+       
+        .exercise-item { padding: 7px 0; font-size: 11pt; border-bottom: 1pt dotted var(--line); }
+        .exercise-item:last-child { border-bottom: none; }
+        .exercise-item__q { font-weight: 700; }
+        .exercise-item__a { color: var(--ok); font-size: 10.5pt; margin-top: 2px; }
+        .exercise-item__a strong { font-weight: 700; }
+
+        
+        .ref-box {
+            display: flex; gap: 12px; align-items: baseline;
+            background: #f7f6fd; border: 1pt solid var(--line); border-radius: 10px;
+            padding: 12px 16px; font-size: 10.5pt; color: var(--ink-soft);
+        }
+        .ref-box b { color: var(--ink); }
+        .ref-box .url { word-break: break-all; font-size: 9pt; color: var(--accent); }
+
+       
+        .endpage { page-break-before: always; text-align: center; padding: 120px 0 40px; color: var(--ink-faint); }
+        .endpage__course { font-size: 13pt; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+        .endpage p { font-size: 9.5pt; }
+
+       
+        @page { size: A4; margin: 18mm 16mm 20mm; }
+        @media print {
+            html { background: #fff; }
+            .toolbar { display: none !important; }
+            .sheet { max-width: none; margin: 0; padding: 0; box-shadow: none; }
+            a { color: inherit; text-decoration: none; }
+        }
+        @media (max-width: 720px) {
+            .sheet { padding: 32px 22px; margin: 0; }
+            .cover__title { font-size: 24pt; }
+        }
+    </style>
+</head>
+<body class="{% if worksheet %}ws{% endif %}">
+    <div class="toolbar">
+        <span class="toolbar__title">Экспорт курса — выберите вариант и нажмите «Сохранить в PDF»</span>
+        <div class="toolbar__actions">
+            <span class="toolbar__modes sans">
+                <a href="?" class="{% if not worksheet and not include_answers %}mode-active{% endif %}">Полный курс</a>
+                <a href="?mode=worksheet" class="{% if worksheet %}mode-active{% endif %}">Рабочий лист</a>
+                <a href="?answers=1" class="{% if include_answers %}mode-active{% endif %}">Ключ с ответами</a>
+            </span>
+            <a href="{% url 'teachers:course_builder' course.pk %}">Назад к курсу</a>
+            <button type="button" class="primary" onclick="window.print()">Сохранить в PDF</button>
+        </div>
+    </div>
+
+    <main class="sheet">
+
+        {% if worksheet %}
+    
+        <div class="ws-head">
+            <div class="ws-head__course">{{ course.title }}</div>
+            <div class="ws-head__sub sans">Рабочий лист · Преподаватель: {{ teacher.get_full_name|default:teacher.username }}</div>
+            <div class="ws-head__fields">
+                <div class="ws-field"><span>ФИО:</span><span class="line line--lg"></span></div>
+                <div class="ws-field"><span>Группа / класс:</span><span class="line line--md"></span></div>
+                <div class="ws-field"><span>Дата:</span><span class="line line--sm"></span></div>
+                <div class="ws-field"><span>Вариант:</span><span class="line line--sm"></span></div>
+            </div>
+        </div>
+
+        <div class="ws-instructions sans">
+            <b>Инструкция.</b> Внимательно прочитайте каждое задание. Отмечайте выбранные варианты галочкой,
+            письменные ответы пишите разборчиво на отведённых строках. Баллы за каждое задание указаны рядом с вопросом.
+        </div>
+
+        {% if stats.tests %}
+        <table class="score-table sans">
+            <thead>
+                <tr><th>Тест</th><th style="text-align:center">Макс. баллов</th><th style="text-align:center">Набрано</th></tr>
+            </thead>
+            <tbody>
+                {% for m in modules %}{% for entry in m.items %}{% if entry.test %}
+                <tr>
+                    <td>{{ entry.test.title }}</td>
+                    <td class="num">{{ entry.max_points }}</td>
+                    <td class="num"></td>
+                </tr>
+                {% endif %}{% endfor %}{% endfor %}
+                <tr class="total">
+                    <td>Итого</td>
+                    <td class="num">{{ total_max_points }}</td>
+                    <td class="num"></td>
+                </tr>
+            </tbody>
+        </table>
+        {% endif %}
+
+        {% else %}
+     
+        <section class="cover">
+            <div class="cover__brand sans">Учебный курс</div>
+            <div class="cover__body">
+                <div class="cover__kicker sans">{% if course.is_published %}Опубликован{% else %}Черновик{% endif %} · {{ course.get_visibility_display }}</div>
+                <h1 class="cover__title">{{ course.title }}</h1>
+                {% if course.description %}
+                <p class="cover__desc">{{ course.description }}</p>
+                {% endif %}
+            </div>
+            <div class="cover__stats sans">
+                <div class="cover__stat"><b>{{ modules|length }}</b><span>Модулей</span></div>
+                <div class="cover__stat"><b>{{ stats.lessons }}</b><span>Уроков</span></div>
+                <div class="cover__stat"><b>{{ stats.tests }}</b><span>Тестов</span></div>
+                <div class="cover__stat"><b>{{ stats.exercises }}</b><span>Упражнений</span></div>
+                {% if stats.questions %}<div class="cover__stat"><b>{{ stats.questions }}</b><span>Вопросов</span></div>{% endif %}
+            </div>
+            <div class="cover__foot sans">
+                <span>Преподаватель: {{ teacher.get_full_name|default:teacher.username }}</span>
+                <span>Экспортировано {% now "d.m.Y" %}</span>
+            </div>
+        </section>
+
+       
+        <section class="toc">
+            <div class="h-section sans">Содержание</div>
+            <h2 class="h-page-title">Структура курса</h2>
+            {% for m in modules %}
+            <div class="toc__module">
+                <div class="toc__module-row">
+                    <span class="toc__num sans">{{ forloop.counter }}</span>
+                    <span>{{ m.module.title }}</span>
+                </div>
+                <ul class="toc__items">
+                    {% for entry in m.items %}
+                    <li>
+                        <span>{{ entry.item.title }}</span>
+                        <span class="toc__type sans">{{ entry.item.get_item_type_display }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% empty %}
+            <p style="color:var(--ink-faint)">В курсе пока нет модулей.</p>
+            {% endfor %}
+        </section>
+        {% endif %}
+
+     
+        {% for m in modules %}
+        <section class="chapter">
+            <div class="chapter__head">
+                <div class="h-section sans">Модуль {{ forloop.counter }} из {{ modules|length }}</div>
+                <h2 class="h-page-title" style="margin-bottom:0">{{ m.module.title }}</h2>
+                {% if m.module.description %}<p class="chapter__desc">{{ m.module.description }}</p>{% endif %}
+            </div>
+
+            {% for entry in m.items %}
+
+           
+            {% if entry.lesson %}
+            <article class="block block--breakable">
+                <div class="block__head">
+                    <span class="block__no sans">{{ forloop.parentloop.counter }}.{{ forloop.counter }}</span>
+                    <h3 class="block__title">{{ entry.lesson.title }}</h3>
+                    <span class="block__badge sans">Урок</span>
+                </div>
+                {% if entry.lesson.summary %}<p class="lesson-summary">{{ entry.lesson.summary }}</p>{% endif %}
+                <div class="lesson-body">{{ entry.lesson.content|safe }}</div>
+            </article>
+
+         
+            {% elif entry.test %}
+            <article class="block block--breakable">
+                <div class="block__head">
+                    <span class="block__no sans">{{ forloop.parentloop.counter }}.{{ forloop.counter }}</span>
+                    <h3 class="block__title">{{ entry.test.title }}</h3>
+                    <span class="block__badge sans">Тест</span>
+                </div>
+                {% if worksheet %}
+                <div class="points-box sans">Баллы: <span class="blank"></span> / {{ entry.max_points }}</div>
+                {% endif %}
+                {% if entry.test.description %}<p class="lesson-summary">{{ entry.test.description }}</p>{% endif %}
+                {% if include_answers %}<div class="answers-note sans">Версия с ответами — правильные варианты отмечены</div>{% endif %}
+                {% for qd in entry.questions %}
+                <div class="question">
+                    <p class="question__text">
+                        {{ forloop.counter }}. {{ qd.text_display }}
+                        <span class="question__meta sans">{{ qd.question.get_question_type_display }} · Баллы: {{ qd.question.points }}</span>
+                    </p>
+
+                    {% if qd.question.question_type == 'text' %}
+                        {% if include_answers and qd.answers %}
+                        <div class="exercise-item__a sans">Правильный ответ: <strong>{{ qd.answers.0.answer_text }}</strong></div>
+                        {% else %}
+                        <div class="write-lines"><div></div><div></div></div>
+                        {% endif %}
+
+                    {% elif qd.question.question_type == 'fill_blank' %}
+                        {% if include_answers and qd.blanks %}
+                        <div class="exercise-item__a sans">Ответы (по порядку пропусков):
+                            {% for b in qd.blanks %}<strong>{{ forloop.counter }}) {{ b }}</strong>{% if not forloop.last %}; {% endif %}{% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="write-lines">{% for b in qd.blanks %}<div></div>{% empty %}<div></div>{% endfor %}</div>
+                        {% endif %}
+
+                    {% elif qd.question.question_type == 'matching' %}
+                        {% if not include_answers and qd.match_bank %}
+                        <div class="word-bank sans">Варианты: {% for b in qd.match_bank %}<span>{{ b }}</span>{% endfor %}</div>
+                        {% endif %}
+                        <ul class="answers">
+                            {% for p in qd.pairs %}
+                            <li>
+                                <span class="box"></span>
+                                <span>{{ p.left }} {% if include_answers %}→ <strong style="color:var(--ok)">{{ p.right }}</strong>{% else %}→ __________{% endif %}</span>
+                            </li>
+                            {% endfor %}
+                        </ul>
+
+                    {% elif qd.question.question_type == 'ordering' %}
+                        <ul class="answers">
+                            {% for oi in qd.ordering_items %}
+                            <li>
+                                <span class="box"></span>
+                                <span>{% if include_answers %}<strong style="color:var(--ok)">{{ forloop.counter }}.</strong> {% endif %}{{ oi.text }}</span>
+                            </li>
+                            {% endfor %}
+                        </ul>
+
+                    {% else %}
+                        <ul class="answers">
+                            {% for a in qd.answers %}
+                            <li {% if include_answers and a.is_correct %}class="correct"{% endif %}>
+                                <span class="box {% if qd.question.question_type == 'single' or qd.question.question_type == 'true_false' %}box--radio{% endif %}"></span>
+                                <span>{{ a.answer_text }}</span>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </div>
+                {% empty %}
+                <p class="lesson-summary">В тесте пока нет вопросов.</p>
+                {% endfor %}
+            </article>
+
+          
+            {% elif entry.exercise %}
+            <article class="block">
+                <div class="block__head">
+                    <span class="block__no sans">{{ forloop.parentloop.counter }}.{{ forloop.counter }}</span>
+                    <h3 class="block__title">{{ entry.exercise.title }}</h3>
+                    <span class="block__badge sans">{{ entry.exercise.get_exercise_type_display }}</span>
+                </div>
+                {% if entry.exercise.description %}<p class="lesson-summary">{{ entry.exercise.description }}</p>{% endif %}
+
+                {% if entry.exercise_type == 'listening' and not include_answers %}
+                <div class="ref-box"><span>▸</span><span><b>Аудио доступно в онлайн-версии курса.</b> Преподаватель включает запись на занятии.</span></div>
+                {% endif %}
+
+                {% if not include_answers and entry.exercise_bank %}
+                <div class="word-bank sans">Варианты для сопоставления: {% for b in entry.exercise_bank %}<span>{{ b }}</span>{% endfor %}</div>
+                {% endif %}
+
+                {% for ei in entry.exercise_items %}
+                <div class="exercise-item">
+                    {% if ei.is_match %}
+                        <span class="exercise-item__q">{{ forloop.counter }}. {{ ei.prompt }} → {% if include_answers %}<strong style="color:var(--ok)">{{ ei.answer }}</strong>{% else %}__________{% endif %}</span>
+                    {% else %}
+                        <span class="exercise-item__q">{{ forloop.counter }}. {{ ei.prompt }}</span>
+                        {% if ei.extra %}<div style="font-size:10pt;color:var(--ink-faint)">{{ ei.extra }}</div>{% endif %}
+                        {% if ei.options %}
+                        <ul class="answers">
+                            {% for opt in ei.options %}
+                            <li {% if include_answers and opt == ei.answer %}class="correct"{% endif %}>
+                                <span class="box box--radio"></span>
+                                <span>{{ opt }}</span>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                        {% elif include_answers and ei.answer %}
+                        <div class="exercise-item__a sans">Ответ: <strong>{{ ei.answer }}</strong></div>
+                        {% elif ei.answer %}
+                        <div class="write-lines"><div></div></div>
+                        {% endif %}
+                    {% endif %}
+                </div>
+                {% empty %}
+                <p class="lesson-summary">В упражнении пока нет заданий.</p>
+                {% endfor %}
+            </article>
+
+          
+            {% elif entry.video %}
+            <article class="block">
+                <div class="block__head">
+                    <span class="block__no sans">{{ forloop.parentloop.counter }}.{{ forloop.counter }}</span>
+                    <h3 class="block__title">{{ entry.video.title }}</h3>
+                    <span class="block__badge sans">Видео</span>
+                </div>
+                <div class="ref-box">
+                    <span>▸</span>
+                    <span>
+                        <b>Видеоурок доступен в онлайн-версии курса.</b>
+                        {% if entry.video.description %} {{ entry.video.description|truncatechars:160 }}{% endif %}
+                        {% if entry.video.video_url %}<br><span class="url sans">{{ entry.video.video_url }}</span>{% endif %}
+                    </span>
+                </div>
+            </article>
+
+         
+            {% elif entry.material %}
+            <article class="block">
+                <div class="block__head">
+                    <span class="block__no sans">{{ forloop.parentloop.counter }}.{{ forloop.counter }}</span>
+                    <h3 class="block__title">{{ entry.item.title }}</h3>
+                    <span class="block__badge sans">Материал</span>
+                </div>
+                <div class="ref-box">
+                    <span>◆</span>
+                    <span><b>Дополнительный материал.</b> Файл доступен в онлайн-версии курса.{% if entry.material.description %} {{ entry.material.description|truncatechars:160 }}{% endif %}</span>
+                </div>
+            </article>
+            {% endif %}
+
+            {% empty %}
+            <p class="lesson-summary">Модуль пока пуст.</p>
+            {% endfor %}
+        </section>
+        {% endfor %}
+
+      
+        <div class="endpage">
+            <div class="endpage__course">{{ course.title }}</div>
+            <p class="sans">Конец документа · {{ teacher.get_full_name|default:teacher.username }} · {% now "Y" %}</p>
+        </div>
+
+    </main>
+</body>
+</html>

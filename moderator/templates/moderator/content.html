@@ -1,0 +1,107 @@
+{% extends 'moderator/base.html' %}
+
+{% block title %}Контент{% endblock %}
+
+{% block content %}
+<h1 class="mod-page-title">Контент платформы</h1>
+<p class="mod-page-sub">Все курсы, видео, тесты, материалы и живые уроки. Курсы можно публиковать и снимать с публикации прямо отсюда.</p>
+
+<div class="mod-grid" style="grid-template-columns:1fr">
+  <div class="mod-card" style="overflow-x:auto">
+    <h3>Курсы ({{ courses|length }})</h3>
+    <table class="mod-table">
+      <thead><tr><th>Название</th><th>Преподаватель</th><th>Студентов</th><th>Статус</th><th>Создан</th><th></th></tr></thead>
+      <tbody>
+        {% for c in courses %}
+        <tr>
+          <td style="font-weight:700">{{ c.title|truncatechars:45 }}</td>
+          <td class="muted"><a href="{% url 'moderator:user_detail' c.teacher.pk %}" style="color:var(--accent)">{{ c.teacher.username }}</a></td>
+          <td>{{ c.students_count|default:"—" }}</td>
+          <td>{% if c.is_published %}<span class="badge badge-green">Опубликован</span>{% else %}<span class="badge badge-gray">Черновик</span>{% endif %}</td>
+          <td class="muted">{{ c.created_at|date:"d.m.Y" }}</td>
+          <td style="white-space:nowrap">
+            <form method="post" action="{% url 'moderator:course_toggle_published' c.pk %}"
+                  onsubmit="return confirm('{% if c.is_published %}Снять курс «{{ c.title }}» с публикации? Студенты потеряют к нему доступ.{% else %}Опубликовать курс «{{ c.title }}»?{% endif %}')">
+              {% csrf_token %}
+              {% if c.is_published %}
+              <button type="submit" class="mod-btn mod-btn-danger" style="padding:6px 12px;font-size:12px">Снять с публикации</button>
+              {% else %}
+              <button type="submit" class="mod-btn" style="padding:6px 12px;font-size:12px;background:var(--good);color:#04170f">Опубликовать</button>
+              {% endif %}
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="muted">Курсов нет</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="mod-grid" style="grid-template-columns:repeat(auto-fit, minmax(340px, 1fr));margin-top:14px">
+  <div class="mod-card">
+    <h3>Последние видеоуроки</h3>
+    <table class="mod-table">
+      {% for v in videos %}
+      <tr>
+        <td style="font-weight:700">{{ v.title|truncatechars:35 }}</td>
+        <td class="muted">{{ v.teacher.username }}</td>
+        <td>
+          {% if v.lesson_kind == 'language' %}<span class="badge badge-blue">Языковое</span>
+          {% else %}<span class="badge badge-gray">{{ v.video_type }}</span>{% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td class="muted">Видео нет</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <div class="mod-card">
+    <h3>Последние тесты</h3>
+    <table class="mod-table">
+      {% for t in tests %}
+      <tr>
+        <td style="font-weight:700">{{ t.title|truncatechars:35 }}</td>
+        <td class="muted">{{ t.teacher.username }}</td>
+        <td class="muted" style="font-size:11px">{{ t.created_at|date:"d.m.Y" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td class="muted">Тестов нет</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <div class="mod-card">
+    <h3>Последние материалы</h3>
+    <table class="mod-table">
+      {% for m in materials %}
+      <tr>
+        <td style="font-weight:700">{{ m.title|truncatechars:35 }}</td>
+        <td class="muted">{{ m.teacher.username }}</td>
+        <td><span class="badge badge-gray">{{ m.material_type }}</span></td>
+      </tr>
+      {% empty %}
+      <tr><td class="muted">Материалов нет</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <div class="mod-card">
+    <h3>Живые уроки</h3>
+    <table class="mod-table">
+      {% for l in live_lessons %}
+      <tr>
+        <td style="font-weight:700">{{ l.title|truncatechars:32 }}</td>
+        <td class="muted">{{ l.teacher.username }}</td>
+        <td><span class="badge badge-blue">{{ l.get_status_display }}</span></td>
+        <td class="muted" style="font-size:11px">{{ l.scheduled_at|date:"d.m.Y H:i" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td class="muted">Живых уроков нет</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}

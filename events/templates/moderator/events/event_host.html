@@ -1,0 +1,414 @@
+{% extends 'moderator/base.html' %}
+
+{% block title %}Проведение — {{ event.title }}{% endblock %}
+
+{% block content %}
+<div class="evh">
+  <style>
+    .evh { --gold:#f2a91e; --gold-dark:#d98f0a; --ink:#eef0f5; --muted:#9aa2b1;
+           --panel:#1b1e27; --panel-2:#232734; --line:#2e3342;
+           --qa:#e21b3c; --qb-c:#1368ce; --qc:#d89e00; --qd:#26890c;
+           --ok:#2ecc71; --bad:#ff5c5c;
+           max-width:960px; margin:0 auto; color:var(--ink); font-family:'Nunito',sans-serif; }
+    .evh * { box-sizing:border-box; font-family:inherit; }
+    .evh .hidden { display:none !important; }
+    .evh .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px;
+                font-size:13px; font-weight:800; padding:10px 18px; border-radius:11px;
+                border:none; cursor:pointer; text-decoration:none; transition:all .15s ease; }
+    .evh .btn-gold { background:var(--gold); color:#181203; box-shadow:0 3px 12px rgba(242,169,30,.3); }
+    .evh .btn-gold:hover { background:var(--gold-dark); transform:translateY(-1px); }
+    .evh .btn-glass { background:rgba(255,255,255,.12); color:#fff; border:1px solid rgba(255,255,255,.18); }
+    .evh .btn-glass:hover { background:rgba(255,255,255,.2); }
+    .evh .btn-sm { padding:7px 12px; font-size:12px; border-radius:9px; }
+
+   
+    .evh .stage { position:relative; overflow:hidden; border-radius:22px; padding:28px;
+      min-height:520px; display:flex; flex-direction:column; color:#fff;
+      background:
+        radial-gradient(ellipse 90% 60% at 50% -10%, rgba(242,169,30,.28), transparent 60%),
+        linear-gradient(165deg,#15161d,#1d1f2b 55%,#242233);
+      border:1px solid #3a3320; box-shadow:0 22px 54px -18px rgba(0,0,0,.7); }
+    .evh .stage-inner { position:relative; z-index:1; flex:1; display:flex; flex-direction:column; }
+    .evh .stage-inner > div:not(.hidden) { flex:1; display:flex; flex-direction:column; justify-content:center; }
+
+    .evh .float-shape { position:absolute; opacity:.1; pointer-events:none; animation:evh-float 7s ease-in-out infinite; }
+    @keyframes evh-float { 0%,100%{transform:translateY(0) rotate(0)} 50%{transform:translateY(-16px) rotate(12deg)} }
+
+   
+    .evh .timer { width:64px; height:64px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+      font-size:22px; font-weight:900; font-variant-numeric:tabular-nums; flex-shrink:0;
+      background:rgba(255,255,255,.1); border:3px solid rgba(255,255,255,.3); transition:border-color .3s, color .3s; }
+    .evh .timer.warn { border-color:var(--gold); color:var(--gold); animation:evh-pulse .9s ease infinite; }
+    .evh .timer.danger { border-color:var(--bad); color:var(--bad); animation:evh-pulse .45s ease infinite; }
+    @keyframes evh-pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.08)} }
+
+   
+    .evh .opt-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    @media (max-width:640px){ .evh .opt-grid { grid-template-columns:1fr; } }
+    .evh .opt-tile { display:flex; align-items:center; gap:11px; padding:14px 16px; border-radius:14px;
+      color:#fff; font-size:14.5px; font-weight:800; box-shadow:0 4px 0 rgba(0,0,0,.28);
+      animation:evh-pop .35s cubic-bezier(.34,1.5,.64,1) backwards; position:relative; overflow:hidden; }
+    @keyframes evh-pop { from { opacity:0; transform:scale(.9) translateY(8px); } to { opacity:1; transform:none; } }
+    .evh .opt-tile.dim { opacity:.35; }
+    .evh .opt-tile.correct { outline:3px solid #fff; box-shadow:0 0 24px rgba(46,204,113,.6); }
+    .evh .opt-shape { flex-shrink:0; width:30px; height:30px; border-radius:9px; background:rgba(0,0,0,.22);
+      display:flex; align-items:center; justify-content:center; }
+    .evh .opt-bar { position:absolute; left:0; bottom:0; height:4px; background:rgba(255,255,255,.75);
+      width:0; transition:width .9s cubic-bezier(.22,1,.36,1); }
+    .evh .opt-count { margin-left:auto; font-size:13px; font-weight:900; background:rgba(0,0,0,.25);
+      border-radius:99px; padding:3px 10px; }
+
+  
+    .evh .prog-track { height:10px; border-radius:99px; background:rgba(255,255,255,.14); overflow:hidden; }
+    .evh .prog-fill { height:100%; border-radius:99px; background:linear-gradient(90deg,var(--gold),#ffd76e);
+      width:0; transition:width .5s cubic-bezier(.22,1,.36,1); }
+
+    
+    .evh .lobby-num { font-size:76px; font-weight:900; line-height:1; font-variant-numeric:tabular-nums;
+      background:linear-gradient(180deg,#fff,#ffd76e); -webkit-background-clip:text; background-clip:text; color:transparent;
+      animation:evh-breathe 2.4s ease infinite; }
+    @keyframes evh-breathe { 0%,100%{transform:scale(1)} 50%{transform:scale(1.04)} }
+
+    .evh .ep-drum { text-align:center; padding:48px 0; }
+    .evh .ep-drum .dots span { display:inline-block; width:11px; height:11px; border-radius:50%;
+      background:#fff; opacity:.35; margin:0 5px; animation:evh-drum .8s ease infinite; }
+    .evh .ep-drum .dots span:nth-child(2) { animation-delay:.14s; }
+    .evh .ep-drum .dots span:nth-child(3) { animation-delay:.28s; }
+    @keyframes evh-drum { 0%,100%{transform:translateY(0);opacity:.35} 50%{transform:translateY(-10px);opacity:1} }
+    .evh .epic-podium { display:flex; align-items:flex-end; justify-content:center; gap:16px; margin:14px 0 10px; min-height:265px; }
+    .evh .ep-col { width:150px; max-width:31%; text-align:center; opacity:0; transform:translateY(34px) scale(.92);
+      transition:opacity .5s ease, transform .65s cubic-bezier(.34,1.45,.64,1); }
+    .evh .ep-col.show { opacity:1; transform:translateY(0) scale(1); }
+    .evh .ep-crown { font-size:32px; line-height:1; margin-bottom:4px; opacity:0;
+      transform:translateY(-30px) scale(.3) rotate(-18deg); transition:all .55s cubic-bezier(.34,1.7,.64,1) .4s; }
+    .evh .ep-col.show .ep-crown { opacity:1; transform:translateY(0) scale(1) rotate(0); }
+    .evh .ep-ava { width:48px; height:48px; border-radius:50%; margin:0 auto 6px; display:flex; align-items:center;
+      justify-content:center; font-weight:900; font-size:19px; background:rgba(255,255,255,.18); border:2px solid rgba(255,255,255,.4); object-fit:cover; }
+    .evh .ep-col.win .ep-ava { border-color:#ffd233; box-shadow:0 0 0 4px rgba(255,210,51,.3), 0 0 28px rgba(255,210,51,.55);
+      animation:evh-glow 1.8s ease infinite; }
+    @keyframes evh-glow { 0%,100%{box-shadow:0 0 0 4px rgba(255,210,51,.3),0 0 28px rgba(255,210,51,.55)} 50%{box-shadow:0 0 0 6px rgba(255,210,51,.45),0 0 40px rgba(255,210,51,.8)} }
+    .evh .ep-name { font-size:13.5px; font-weight:900; margin:0 0 2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .evh .ep-pts { font-size:12.5px; font-weight:800; opacity:.8; margin:0; font-variant-numeric:tabular-nums; }
+    .evh .ep-bar { border-radius:14px 14px 0 0; margin:8px auto 0; width:100%; height:0; position:relative; overflow:hidden;
+      display:flex; align-items:flex-start; justify-content:center; padding-top:11px; font-size:25px; font-weight:900;
+      transition:height .8s cubic-bezier(.22,1.2,.36,1); box-shadow:0 -6px 22px rgba(0,0,0,.25) inset; }
+    .evh .ep-bar::after { content:''; position:absolute; inset:0;
+      background:linear-gradient(115deg,transparent 32%,rgba(255,255,255,.4) 50%,transparent 68%); transform:translateX(-130%); }
+    .evh .ep-col.show .ep-bar::after { animation:evh-shine 1.5s ease .75s; }
+    @keyframes evh-shine { to { transform:translateX(130%); } }
+
+    .evh .lb-row { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:11px;
+      background:rgba(255,255,255,.07); margin-bottom:7px; animation:evh-pop .3s cubic-bezier(.34,1.5,.64,1) backwards; }
+    .evh .lb-ava { width:26px; height:26px; border-radius:50%; flex-shrink:0; background:rgba(255,255,255,.16);
+      display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:900; object-fit:cover; }
+
+   
+    .evh .confetti-bit { position:absolute; top:-12px; width:9px; height:9px; z-index:5; pointer-events:none;
+      animation:evh-fall linear forwards; }
+    @keyframes evh-fall { to { transform:translateY(620px) rotate(660deg); opacity:0; } }
+  </style>
+
+  <a href="{% url 'events:manage' %}"
+     style="display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:800;color:var(--muted);text-decoration:none;margin-bottom:12px;">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    Ко всем ивентам
+  </a>
+
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px;">
+    <div>
+      <h1 style="font-size:20px;font-weight:800;margin:0 0 2px;">{{ event.title }}</h1>
+      <p style="font-size:12.5px;color:var(--muted);font-weight:700;margin:0;">
+        {{ event.scheduled_at|date:"d.m.Y H:i" }}{% if event.prize_note %} · На кону: {{ event.prize_note }}{% endif %}
+      </p>
+    </div>
+    <span id="connBadge" style="font-size:12px;font-weight:800;padding:6px 13px;border-radius:99px;background:var(--panel-2);border:1px solid var(--line);color:var(--muted);">Подключение…</span>
+  </div>
+
+  <div class="stage">
+    <svg class="float-shape" style="top:28px;left:26px;animation-delay:0s;" width="34" height="34" viewBox="0 0 24 24" fill="#ffd76e"><polygon points="12 3 22 21 2 21"/></svg>
+    <svg class="float-shape" style="top:66px;right:38px;animation-delay:1.6s;" width="28" height="28" viewBox="0 0 24 24" fill="#ffd76e"><polygon points="12 2 22 12 12 22 2 12"/></svg>
+    <svg class="float-shape" style="bottom:76px;left:50px;animation-delay:3.1s;" width="26" height="26" viewBox="0 0 24 24" fill="#ffd76e"><circle cx="12" cy="12" r="9"/></svg>
+    <svg class="float-shape" style="bottom:38px;right:66px;animation-delay:4.5s;" width="30" height="30" viewBox="0 0 24 24" fill="#ffd76e"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+
+    <div class="stage-inner">
+     
+      <div id="stLobby">
+        <div style="text-align:center;">
+          <p style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.12em;color:#ffd76e;margin:0 0 6px;">Лобби чемпионата</p>
+          <p style="font-size:24px;font-weight:900;margin:0 0 18px;">{{ event.title }}</p>
+          <p class="lobby-num" id="lobbyCount">0</p>
+          <p style="font-size:12.5px;font-weight:700;opacity:.7;margin:6px 0 24px;">участников присоединилось</p>
+          <button id="startBtn" class="btn btn-gold" style="font-size:14px;padding:13px 30px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            Стартовать чемпионат
+          </button>
+          <p style="font-size:12px;font-weight:700;opacity:.55;margin:16px 0 0;">
+            Участники видят ивент в разделе «Ивенты». Дождитесь всех — счётчик обновляется живьём.
+          </p>
+        </div>
+      </div>
+
+      
+      <div id="stQuestion" class="hidden">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap;">
+          <span id="qCounter" style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#ffd76e;"></span>
+          <div id="qTimer" class="timer">—</div>
+        </div>
+        <p id="qText" style="font-size:21px;font-weight:900;margin:0 0 16px;text-balance:balance;"></p>
+        <div style="margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:800;opacity:.75;margin-bottom:5px;">
+            <span>Ответили</span><span id="progLabel">0 / 0</span>
+          </div>
+          <div class="prog-track"><div id="progFill" class="prog-fill"></div></div>
+        </div>
+        <div id="qOptions" class="opt-grid"></div>
+        <div style="display:flex;gap:8px;margin-top:18px;flex-wrap:wrap;">
+          <button id="revealBtn" class="btn btn-glass btn-sm">Показать ответ</button>
+          <button id="nextBtn" class="btn btn-gold btn-sm hidden">Следующий вопрос →</button>
+          <button id="resultsBtn" class="btn btn-glass btn-sm hidden">Показать итоги</button>
+        </div>
+      </div>
+
+      
+      <div id="stFinale" class="hidden">
+        <p style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;opacity:.65;margin:0 0 4px;text-align:center;">Итоги чемпионата</p>
+        <div id="lbDrum" class="ep-drum">
+          <p style="font-size:20px;font-weight:900;margin:0 0 14px;">Барабанная дробь…</p>
+          <div class="dots"><span></span><span></span><span></span></div>
+        </div>
+        <div id="lbPodium" class="epic-podium hidden"></div>
+        <div id="lbList" style="margin-bottom:14px;"></div>
+        <div id="lbActions" style="text-align:center;" class="hidden">
+          <p id="lbTotal" style="font-size:12.5px;font-weight:700;opacity:.7;margin:0 0 12px;"></p>
+          <button id="endBtn" class="btn btn-gold btn-sm">Завершить и сохранить итоги</button>
+          <a href="{% url 'events:manage' %}" class="btn btn-glass btn-sm hidden" id="doneLink">Готово — ко всем ивентам</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{{ questions_json|json_script:"event-questions" }}
+
+<script>
+(function () {
+  'use strict';
+  const EVENT_ID = {{ event.pk }};
+  let questions = [];
+  try {
+    questions = JSON.parse(document.getElementById('event-questions').textContent);
+    if (typeof questions === 'string') questions = JSON.parse(questions);
+  } catch (err) { questions = []; }
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  function avaHtml(p, cls) {
+    if (p && p.avatar) {
+      return `<img class="${cls}" src="${esc(p.avatar)}" alt="" style="object-fit:cover;" onerror="this.outerHTML='<span class=&quot;${cls}&quot;>${esc((p.name || '?').charAt(0).toUpperCase())}</span>'">`;
+    }
+    return `<span class="${cls}">${esc((p && p.name || '?').charAt(0).toUpperCase())}</span>`;
+  }
+
+  const COLORS = ['#e21b3c', '#1368ce', '#d89e00', '#26890c'];
+  const SHAPES = [
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><polygon points="12 3 22 21 2 21"/></svg>',
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><polygon points="12 2 22 12 12 22 2 12"/></svg>',
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="12" r="9"/></svg>',
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>',
+  ];
+
+  function showPane(id) {
+    ['stLobby', 'stQuestion', 'stFinale'].forEach((p) => $(p).classList.toggle('hidden', p !== id));
+  }
+
+  function confetti(dur = 2600) {
+    const stage = document.querySelector('.evh .stage');
+    const colors = ['#ffd233', '#f2a91e', '#e21b3c', '#1368ce', '#2ecc71', '#fff'];
+    for (let i = 0; i < 90; i++) {
+      const bit = document.createElement('div');
+      bit.className = 'confetti-bit';
+      bit.style.left = `${Math.random() * 100}%`;
+      bit.style.background = colors[Math.floor(Math.random() * colors.length)];
+      bit.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+      bit.style.animationDuration = `${1.6 + Math.random() * 1.6}s`;
+      bit.style.animationDelay = `${Math.random() * 0.7}s`;
+      stage.appendChild(bit);
+      setTimeout(() => bit.remove(), dur + 1500);
+    }
+  }
+
+  
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  let ws = null;
+  let qTimerInterval = null;
+  let currentTotal = 0;
+
+  function connect() {
+    ws = new WebSocket(`${proto}://${location.host}/ws/events/${EVENT_ID}/`);
+    ws.onopen = () => {
+      $('connBadge').textContent = 'В эфире';
+      $('connBadge').style.color = 'var(--ok)';
+    };
+    ws.onclose = () => {
+      $('connBadge').textContent = 'Переподключение…';
+      $('connBadge').style.color = 'var(--muted)';
+      setTimeout(connect, 2500);
+    };
+    ws.onmessage = (e) => {
+      let msg;
+      try { msg = JSON.parse(e.data); } catch (err) { return; }
+      const d = msg.data || {};
+      switch (msg.type) {
+        case 'state': onState(d); break;
+        case 'lobby_update': $('lobbyCount').textContent = d.count; break;
+        case 'event_started': showPane('stLobby'); $('lobbyCount').textContent = d.count; break;
+        case 'question_start': onQuestion(d); break;
+        case 'answer_progress': onProgress(d); break;
+        case 'question_reveal': onReveal(d); break;
+        case 'event_leaderboard': onFinale(d, false); break;
+        case 'event_ended': onFinale(d, true); break;
+      }
+    };
+  }
+  function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
+
+  function onState(d) {
+    $('lobbyCount').textContent = d.count || 0;
+    if (d.status === 'live' && d.current_question) {
+      onQuestion(d.current_question, d.current_question.remaining);
+    }
+  }
+
+  
+  function onQuestion(d, remainingOverride) {
+    showPane('stQuestion');
+    $('nextBtn').classList.add('hidden');
+    $('resultsBtn').classList.add('hidden');
+    $('revealBtn').classList.remove('hidden');
+    $('qCounter').textContent = `Вопрос ${d.index + 1} из ${d.total}`;
+    $('qText').textContent = d.text;
+    $('progFill').style.width = '0';
+    $('progLabel').textContent = `0 / ${currentTotal || '—'}`;
+    $('qOptions').innerHTML = d.options.map((o, i) => `
+      <div class="opt-tile" style="background:${COLORS[i]};animation-delay:${i * 90}ms;" data-idx="${i}">
+        <span class="opt-shape">${SHAPES[i]}</span>
+        <span style="flex:1;min-width:0;">${esc(o.text)}</span>
+        <span class="opt-count hidden">0</span>
+        <span class="opt-bar"></span>
+      </div>`).join('');
+    startTimer(remainingOverride != null ? remainingOverride : d.time_limit);
+  }
+
+  function startTimer(seconds) {
+    clearInterval(qTimerInterval);
+    let left = Math.ceil(seconds);
+    const el = $('qTimer');
+    const tick = () => {
+      el.textContent = left;
+      el.classList.toggle('warn', left <= 10 && left > 5);
+      el.classList.toggle('danger', left <= 5);
+      if (left <= 0) { clearInterval(qTimerInterval); send({ action: 'reveal' }); }
+      left -= 1;
+    };
+    tick();
+    qTimerInterval = setInterval(tick, 1000);
+  }
+
+  function onProgress(d) {
+    currentTotal = d.total;
+    $('progLabel').textContent = `${d.answered} / ${d.total}`;
+    $('progFill').style.width = d.total ? `${Math.round(d.answered / d.total * 100)}%` : '0';
+  }
+
+  function onReveal(d) {
+    clearInterval(qTimerInterval);
+    $('qTimer').textContent = '✓';
+    $('qTimer').classList.remove('warn', 'danger');
+    $('revealBtn').classList.add('hidden');
+    $('nextBtn').classList.remove('hidden');
+    $('resultsBtn').classList.remove('hidden');
+    const tiles = [...document.querySelectorAll('#qOptions .opt-tile')];
+    const totalAns = (d.distribution || []).reduce((a, b) => a + b, 0) || 1;
+    tiles.forEach((t, i) => {
+      const n = (d.distribution || [])[i] || 0;
+      const cnt = t.querySelector('.opt-count');
+      cnt.classList.remove('hidden');
+      cnt.textContent = n;
+      t.querySelector('.opt-bar').style.width = `${Math.round(n / totalAns * 100)}%`;
+      if (i === d.correct_index) t.classList.add('correct');
+      else t.classList.add('dim');
+    });
+  }
+
+  
+  function onFinale(d, ended) {
+    clearInterval(qTimerInterval);
+    const MEDALS = ['🥇', '🥈', '🥉'];
+    const top3 = (d.top || []).slice(0, 3);
+    const byRank = (r) => top3.find((p) => p.rank === r);
+    const podiumCfg = [
+      { r: 2, h: 96, c: 'linear-gradient(180deg,#c9d1e0,#8e9bb4)' },
+      { r: 1, h: 138, c: 'linear-gradient(180deg,#ffd233,#e8a13c)' },
+      { r: 3, h: 68, c: 'linear-gradient(180deg,#e0a877,#c98d5c)' },
+    ];
+    $('lbPodium').innerHTML = podiumCfg.map((cfg) => {
+      const p = byRank(cfg.r);
+      if (!p) return `<div class="ep-col" data-rank="${cfg.r}"></div>`;
+      return `<div class="ep-col ${p.rank === 1 ? 'win' : ''}" data-rank="${p.rank}">
+        ${p.rank === 1 ? '<div class="ep-crown">👑</div>' : ''}
+        ${avaHtml(p, 'ep-ava')}
+        <p class="ep-name">${esc(p.name)}</p>
+        <p class="ep-pts">${p.score.toLocaleString('ru-RU')}</p>
+        <div class="ep-bar" data-h="${cfg.h}" style="background:${cfg.c};">${MEDALS[p.rank - 1] || p.rank}</div>
+      </div>`;
+    }).join('');
+    $('lbList').innerHTML = '';
+    $('lbDrum').classList.remove('hidden');
+    $('lbPodium').classList.add('hidden');
+    $('lbActions').classList.add('hidden');
+    showPane('stFinale');
+    if (ended) {
+      $('endBtn').classList.add('hidden');
+      $('doneLink').classList.remove('hidden');
+    }
+
+    const revealPlace = (rank) => {
+      const col = document.querySelector(`#lbPodium .ep-col[data-rank="${rank}"]`);
+      if (!col || !col.children.length) return;
+      col.classList.add('show');
+      const bar = col.querySelector('.ep-bar');
+      if (bar) requestAnimationFrame(() => { bar.style.height = `${bar.dataset.h}px`; });
+      if (rank === 1) confetti();
+    };
+    const T = 1600;
+    setTimeout(() => { $('lbDrum').classList.add('hidden'); $('lbPodium').classList.remove('hidden'); }, T - 100);
+    setTimeout(() => revealPlace(3), T);
+    setTimeout(() => revealPlace(2), T + 1500);
+    setTimeout(() => revealPlace(1), T + 3000);
+    setTimeout(() => {
+      $('lbTotal').textContent = `Всего участников: ${d.total}. Показан топ-${(d.top || []).length}. Полные итоги сохраняются для каждого участника.`;
+      $('lbList').innerHTML = (d.top || []).map((p, i) => `
+        <div class="lb-row" style="animation-delay:${Math.min(i * 60, 600)}ms;">
+          <span style="width:26px;font-size:12.5px;font-weight:900;opacity:.7;">${p.rank}</span>
+          ${avaHtml(p, 'lb-ava')}
+          <span style="flex:1;font-size:13.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(p.name)}</span>
+          <span style="font-size:11.5px;font-weight:700;opacity:.65;">верных: ${p.correct_count}</span>
+          <span style="font-size:14px;font-weight:900;">${p.score.toLocaleString('ru-RU')}</span>
+        </div>`).join('');
+      $('lbActions').classList.remove('hidden');
+    }, T + 4200);
+  }
+
+
+  $('startBtn').addEventListener('click', () => { send({ action: 'start_event' }); send({ action: 'next_question' }); });
+  $('revealBtn').addEventListener('click', () => send({ action: 'reveal' }));
+  $('nextBtn').addEventListener('click', () => send({ action: 'next_question' }));
+  $('resultsBtn').addEventListener('click', () => send({ action: 'show_results' }));
+  $('endBtn').addEventListener('click', () => send({ action: 'end_event' }));
+
+  connect();
+})();
+</script>
+{% endblock %}

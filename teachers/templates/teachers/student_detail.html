@@ -1,0 +1,373 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+{% load static %}
+
+{% block title %}{{ student_display_name }} — Прогресс{% endblock %}
+
+{% block extra_css %}
+<style>
+.sd-page, .sd-page * { box-sizing: border-box; }
+
+.sd-page {
+    --accent-dark: var(--accent);
+    --ok: #16a34a; --ok-soft: #f0fdf4;
+    --warn: #b45309; --warn-soft: #fffbeb;
+    --bad: #dc2626; --bad-soft: #fef2f2;
+    --text: var(--text-main);
+    --card: var(--surface);
+    --shadow: 0 1px 2px rgba(16,17,26,.04), 0 4px 14px rgba(16,17,26,.04);
+}
+html.dark .sd-page {
+    --ok: #4ade80; --ok-soft: rgba(34,197,94,.16);
+    --warn: #fbbf24; --warn-soft: rgba(245,158,11,.16);
+    --bad: #f87171; --bad-soft: rgba(239,68,68,.16);
+    --shadow: 0 1px 2px rgba(0,0,0,.25), 0 4px 14px rgba(0,0,0,.18);
+}
+
+.num { font-variant-numeric: tabular-nums; }
+
+.page-header { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+.back-btn { width: 36px; height: 36px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: var(--text-muted); text-decoration: none; transition: all .15s; flex-shrink: 0; }
+.back-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+.student-avatar {
+    width: 52px; height: 52px; border-radius: 14px; background: var(--accent-soft);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px; font-weight: 800; color: var(--accent-dark);
+    flex-shrink: 0; letter-spacing: .02em; overflow: hidden;
+}
+.student-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.header-title { font-size: 19px; font-weight: 800; color: var(--text); line-height: 1.2; letter-spacing: -.01em; }
+.header-sub { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-top: 3px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.header-sub .sep { color: var(--text-faint); }
+.header-sub .username { color: var(--accent-dark); font-weight: 700; }
+
+.header-course { margin-left: auto; flex-shrink: 0; text-align: right; }
+.header-course-label { font-size: 10.5px; font-weight: 700; color: var(--text-faint); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 3px; }
+.header-course-name { font-size: 13px; font-weight: 700; color: var(--text); }
+
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); }
+
+.metrics { display: grid; grid-template-columns: repeat(4, 1fr); margin-bottom: 20px; overflow: hidden; }
+.metric { padding: 18px 22px; position: relative; }
+.metric + .metric::before { content: ''; position: absolute; left: 0; top: 16px; bottom: 16px; width: 1px; background: var(--border); }
+.metric-label { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px; }
+.metric-val { font-size: 24px; font-weight: 800; color: var(--text); line-height: 1.1; letter-spacing: -.02em; }
+.metric-val .dim { font-size: 14px; font-weight: 700; color: var(--text-faint); }
+.metric-val.sm { font-size: 15px; padding-top: 5px; }
+@media (max-width: 860px) {
+    .metrics { grid-template-columns: 1fr 1fr; }
+    .metric:nth-child(3)::before { display: none; }
+    .metric:nth-child(n+3) { border-top: 1px solid var(--border); }
+}
+
+.section-title { font-size: 13.5px; font-weight: 800; color: var(--text); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; letter-spacing: -.005em; }
+.section-title svg { color: var(--text-faint); flex-shrink: 0; }
+
+.chart-row { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 20px; }
+@media (max-width: 768px) { .chart-row { grid-template-columns: 1fr; } }
+
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 768px) { .two-col { grid-template-columns: 1fr; } }
+
+.prog-track { height: 6px; background: var(--track); border-radius: 99px; overflow: hidden; margin: 8px 0 14px; }
+.prog-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width .5s ease; }
+
+.module-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+.module-name { font-size: 13px; font-weight: 800; color: var(--text); }
+.module-count { font-size: 11.5px; font-weight: 700; color: var(--text-muted); }
+.module-count b { color: var(--accent-dark); font-weight: 800; }
+
+.items-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; }
+.lesson-chip { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border); background: var(--card); transition: border-color .15s; min-width: 0; }
+.lesson-chip.done { background: var(--accent-softer); border-color: var(--accent-soft); }
+.chip-icon { width: 20px; height: 20px; border-radius: 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.lesson-chip.done .chip-icon { background: var(--accent-soft); color: var(--accent); }
+.lesson-chip:not(.done) .chip-icon { background: var(--track); color: var(--text-faint); }
+.chip-title { font-size: 11.5px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip-type { font-size: 10px; color: var(--text-muted); font-weight: 600; }
+.chip-score { font-size: 10.5px; font-weight: 800; color: var(--accent-dark); margin-left: auto; flex-shrink: 0; }
+
+.activity-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 2px; border-bottom: 1px solid var(--border); }
+.activity-row:last-child { border-bottom: none; padding-bottom: 2px; }
+.activity-row:first-of-type { padding-top: 2px; }
+.act-title { font-size: 13px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.act-date { font-size: 11px; color: var(--text-muted); margin-top: 2px; font-weight: 600; }
+
+.score-badge { font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 7px; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.score-badge.high { background: var(--ok-soft); color: var(--ok); }
+.score-badge.mid { background: var(--warn-soft); color: var(--warn); }
+.score-badge.low { background: var(--bad-soft); color: var(--bad); }
+
+.type-legend { display: flex; flex-direction: column; gap: 7px; margin-top: 14px; }
+.type-leg-item { display: flex; align-items: center; font-size: 12px; }
+.type-leg-dot { width: 8px; height: 8px; border-radius: 2px; margin-right: 9px; flex-shrink: 0; }
+.type-leg-name { font-weight: 700; color: var(--text); flex: 1; }
+.type-leg-val { font-weight: 700; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+.empty-state { text-align: center; padding: 28px 0; font-size: 13px; color: var(--text-muted); font-weight: 600; }
+.empty-state svg { margin: 0 auto 8px; display: block; opacity: .3; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="sd-page" style="max-width:980px;margin:0 auto">
+
+    <div class="page-header">
+        <a href="{% url 'teachers:course_progress_detail' course.id %}" class="back-btn" aria-label="Назад к курсу">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </a>
+
+        <div class="student-avatar">
+            {% if student_avatar_url %}
+            <img src="{{ student_avatar_url }}" alt="{{ student_display_name }}">
+            {% else %}
+            {{ student_initials }}
+            {% endif %}
+        </div>
+
+        <div style="min-width:0">
+            <h1 class="header-title">{{ student_display_name }}</h1>
+            <div class="header-sub">
+                {% if student.email %}<span>{{ student.email }}</span>{% endif %}
+                {% if student_show_username %}
+                    {% if student.email %}<span class="sep">·</span>{% endif %}
+                    <span class="username">@{{ student_username }}</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="header-course">
+            <div class="header-course-label">Курс</div>
+            <div class="header-course-name">{{ course.title }}</div>
+        </div>
+    </div>
+
+    <div class="card metrics">
+        <div class="metric">
+            <div class="metric-label">Общий прогресс</div>
+            <div class="metric-val num">{{ progress_percentage }}<span class="dim">%</span></div>
+        </div>
+        <div class="metric">
+            <div class="metric-label">Заданий выполнено</div>
+            <div class="metric-val num">{{ completed_items }}<span class="dim">/{{ total_items }}</span></div>
+        </div>
+        <div class="metric">
+            <div class="metric-label">Средний балл</div>
+            <div class="metric-val num">{{ avg_score }}<span class="dim">%</span></div>
+        </div>
+        <div class="metric">
+            <div class="metric-label">Последняя активность</div>
+            <div class="metric-val sm num">{{ enrollment.last_accessed|date:"d.m.Y"|default:"—" }}</div>
+        </div>
+    </div>
+
+    <div class="chart-row">
+        <div class="card" style="padding:20px 22px">
+            <div class="section-title">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>
+                Динамика баллов
+            </div>
+            <div style="position:relative;height:230px">
+                <canvas id="scoreChart" role="img" aria-label="Динамика баллов студента"></canvas>
+            </div>
+        </div>
+        <div class="card" style="padding:20px 22px">
+            <div class="section-title">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.4 4.2"/></svg>
+                По типам заданий
+            </div>
+            <div style="position:relative;height:150px">
+                <canvas id="typeChart" role="img" aria-label="Выполнение по типам заданий"></canvas>
+            </div>
+            <div class="type-legend" id="typeLegend"></div>
+        </div>
+    </div>
+
+    <div class="card" style="padding:20px 22px;margin-bottom:20px">
+        <div class="section-title">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8.2v7.6a2 2 0 0 1-1 1.73l-7 3.9a2 2 0 0 1-2 0l-7-3.9a2 2 0 0 1-1-1.73V8.2a2 2 0 0 1 1-1.73l7-3.9a2 2 0 0 1 2 0l7 3.9a2 2 0 0 1 1 1.73Z"/><path d="M3.3 7.3 12 12l8.7-4.7"/><path d="M12 12v9.5"/></svg>
+            Прогресс по модулям
+        </div>
+        {% for module in modules_data %}
+        <div style="margin-bottom:{% if not forloop.last %}26px{% else %}0{% endif %}">
+            <div class="module-head">
+                <div class="module-name">{{ module.title }}</div>
+                <div class="module-count num">{{ module.completed_count }}/{{ module.total_count }} &nbsp;·&nbsp; <b>{% if module.total_count %}{% widthratio module.completed_count module.total_count 100 %}{% else %}0{% endif %}%</b></div>
+            </div>
+            <div class="prog-track"><div class="prog-fill" style="width:{% if module.total_count %}{% widthratio module.completed_count module.total_count 100 %}{% else %}0{% endif %}%"></div></div>
+            <div class="items-grid">
+                {% for item in module.items %}
+                <div class="lesson-chip {% if item.is_completed %}done{% endif %}">
+                    <div class="chip-icon">
+                        {% if item.is_completed %}
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        {% else %}
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round"><circle cx="12" cy="12" r="9"/></svg>
+                        {% endif %}
+                    </div>
+                    <div style="min-width:0;flex:1"><div class="chip-title">{{ item.title }}</div><div class="chip-type">{{ item.type }}</div></div>
+                    {% if item.score > 0 %}<span class="chip-score num">{{ item.score }}%</span>{% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% empty %}
+        <div class="empty-state">Нет данных по модулям</div>
+        {% endfor %}
+    </div>
+
+    <div class="two-col">
+        <div class="card" style="padding:20px 22px">
+            <div class="section-title">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                Последние упражнения
+            </div>
+            {% for attempt in exercise_attempts %}
+            <div class="activity-row">
+                <div style="min-width:0;flex:1">
+                    <div class="act-title">{{ attempt.exercise.title }}</div>
+                    <div class="act-date num">{{ attempt.completed_at|date:"d.m.Y · H:i" }}</div>
+                </div>
+                <span class="score-badge {% if attempt.percent >= 80 %}high{% elif attempt.percent >= 60 %}mid{% else %}low{% endif %}">{{ attempt.percent }}%</span>
+            </div>
+            {% empty %}
+            <div class="empty-state"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>Нет выполненных упражнений</div>
+            {% endfor %}
+        </div>
+        <div class="card" style="padding:20px 22px">
+            <div class="section-title">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                Результаты тестов
+            </div>
+            {% for attempt in test_attempts %}
+            <div class="activity-row">
+                <div style="min-width:0;flex:1">
+                    <div class="act-title">{{ attempt.test.title }}</div>
+                    <div class="act-date num">{{ attempt.completed_at|date:"d.m.Y · H:i" }}</div>
+                </div>
+                <div style="text-align:right;flex-shrink:0">
+                    <span class="score-badge {% if attempt.percentage >= 80 %}high{% elif attempt.percentage >= 60 %}mid{% else %}low{% endif %}">{{ attempt.percentage }}%</span>
+                    <div class="num" style="font-size:10.5px;color:var(--text-muted);margin-top:3px;font-weight:600">{{ attempt.score }}/{{ attempt.max_score }}</div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="empty-state"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Нет пройденных тестов</div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script>
+function chartTheme() {
+    const isDark = document.documentElement.classList.contains('dark');
+    return {
+        accent: isDark ? '#9384ff' : '#7c6aff',
+        ticks: isDark ? '#6c7488' : '#9aa4af',
+        grid: isDark ? 'rgba(237,238,244,.06)' : 'rgba(23,23,43,.05)',
+        point: isDark ? '#1b1c26' : '#ffffff',
+        surface: isDark ? '#1b1c26' : '#ffffff',
+        tooltipBg: isDark ? '#232430' : '#17172b',
+        tooltipBody: isDark ? '#aeb4c6' : '#c9c9d6'
+    };
+}
+let T = chartTheme();
+const ACCENT = T.accent;
+const TOOLTIP = {
+    backgroundColor: T.tooltipBg, titleColor: '#fff', bodyColor: T.tooltipBody,
+    borderWidth: 0, padding: 11, cornerRadius: 9, displayColors: false,
+    titleFont: { family: 'Nunito', weight: '800', size: 12 },
+    bodyFont: { family: 'Nunito', weight: '600', size: 12 }
+};
+const TICKS = { color: T.ticks, font: { size: 11, family: 'Nunito', weight: '700' } };
+
+const scoreData = {{ score_timeline|safe }};
+const scTitle = scoreData.map(d => d.title);
+
+let scoreChart = null;
+if (scoreData.length) {
+    scoreChart = new Chart(document.getElementById('scoreChart'), {
+        type: 'line',
+        data: { labels: scoreData.map(d => d.label), datasets: [{
+            data: scoreData.map(d => d.score),
+            borderColor: ACCENT, borderWidth: 2, tension: .35, fill: true,
+            pointRadius: 3, pointHoverRadius: 5,
+            pointBackgroundColor: T.point, pointBorderColor: ACCENT, pointBorderWidth: 2,
+            backgroundColor: (c) => {
+                const { ctx, chartArea } = c.chart;
+                if (!chartArea) return 'transparent';
+                const g = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+                g.addColorStop(0, ACCENT + '2e'); g.addColorStop(1, ACCENT + '00');
+                return g;
+            }
+        }]},
+        options: { responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: 'index' },
+            plugins: { legend: { display: false }, tooltip: { ...TOOLTIP,
+                callbacks: {
+                    title: (items) => scTitle[items[0].dataIndex] || items[0].label,
+                    label: (item) => 'Балл: ' + item.formattedValue + '%'
+                } } },
+            scales: {
+                x: { grid: { display: false }, border: { display: false }, ticks: { ...TICKS, maxTicksLimit: 8 } },
+                y: { beginAtZero: true, max: 100, grid: { color: T.grid }, border: { display: false }, ticks: { ...TICKS, stepSize: 25 } }
+            } }
+    });
+} else {
+    document.getElementById('scoreChart').closest('div').innerHTML = '<div class="empty-state" style="padding:70px 0"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>Пока нет баллов для графика</div>';
+}
+
+const typeDist = {{ type_distribution|safe }};
+const typeDone = {{ type_completed|safe }};
+const TYPE_LABELS = { lesson: 'Уроки', exercise: 'Упражнения', test: 'Тесты', video: 'Видео', material: 'Материалы', other: 'Прочее' };
+const ACCENT_SCALE = ['#4d3cb7', '#6c5ce7', '#9487f0', '#bcb3f6', '#8b93a8', '#5d6478'];
+
+const typeKeys = Object.keys(typeDist).filter(k => typeDist[k] > 0);
+let typeChart = null;
+if (typeKeys.length) {
+    const colors = typeKeys.map((k, i) => ACCENT_SCALE[i % ACCENT_SCALE.length]);
+    typeChart = new Chart(document.getElementById('typeChart'), {
+        type: 'doughnut',
+        data: { labels: typeKeys.map(k => TYPE_LABELS[k]), datasets: [{
+            data: typeKeys.map(k => typeDist[k]),
+            backgroundColor: colors, borderWidth: 2, borderColor: T.surface, hoverOffset: 4
+        }]},
+        options: { responsive: true, maintainAspectRatio: false, cutout: '70%',
+            plugins: { legend: { display: false }, tooltip: { ...TOOLTIP,
+                callbacks: { label: (item) => {
+                    const k = typeKeys[item.dataIndex];
+                    return ` ${typeDone[k]}/${typeDist[k]} выполнено`;
+                } } } } }
+    });
+    document.getElementById('typeLegend').innerHTML = typeKeys.map((k, i) => `
+        <div class="type-leg-item"><span class="type-leg-dot" style="background:${colors[i]}"></span>
+        <span class="type-leg-name">${TYPE_LABELS[k]}</span><span class="type-leg-val">${typeDone[k]}/${typeDist[k]}</span></div>`).join('');
+} else {
+    document.getElementById('typeChart').closest('.card').querySelector('div[style*="height:150px"]').innerHTML = '<div class="empty-state" style="padding:40px 0">Нет заданий</div>';
+}
+
+new MutationObserver(() => {
+    T = chartTheme();
+    if (scoreChart) {
+        const ds = scoreChart.data.datasets[0];
+        ds.borderColor = T.accent;
+        ds.pointBackgroundColor = T.point;
+        ds.pointBorderColor = T.accent;
+        scoreChart.options.scales.x.ticks.color = T.ticks;
+        scoreChart.options.scales.y.ticks.color = T.ticks;
+        scoreChart.options.scales.y.grid.color = T.grid;
+        scoreChart.options.plugins.tooltip.backgroundColor = T.tooltipBg;
+        scoreChart.options.plugins.tooltip.bodyColor = T.tooltipBody;
+        scoreChart.update('none');
+    }
+    if (typeChart) {
+        typeChart.data.datasets[0].borderColor = T.surface;
+        typeChart.options.plugins.tooltip.backgroundColor = T.tooltipBg;
+        typeChart.options.plugins.tooltip.bodyColor = T.tooltipBody;
+        typeChart.update('none');
+    }
+}).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+</script>
+{% endblock %}

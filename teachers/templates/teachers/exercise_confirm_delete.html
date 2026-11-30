@@ -1,0 +1,122 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+{% load static %}
+
+{% block title %}Удалить упражнение — {{ exercise.title }}{% endblock %}
+{% block page_title %}Удаление упражнения{% endblock %}
+
+{% block extra_css %}
+<style>
+    .del-wrap { max-width: 620px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+    .del-back {
+        display: inline-flex; align-items: center; gap: 6px;
+        font-size: 13px; font-weight: 700; color: var(--text-muted); text-decoration: none; transition: color .15s;
+    }
+    .del-back:hover { color: var(--accent); }
+
+    .del-card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; }
+    .del-card__head {
+        display: flex; align-items: center; gap: 14px;
+        padding: 20px 24px; background: var(--danger-soft); border-bottom: 1px solid #ffd6d6;
+    }
+    html.dark .del-card__head { border-bottom-color: rgba(224,81,81,.3); }
+    .del-card__icon {
+        width: 44px; height: 44px; border-radius: 13px; flex-shrink: 0;
+        background: #fff; display: flex; align-items: center; justify-content: center;
+    }
+    html.dark .del-card__icon { background: rgba(255,255,255,.08); }
+    .del-card__title { font-size: 18px; font-weight: 900; color: var(--danger-text); }
+    .del-card__sub { font-size: 13px; font-weight: 600; color: var(--danger-text); opacity: .8; margin-top: 2px; }
+
+    .del-body { padding: 22px 24px; display: flex; flex-direction: column; gap: 16px; }
+
+    .del-obj { background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+    .del-obj__title { font-size: 15px; font-weight: 800; color: var(--text-main); }
+    .del-obj__desc { font-size: 13px; font-weight: 600; color: var(--text-muted); margin-top: 4px; }
+    .del-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .del-tag { font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 20px; }
+    .del-tag--accent { background: var(--accent-soft); color: var(--accent); }
+    .del-tag--warn { background: var(--warn-soft); color: var(--warn-text); }
+    .del-tag--muted { background: var(--surface); color: var(--text-muted); border: 1px solid var(--border); }
+
+    .del-warn {
+        display: flex; gap: 12px; align-items: flex-start;
+        background: var(--warn-soft); border: 1px solid #ffe58f; border-radius: 14px; padding: 14px 16px;
+    }
+    html.dark .del-warn { border-color: rgba(255,200,0,.3); }
+    .del-warn__title { font-size: 13px; font-weight: 800; color: var(--warn-text); }
+    .del-warn ul { margin: 6px 0 0; padding-left: 16px; font-size: 13px; font-weight: 600; color: var(--warn-text); line-height: 1.6; }
+
+    .del-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; padding-top: 4px; }
+    .del-btn {
+        display: inline-flex; align-items: center; gap: 8px;
+        padding: 11px 20px; border-radius: 12px; font-size: 13px; font-weight: 800;
+        text-decoration: none; cursor: pointer; border: 1.5px solid transparent;
+        transition: background .15s, color .15s, border-color .15s; font-family: 'Nunito', sans-serif;
+    }
+    .del-btn--ghost { background: var(--surface); color: var(--text-secondary); border-color: var(--border); }
+    .del-btn--ghost:hover { border-color: var(--accent); color: var(--accent); }
+    .del-btn--danger { background: var(--danger-text); color: #fff; }
+    .del-btn--danger:hover { background: #c94040; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="del-wrap">
+
+    <div>
+        <a href="{% url 'teachers:exercise_detail' exercise.pk %}" class="del-back">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            Назад к упражнению
+        </a>
+    </div>
+
+    <div class="del-card">
+        <div class="del-card__head">
+            <div class="del-card__icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--danger-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </div>
+            <div>
+                <div class="del-card__title">Удалить упражнение?</div>
+                <div class="del-card__sub">Упражнение будет перемещено в корзину</div>
+            </div>
+        </div>
+
+        <div class="del-body">
+            <div class="del-obj">
+                <div class="del-obj__title">{{ exercise.title }}</div>
+                {% if exercise.description %}
+                <div class="del-obj__desc">{{ exercise.description|truncatewords:30 }}</div>
+                {% endif %}
+                <div class="del-tags">
+                    <span class="del-tag del-tag--accent">{{ exercise.get_exercise_type_display }}</span>
+                    <span class="del-tag del-tag--warn">{{ exercise.points }} XP</span>
+                    {% if exercise.lesson %}
+                    <span class="del-tag del-tag--muted">Урок: {{ exercise.lesson.title }}</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="del-warn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--warn-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:1px"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                <div>
+                    <div class="del-warn__title">Что произойдёт</div>
+                    <ul>
+                        <li>Упражнение исчезнет из курсов, в которые оно добавлено</li>
+                        <li>Студенты больше не смогут его открыть</li>
+                        <li>Восстановить его можно из корзины в библиотеке</li>
+                    </ul>
+                </div>
+            </div>
+
+            <form method="post" class="del-actions">
+                {% csrf_token %}
+                <a href="{% url 'teachers:exercise_detail' exercise.pk %}" class="del-btn del-btn--ghost">Отмена</a>
+                <button type="submit" class="del-btn del-btn--danger">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+                    Да, удалить
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

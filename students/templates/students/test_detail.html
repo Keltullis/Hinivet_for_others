@@ -1,0 +1,126 @@
+{% extends 'students/sidebar_student.html' %}
+
+{% block title %}{{ test.title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-2">
+                <li class="breadcrumb-item"><a href="{% url 'students:dashboard' %}">Главная</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'students:tests_list' %}">Тесты</a></li>
+                <li class="breadcrumb-item active">{{ test.title|truncatechars:30 }}</li>
+            </ol>
+        </nav>
+        <h1 class="page-title">{{ test.title }}</h1>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body">
+                <h4 class="mb-3">Информация о тесте</h4>
+                <p>{{ test.description }}</p>
+                
+                <div class="row g-3 mt-4">
+                    <div class="col-md-4">
+                        <div class="info-card p-3 rounded text-center" style="background: var(--surface-color);">
+                            <i class="bi bi-question-circle-fill text-primary" style="font-size: 2rem;"></i>
+                            <h3 class="mt-2 mb-0">{{ questions_count }}</h3>
+                            <small class="text-muted">Вопросов</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="info-card p-3 rounded text-center" style="background: var(--surface-color);">
+                            <i class="bi bi-clock-fill text-warning" style="font-size: 2rem;"></i>
+                            <h3 class="mt-2 mb-0">{{ test.time_limit|default:"--" }}</h3>
+                            <small class="text-muted">Минут</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="info-card p-3 rounded text-center" style="background: var(--surface-color);">
+                            <i class="bi bi-percent text-success" style="font-size: 2rem;"></i>
+                            <h3 class="mt-2 mb-0">{{ test.passing_score }}%</h3>
+                            <small class="text-muted">Для прохождения</small>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-4">
+                    <h5>Правила теста:</h5>
+                    <ul class="list-unstyled">
+                        <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Внимательно читайте каждый вопрос</li>
+                        <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Выберите один правильный ответ</li>
+                        {% if test.time_limit %}
+                        <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>У вас есть {{ test.time_limit }} минут на прохождение</li>
+                        {% endif %}
+                        <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Для прохождения необходимо набрать {{ test.passing_score }}% правильных ответов</li>
+                        <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Вы можете проходить тест несколько раз</li>
+                    </ul>
+                </div>
+                
+                <div class="d-flex gap-3 mt-4">
+                    <a href="{% url 'students:start_test' test.pk %}" class="btn btn-primary btn-lg">
+                        <i class="bi bi-play-fill me-2"></i>Начать тест
+                    </a>
+                    <a href="{% url 'students:tests_list' %}" class="btn btn-outline-secondary btn-lg">
+                        <i class="bi bi-arrow-left me-2"></i>Назад к тестам
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+      
+        {% if best_attempt %}
+        <div class="card mb-4">
+            <div class="card-header bg-success text-white">
+                <i class="bi bi-trophy-fill me-2"></i>Лучший результат
+            </div>
+            <div class="card-body text-center">
+                <div class="display-4 fw-bold text-success">{{ best_attempt.score_percent }}%</div>
+                <p class="mb-0">{{ best_attempt.score }} из {{ best_attempt.max_score }} баллов</p>
+                <small class="text-muted">{{ best_attempt.finished_at|date:"d.m.Y H:i" }}</small>
+            </div>
+        </div>
+        {% endif %}
+        
+       
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-clock-history me-2"></i>История попыток
+            </div>
+            <div class="card-body p-0">
+                {% if attempts %}
+                <ul class="list-group list-group-flush">
+                    {% for attempt in attempts %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>Попытка #{{ attempt.attempt_number }}</strong>
+                            <br><small class="text-muted">{{ attempt.started_at|date:"d.m.Y H:i" }}</small>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge {% if attempt.is_passed %}bg-success{% else %}bg-warning{% endif %}">
+                                {{ attempt.score }}/{{ attempt.max_score }}
+                            </span>
+                            <br>
+                            <a href="{% url 'students:test_results' attempt.pk %}" class="btn btn-sm btn-link p-0">
+                                Подробнее
+                            </a>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-clipboard" style="font-size: 2rem; color: var(--text-secondary);"></i>
+                    <p class="mt-2 mb-0 text-muted">Вы еще не проходили этот тест</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

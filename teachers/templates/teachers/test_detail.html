@@ -1,0 +1,137 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+{% load static %}
+
+{% block title %}{{ test.title }}{% endblock %}
+
+{% block content %}
+<div style="max-width:1080px;margin:0 auto">
+
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:20px">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap">
+            <div>
+                <div style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;padding:4px 12px;border-radius:20px;background:rgba(58,140,0,.12);color:#3a8c00;margin-bottom:10px">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    Готов к использованию
+                </div>
+                <h1 style="font-size:22px;font-weight:900;color:var(--text-main);margin:0 0 6px">{{ test.title }}</h1>
+                <p style="font-size:13px;color:var(--text-muted);font-weight:600;margin:0">
+                    {{ questions|length }} вопрос{{ questions|length|pluralize:",,ов" }} · Проходной {{ test.passing_score }}% · {{ test.get_total_points }} балл{{ test.get_total_points|pluralize:",,ов" }}
+                </p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <a href="{% url 'teachers:test_questions' test.pk %}" class="td-btn td-btn-primary">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                    Вопросы
+                </a>
+                <a href="{% url 'teachers:test_edit' test.pk %}" class="td-btn td-btn-outline">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                    Параметры
+                </a>
+                <a href="{% url 'teachers:library' %}?tab=tests" class="td-btn td-btn-outline">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+                    К библиотеке
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr;gap:20px" class="td-grid">
+        <div style="display:flex;flex-direction:column;gap:20px">
+
+            <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px">
+                <h2 style="font-size:14px;font-weight:900;margin:0 0 12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)">Описание</h2>
+                <p style="font-size:14px;color:var(--text-secondary);line-height:1.6;margin:0">{{ test.description|default:"Описание не добавлено" }}</p>
+            </div>
+
+            <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+                    <h2 style="font-size:15px;font-weight:900;color:var(--text-main);margin:0">Вопросы</h2>
+                    <a href="{% url 'teachers:question_create' test.pk %}" style="font-size:12.5px;font-weight:800;color:var(--accent);text-decoration:none;display:inline-flex;align-items:center;gap:4px">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        Добавить
+                    </a>
+                </div>
+
+                {% if questions %}
+                    {% for question in questions|slice:":5" %}
+                    <div style="display:flex;align-items:flex-start;gap:12px;padding:12px;background:var(--surface-2);border-radius:10px;margin-bottom:8px">
+                        <div style="width:28px;height:28px;border-radius:8px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0">{{ forloop.counter }}</div>
+                        <div style="flex:1;min-width:0">
+                            <p style="font-size:13.5px;font-weight:700;color:var(--text-main);margin:0 0 4px">{{ question.question_text|truncatechars:120 }}</p>
+                            <div style="display:flex;gap:12px;font-size:11.5px;color:var(--text-muted);font-weight:600">
+                                <span>{{ question.get_question_type_display }}</span>
+                                <span>{{ question.points }} балл{{ question.points|pluralize:",,ов" }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% if questions|length > 5 %}
+                    <a href="{% url 'teachers:test_questions' test.pk %}" style="display:block;text-align:center;font-size:13px;font-weight:800;color:var(--accent);text-decoration:none;padding:12px;background:var(--surface-2);border-radius:10px;margin-top:8px">
+                        Показать все {{ questions|length }} вопросов
+                    </a>
+                    {% endif %}
+                {% else %}
+                <div style="text-align:center;padding:32px 16px">
+                    <p style="font-size:13.5px;color:var(--text-muted);font-weight:600;margin:0 0 12px">В тесте пока нет вопросов</p>
+                    <a href="{% url 'teachers:question_create' test.pk %}" class="td-btn td-btn-primary">Добавить вопрос</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:20px">
+
+            <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px">
+                <h2 style="font-size:15px;font-weight:900;color:var(--text-main);margin:0 0 14px">Настройки</h2>
+                <div class="td-row"><span class="td-lbl">Лимит времени</span><span class="td-val">{% if test.time_limit %}{{ test.time_limit }} мин{% else %}Нет{% endif %}</span></div>
+                <div class="td-row"><span class="td-lbl">Проходной балл</span><span class="td-val">{{ test.passing_score }}%</span></div>
+                <div class="td-row"><span class="td-lbl">Попыток</span><span class="td-val">{% if test.max_attempts %}{{ test.max_attempts }}{% else %}Без ограничений{% endif %}</span></div>
+                <div class="td-row"><span class="td-lbl">Перемешивать вопросы</span><span class="td-val">{% if test.shuffle_questions %}Да{% else %}Нет{% endif %}</span></div>
+                <div class="td-row"><span class="td-lbl">Показывать ответы</span><span class="td-val">{% if test.show_correct_answers %}Да{% else %}Нет{% endif %}</span></div>
+            </div>
+
+            <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px">
+                <h2 style="font-size:15px;font-weight:900;color:var(--text-main);margin:0 0 14px">Информация</h2>
+                <div class="td-row"><span class="td-lbl">Создан</span><span class="td-val">{{ test.created_at|date:"d.m.Y, H:i" }}</span></div>
+                <div class="td-row"><span class="td-lbl">Обновлён</span><span class="td-val">{{ test.updated_at|date:"d.m.Y, H:i" }}</span></div>
+            </div>
+
+            <div style="background:var(--surface);border:1.5px solid color-mix(in srgb, var(--danger-text) 40%, var(--border));border-radius:16px;padding:22px">
+                <h2 style="font-size:14px;font-weight:900;color:var(--danger-text);margin:0 0 8px">Удалить тест</h2>
+                <p style="font-size:12.5px;color:var(--text-muted);font-weight:600;margin:0 0 14px;line-height:1.5">Все вопросы и результаты будут удалены.</p>
+                <a href="{% url 'teachers:test_delete' test.pk %}" style="display:block;text-align:center;padding:11px;border-radius:10px;background:var(--danger-text);color:white;font-size:13px;font-weight:800;text-decoration:none">
+                    Удалить тест
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .td-btn {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 10px 18px; border-radius: 10px;
+        font-size: 13px; font-weight: 800; text-decoration: none;
+        border: 1.5px solid transparent; cursor: pointer;
+        font-family: 'Nunito', sans-serif; transition: all .15s;
+        white-space: nowrap;
+    }
+    .td-btn-primary { background: var(--accent); color: white; }
+    .td-btn-primary:hover { background: color-mix(in srgb, var(--accent) 85%, black); }
+    .td-btn-outline { background: var(--surface); color: var(--text-secondary); border-color: var(--border); }
+    .td-btn-outline:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); color: var(--accent); }
+
+    .td-row {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 10px 0; border-bottom: 1px solid var(--border);
+        font-size: 13px;
+    }
+    .td-row:last-child { border-bottom: none; }
+    .td-lbl { color: var(--text-muted); font-weight: 600; }
+    .td-val { color: var(--text-main); font-weight: 800; }
+
+    @media (min-width: 900px) {
+        .td-grid { grid-template-columns: 2fr 1fr !important; }
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,442 @@
+{% extends 'students/sidebar_student.html' %}
+
+{% block title %}Каталог курсов - Hinivet{% endblock %}
+
+{% block extra_css %}
+<style>
+    .card {
+        background: white;
+        border: 1px solid #e8edf2;
+        border-radius: 16px;
+    }
+    .course-card {
+        background: white;
+        border: 1.5px solid #e8edf2;
+        border-radius: 16px;
+        overflow: hidden;
+        transition: box-shadow .2s, border-color .2s, transform .15s;
+    }
+    .course-card:hover {
+        box-shadow: 0 8px 28px rgba(124,106,255,.12);
+        border-color: #c5bdff;
+        transform: translateY(-2px);
+    }
+    .quick-action {
+        background: white;
+        border: 1.5px solid #e8edf2;
+        border-radius: 14px;
+        padding: 16px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        text-decoration: none;
+        transition: border-color .15s, box-shadow .15s, transform .15s;
+    }
+    .quick-action:hover {
+        border-color: #c5bdff;
+        box-shadow: 0 4px 16px rgba(124,106,255,.1);
+        transform: translateY(-1px);
+    }
+    .quick-icon {
+        width: 52px; height: 52px; border-radius: 12px;
+        display: flex; align-items: center; justify-content: center;
+        flex-shrink: 0;
+    }
+    .search-wrap {
+        position: relative; flex: 1;
+    }
+    .search-wrap svg {
+        position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+        pointer-events: none;
+    }
+    .search-input {
+        width: 100%;
+        padding: 11px 14px 11px 38px;
+        background: #f9f9fb;
+        border: 1.5px solid #e8edf2;
+        border-radius: 12px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #1a1a2e;
+        outline: none;
+        transition: border-color .15s, box-shadow .15s;
+        font-family: 'Nunito', sans-serif;
+        box-sizing: border-box;
+    }
+    .search-input:focus {
+        border-color: #7c6aff;
+        box-shadow: 0 0 0 3px rgba(124,106,255,.1);
+        background: white;
+    }
+    .search-input::placeholder { color: #b0bec8; }
+
+    .btn-search {
+        padding: 11px 20px;
+        background: #7c6aff;
+        color: white;
+        font-weight: 800;
+        font-size: 13px;
+        border-radius: 12px;
+        border: none;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background .15s;
+        font-family: 'Nunito', sans-serif;
+    }
+    .btn-search:hover { background: #6657e8; }
+
+    .btn-primary {
+        display: block;
+        width: 100%;
+        background: #7c6aff;
+        color: white;
+        font-weight: 800;
+        font-size: 13px;
+        padding: 11px 0;
+        border-radius: 12px;
+        text-align: center;
+        text-decoration: none;
+        transition: background .15s, transform .1s;
+    }
+    .btn-primary:hover { background: #6657e8; transform: translateY(-1px); }
+
+    .btn-outline {
+        display: block;
+        width: 100%;
+        background: white;
+        color: #7c6aff;
+        font-weight: 800;
+        font-size: 13px;
+        padding: 11px 0;
+        border-radius: 12px;
+        text-align: center;
+        text-decoration: none;
+        border: 1.5px solid #c5bdff;
+        transition: background .15s;
+    }
+    .btn-outline:hover { background: #f0edff; }
+
+   
+    .btn-empty-cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 11px 28px;
+        background: #7c6aff;
+        color: white;
+        font-weight: 800;
+        font-size: 13px;
+        border-radius: 12px;
+        text-decoration: none;
+        transition: background .15s, transform .1s;
+    }
+    .btn-empty-cta:hover { background: #6657e8; transform: translateY(-1px); }
+    .btn-empty-cta svg { flex-shrink: 0; }
+
+    .enrolled-badge {
+        position: absolute; top: 10px; right: 10px;
+        padding: 3px 10px;
+        background: #eaf8e6;
+        color: #3a8c00;
+        font-size: 11px;
+        font-weight: 800;
+        border-radius: 20px;
+    }
+    .course-img-placeholder {
+        width: 100%; height: 148px;
+        background: linear-gradient(135deg, #f0edff 0%, #e6f4fd 100%);
+        display: flex; align-items: center; justify-content: center;
+    }
+    .pagination-btn {
+        padding: 8px 16px; border-radius: 10px; font-weight: 700; font-size: 13px;
+        background: white; border: 1px solid #e8edf2; color: #4a5568; text-decoration: none;
+        transition: background .15s;
+    }
+    .pagination-btn:hover { background: #f0edff; color: #7c6aff; border-color: #c5bdff; }
+    .pagination-current {
+        padding: 8px 16px; border-radius: 10px; font-weight: 800; font-size: 13px;
+        background: #7c6aff; color: white;
+    }
+
+    html.dark body {
+        background: #121218 !important;
+    }
+
+    html.dark .card,
+    html.dark .course-card,
+    html.dark .quick-action {
+        background: #1b1c26 !important;
+        border-color: #2c2d3a !important;
+    }
+
+    html.dark .course-card:hover {
+        border-color: #7c6aff !important;
+        box-shadow: 0 8px 28px rgba(124,106,255,.2) !important;
+    }
+
+    html.dark .quick-action:hover {
+        border-color: #7c6aff !important;
+        box-shadow: 0 4px 16px rgba(124,106,255,.15) !important;
+    }
+
+    html.dark .search-input {
+        background: #232430 !important;
+        border-color: #2c2d3a !important;
+        color: #edeef4 !important;
+    }
+
+    html.dark .search-input:focus {
+        border-color: #7c6aff !important;
+        background: #1b1c26 !important;
+        box-shadow: 0 0 0 3px rgba(124,106,255,.15) !important;
+    }
+
+    html.dark .search-input::placeholder {
+        color: #6c7488 !important;
+    }
+
+    html.dark .btn-search {
+        background: #7c6aff !important;
+    }
+
+    html.dark .btn-search:hover {
+        background: #6657e8 !important;
+    }
+
+    html.dark .btn-primary {
+        background: #7c6aff !important;
+    }
+
+    html.dark .btn-primary:hover {
+        background: #6657e8 !important;
+    }
+
+    html.dark .btn-outline {
+        background: transparent !important;
+        color: #7c6aff !important;
+        border-color: rgba(124,106,255,0.3) !important;
+    }
+
+    html.dark .btn-outline:hover {
+        background: rgba(124,106,255,0.12) !important;
+    }
+
+    html.dark .btn-empty-cta {
+        background: #7c6aff !important;
+    }
+    html.dark .btn-empty-cta:hover {
+        background: #6657e8 !important;
+    }
+
+    html.dark .enrolled-badge {
+        background: rgba(58,140,0,0.15) !important;
+        color: #4aad00 !important;
+    }
+
+    html.dark .course-img-placeholder {
+        background: rgba(124,106,255,0.08) !important;
+    }
+
+    html.dark .course-img-placeholder svg {
+        stroke: rgba(124,106,255,0.3) !important;
+    }
+
+    html.dark .pagination-btn {
+        background: #1b1c26 !important;
+        border-color: #2c2d3a !important;
+        color: #9aa2b8 !important;
+    }
+
+    html.dark .pagination-btn:hover {
+        background: rgba(124,106,255,0.12) !important;
+        color: #7c6aff !important;
+        border-color: #7c6aff !important;
+    }
+
+    html.dark .pagination-current {
+        background: #7c6aff !important;
+        color: white !important;
+    }
+
+    html.dark [style*="background:white;border:1px solid #e8edf2;border-radius:20px;padding:60px 24px;text-align:center"] {
+        background: #1b1c26 !important;
+        border-color: #2c2d3a !important;
+    }
+
+    html.dark [style*="background:#f0edff;display:flex;align-items:center;justify-content:center;margin:0 auto 16px"] {
+        background: rgba(124,106,255,0.12) !important;
+    }
+
+    html.dark [style*="color:#1a1a2e"] {
+        color: #edeef4 !important;
+    }
+
+    html.dark [style*="color:#8a9bb0"] {
+        color: #9aa2b8 !important;
+    }
+
+    html.dark [style*="color:#b0bec8"] {
+        color: #6c7488 !important;
+    }
+
+    html.dark .quick-icon[style*="background:#f0edff"] {
+        background: rgba(124,106,255,0.12) !important;
+    }
+
+    html.dark .quick-icon[style*="background:#eaf8e6"] {
+        background: rgba(58,140,0,0.12) !important;
+    }
+
+    html.dark .quick-icon[style*="background:#f0edff"] svg {
+        stroke: #7c6aff !important;
+    }
+
+    html.dark .quick-icon[style*="background:#eaf8e6"] svg {
+        stroke: #4aad00 !important;
+    }
+
+    html.dark .quick-action svg[stroke="#b0bec8"] {
+        stroke: #6c7488 !important;
+    }
+
+    html.dark .search-wrap svg {
+        stroke: #6c7488 !important;
+    }
+
+    html.dark h1[style*="color:#1a1a2e"] {
+        color: #edeef4 !important;
+    }
+
+    html.dark p[style*="color:#8a9bb0"] {
+        color: #9aa2b8 !important;
+    }
+
+    html.dark h3[style*="color:#1a1a2e"] {
+        color: #edeef4 !important;
+    }
+
+    html.dark [style*="background:#f0edff;display:flex;align-items:center;justify-content:center;margin:0 auto 16px"] {
+        background: rgba(124,106,255,0.12) !important;
+    }
+
+    html.dark [style*="background:#f0edff;display:flex;align-items:center;justify-content:center;margin:0 auto 16px"] svg {
+        stroke: #7c6aff !important;
+    }
+
+    html.dark .course-card [style*="background:#eaf8e6;color:#3a8c00"] {
+        background: rgba(58,140,0,0.15) !important;
+        color: #4aad00 !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto" style="display:flex;flex-direction:column;gap:24px">
+
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+            <h1 style="font-size:26px;font-weight:900;color:#1a1a2e;margin-bottom:4px">Каталог курсов</h1>
+            <p style="font-size:14px;color:#8a9bb0;font-weight:600">Выбери курс и начни обучение</p>
+        </div>
+        <form method="get" style="display:flex;gap:8px;width:100%;max-width:380px">
+            <div class="search-wrap">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#b0bec8" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                <input type="text" name="search" value="{{ search }}" placeholder="Поиск курсов..." class="search-input">
+            </div>
+            <button type="submit" class="btn-search">Найти</button>
+        </form>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <a href="{% url 'students:course_join_by_code' %}" class="quick-action">
+            <div class="quick-icon" style="background:#f0edff">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7c6aff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+            </div>
+            <div style="flex:1;min-width:0">
+                <div style="font-size:14px;font-weight:800;color:#1a1a2e">Ввести код доступа</div>
+                <div style="font-size:12px;color:#8a9bb0;font-weight:600">Присоединиться к закрытому курсу</div>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#b0bec8" stroke-width="2.5" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+        </a>
+        <a href="{% url 'students:my_courses' %}" class="quick-action">
+            <div class="quick-icon" style="background:#eaf8e6">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3a8c00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
+            </div>
+            <div style="flex:1;min-width:0">
+                <div style="font-size:14px;font-weight:800;color:#1a1a2e">Мои курсы</div>
+                <div style="font-size:12px;color:#8a9bb0;font-weight:600">Продолжить обучение</div>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#b0bec8" stroke-width="2.5" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+        </a>
+    </div>
+
+    {% if courses %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        {% for course in courses %}
+        <div class="course-card">
+            <div style="position:relative">
+                {% if course.image %}
+                <img src="{{ course.image.url }}" alt="{{ course.title }}" style="width:100%;height:148px;object-fit:cover">
+                {% else %}
+                <div class="course-img-placeholder">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#c5bdff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
+                </div>
+                {% endif %}
+                {% if course.pk in enrolled_ids %}
+                <span class="enrolled-badge">✓ Записан</span>
+                {% endif %}
+            </div>
+            <div style="padding:16px">
+                <h3 style="font-size:14px;font-weight:800;color:#1a1a2e;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ course.title }}</h3>
+                <p style="font-size:12px;color:#8a9bb0;font-weight:600;margin-bottom:12px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{{ course.description|truncatechars:80 }}</p>
+                <div style="display:flex;gap:14px;margin-bottom:14px">
+                    <span style="font-size:12px;color:#b0bec8;font-weight:600">📦 {{ course.modules.count }} модулей</span>
+                    <span style="font-size:12px;color:#b0bec8;font-weight:600">👥 {{ course.enrollments.count }}</span>
+                </div>
+                {% if course.pk in enrolled_ids %}
+                <a href="{% url 'students:course_learn' course.pk %}" class="btn-outline">▶ Продолжить</a>
+                {% else %}
+                <a href="{% url 'students:course_enroll' course.pk %}" class="btn-primary">+ Записаться</a>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if courses.has_other_pages %}
+    <div style="display:flex;justify-content:center;gap:8px;margin-top:8px">
+        {% if courses.has_previous %}
+        <a href="?page={{ courses.previous_page_number }}{% if search %}&search={{ search }}{% endif %}" class="pagination-btn">‹</a>
+        {% endif %}
+        <span class="pagination-current">{{ courses.number }} / {{ courses.paginator.num_pages }}</span>
+        {% if courses.has_next %}
+        <a href="?page={{ courses.next_page_number }}{% if search %}&search={{ search }}{% endif %}" class="pagination-btn">›</a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% else %}
+
+    <div style="background:white;border:1px solid #e8edf2;border-radius:20px;padding:60px 24px;text-align:center">
+        <div style="width:72px;height:72px;border-radius:50%;background:#f0edff;display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#7c6aff" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        </div>
+        {% if search %}
+        <h3 style="font-size:18px;font-weight:900;color:#1a1a2e;margin-bottom:8px">Ничего не найдено</h3>
+        <p style="font-size:14px;color:#8a9bb0;font-weight:600;margin-bottom:20px">По запросу «{{ search }}» курсов не найдено</p>
+        <a href="{% url 'students:course_catalog' %}" class="btn-empty-cta">Сбросить поиск</a>
+        {% else %}
+        <h3 style="font-size:18px;font-weight:900;color:#1a1a2e;margin-bottom:8px">Курсов пока нет</h3>
+        <p style="font-size:14px;color:#8a9bb0;font-weight:600;margin-bottom:20px">Открытые курсы появятся здесь. Пока можно присоединиться по коду доступа.</p>
+        <a href="{% url 'students:course_join_by_code' %}" class="btn-empty-cta">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>
+            </svg>
+            Ввести код
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

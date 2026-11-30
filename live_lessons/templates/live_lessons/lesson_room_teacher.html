@@ -1,0 +1,859 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+
+{% block page_title %}Комната урока{% endblock %}
+{% block title %}{{ lesson.title }} — комната урока{% endblock %}
+
+{% block content %}
+<div class="lrt">
+  <style>
+    .lrt { --brand:var(--accent,#7c6aff); --brand-dark:#5a48e0; --ink:var(--text-main,#16213a); --muted:var(--text-muted,#8a94a6);
+           --line:var(--border,#e8ecf3); --ok:#1e9e5a; --bad:#d43a3a; --warn:#e8a13c;
+           --qa:#e21b3c; --qb:#1368ce; --qc:#d89e00; --qd:#26890c;
+           max-width:1080px; margin:0 auto; padding:1.25rem 1rem;
+           color:var(--ink); font-family:'Nunito',sans-serif; }
+    .lrt * { box-sizing:border-box; font-family:inherit; }
+    .lrt .hidden { display:none !important; }
+
+    .lrt .card { background:var(--surface,#fff); border:1px solid var(--line); border-radius:16px;
+                 padding:18px 20px; box-shadow:0 1px 2px rgba(16,24,40,.04); }
+    .lrt .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px;
+                font-size:13px; font-weight:800; padding:10px 18px; border-radius:11px;
+                border:none; cursor:pointer; text-decoration:none; transition:all .15s ease; }
+    .lrt .btn:disabled { opacity:.5; cursor:not-allowed; }
+    .lrt .btn-brand { background:var(--brand); color:#fff; box-shadow:0 4px 14px rgba(124,106,255,.35); }
+    .lrt .btn-brand:hover:not(:disabled) { background:var(--brand-dark); }
+    .lrt .btn-ghost { background:var(--surface-2,#f1f3f9); color:var(--text-secondary,#3d4a63); }
+    .lrt .btn-ghost:hover { background:var(--border,#e6e9f2); }
+    .lrt .btn-danger { background:rgba(212,58,58,.12); color:var(--bad); }
+    .lrt .btn-danger:hover { background:rgba(212,58,58,.22); }
+    .lrt .btn-ok { background:var(--ok); color:#fff; }
+    .lrt .btn-ok:hover { background:#188a4d; }
+    .lrt .btn-sm { padding:7px 12px; font-size:12px; border-radius:9px; }
+
+    .lrt .badge { display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:800; line-height:1;
+                  text-transform:uppercase; letter-spacing:.04em; padding:5px 11px; border-radius:99px; }
+    .lrt .badge.live { background:rgba(212,58,58,.14); color:var(--bad); }
+    .lrt .badge .pulse { margin-top:1px; }
+    .lrt .badge.sched { background:var(--accent-softer,#f5f2ff); color:var(--brand-dark); }
+    .lrt .pulse { width:8px; height:8px; border-radius:50%; background:var(--bad); animation:lrt-p 1.2s infinite; }
+    @keyframes lrt-p { 0%,100%{opacity:1} 50%{opacity:.25} }
+
+    .lrt .grid { display:grid; grid-template-columns:1fr 300px; gap:16px; align-items:start; }
+    @media (max-width:900px){ .lrt .grid { grid-template-columns:1fr; } }
+
+    .lrt input[type=text], .lrt input[type=number] {
+      width:100%; padding:10px 13px; border:1.5px solid var(--line); border-radius:10px;
+      font-size:13.5px; font-weight:600; color:var(--ink); background:var(--surface-2,#f9fafc); outline:none;
+      transition:border-color .15s; }
+    .lrt input:focus { border-color:var(--brand); background:var(--surface,#fff); }
+
+  
+    .lrt .q-card { border:1.5px solid var(--line); border-radius:14px; padding:15px; margin-bottom:12px; background:var(--surface-2,#f9fafc); }
+    .lrt .opt-row { display:flex; align-items:center; gap:9px; margin-bottom:8px; }
+    .lrt .opt-mark { flex-shrink:0; width:30px; height:30px; border-radius:9px; color:#fff;
+      display:flex; align-items:center; justify-content:center; box-shadow:0 2px 0 rgba(0,0,0,.15); }
+    .lrt .opt-row:nth-child(1) .opt-mark { background:var(--qa); }
+    .lrt .opt-row:nth-child(2) .opt-mark { background:var(--qb); }
+    .lrt .opt-row:nth-child(3) .opt-mark { background:var(--qc); }
+    .lrt .opt-row:nth-child(4) .opt-mark { background:var(--qd); }
+    .lrt .ok-toggle { position:relative; flex-shrink:0; width:28px; height:28px; border-radius:50%;
+      border:2px solid var(--line); background:var(--surface,#fff); cursor:pointer;
+      display:flex; align-items:center; justify-content:center; padding:0;
+      transition:border-color .15s, background .15s, transform .1s; }
+    .lrt .ok-toggle:hover { border-color:var(--ok); transform:scale(1.08); }
+    .lrt .ok-toggle svg { opacity:0; transition:opacity .12s; }
+    .lrt .ok-toggle.on { background:var(--ok); border-color:var(--ok); }
+    .lrt .ok-toggle.on svg { opacity:1; }
+    .lrt .opt-row:has(.ok-toggle.on) input[type=text] { border-color:var(--ok); background:rgba(30,158,90,.06); }
+
+    
+    .lrt .stage-card { background:linear-gradient(160deg,#241d52,#3b2f86 60%,#4f3ec4);
+      border:none; border-radius:20px; padding:26px; color:#fff; min-height:480px;
+      display:flex; flex-direction:column;
+      box-shadow:0 18px 44px -16px rgba(59,47,134,.55); position:relative; overflow:hidden; }
+    .lrt .stage-card::before { content:''; position:absolute; top:-80px; left:-60px; width:240px; height:240px;
+      border-radius:50%; background:radial-gradient(circle, rgba(255,255,255,.09), transparent 70%); pointer-events:none; }
+    .lrt .stage-card::after { content:''; position:absolute; bottom:-90px; right:-50px; width:260px; height:260px;
+      border-radius:50%; background:radial-gradient(circle, rgba(124,106,255,.28), transparent 70%); pointer-events:none; }
+    .lrt .stage-inner { position:relative; z-index:1; flex:1; display:flex; flex-direction:column; }
+    .lrt .stage-inner > div:not(.hidden) { flex:1; display:flex; flex-direction:column; justify-content:center; }
+
+    
+    .lrt .float-shape { position:absolute; opacity:.14; pointer-events:none; animation:lrt-float 7s ease-in-out infinite; }
+    @keyframes lrt-float { 0%,100%{transform:translateY(0) rotate(0)} 50%{transform:translateY(-16px) rotate(12deg)} }
+
+   
+    .lrt .tip-row { display:flex; align-items:flex-start; gap:10px; padding:7px 0; }
+    .lrt .tip-ic { flex-shrink:0; width:28px; height:28px; border-radius:9px; background:var(--accent-softer,#f5f2ff);
+      display:flex; align-items:center; justify-content:center; }
+
+    .lrt .timer-wrap { height:12px; background:rgba(255,255,255,.16); border-radius:99px; overflow:hidden; }
+    .lrt .timer-bar { height:100%; background:linear-gradient(90deg,#7ee2a8,#4ad0e0); border-radius:99px; transition:width .95s linear, background .3s; }
+    .lrt .timer-bar.low { background:linear-gradient(90deg,#ffb45e,#ff7a5e); }
+    .lrt .timer-num { font-size:26px; font-weight:900; font-variant-numeric:tabular-nums; }
+    .lrt .timer-num.low { color:#ffb4a6; animation:lrt-tp .8s infinite; }
+    @keyframes lrt-tp { 0%,100%{transform:scale(1)} 50%{transform:scale(1.14)} }
+
+   
+    .lrt .st-opt { display:flex; align-items:center; gap:12px; border-radius:14px; padding:15px 16px;
+      color:#fff; font-size:15px; font-weight:800; box-shadow:0 4px 0 rgba(0,0,0,.22);
+      animation:lrt-pop .32s cubic-bezier(.34,1.5,.64,1) backwards; }
+    @keyframes lrt-pop { from { opacity:0; transform:translateY(14px) scale(.94); } to { opacity:1; transform:none; } }
+    .lrt .st-shape { flex-shrink:0; width:30px; height:30px; border-radius:9px; background:rgba(255,255,255,.22);
+      display:flex; align-items:center; justify-content:center; }
+
+   
+    .lrt .lobby-chip { display:inline-flex; align-items:center; gap:7px; background:rgba(255,255,255,.14);
+      color:#fff; font-size:12.5px; font-weight:800; padding:7px 14px; border-radius:99px;
+      animation:lrt-pop .35s cubic-bezier(.34,1.5,.64,1) backwards; }
+    .lrt .lobby-chip .dot { width:7px; height:7px; border-radius:50%; background:#7ee2a8; }
+    .lrt .lobby-count { font-size:52px; font-weight:900; line-height:1; font-variant-numeric:tabular-nums;
+      background:linear-gradient(180deg,#fff,#b9aefc); -webkit-background-clip:text; background-clip:text; color:transparent; }
+
+    
+    .lrt .dist-row { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+    .lrt .dist-shape { flex-shrink:0; width:30px; height:30px; border-radius:9px;
+      display:flex; align-items:center; justify-content:center; box-shadow:0 2px 0 rgba(0,0,0,.2); }
+    .lrt .dist-bar-wrap { flex:1; height:30px; background:rgba(255,255,255,.12); border-radius:9px; overflow:hidden; position:relative; }
+    .lrt .dist-bar { height:100%; border-radius:9px; width:0; transition:width .8s cubic-bezier(.22,1,.36,1); }
+    .lrt .dist-label { position:absolute; inset:0; display:flex; align-items:center; padding:0 11px;
+      font-size:12.5px; font-weight:800; color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.35);
+      overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+   
+    .lrt .ans-progress-wrap { height:22px; background:rgba(255,255,255,.12); border-radius:99px; overflow:hidden; position:relative; }
+    .lrt .ans-progress { height:100%; background:linear-gradient(90deg,#7ee2a8,#37c978); border-radius:99px; width:0; transition:width .4s ease; }
+    .lrt .ans-progress-label { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+      font-size:11.5px; font-weight:900; color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.3); }
+
+    
+    .lrt .ep-drum { text-align:center; padding:48px 0; }
+    .lrt .ep-drum .dots span { display:inline-block; width:11px; height:11px; border-radius:50%;
+      background:#fff; opacity:.35; margin:0 5px; animation:lrt-drum .8s ease infinite; }
+    .lrt .ep-drum .dots span:nth-child(2) { animation-delay:.14s; }
+    .lrt .ep-drum .dots span:nth-child(3) { animation-delay:.28s; }
+    @keyframes lrt-drum { 0%,100%{transform:translateY(0);opacity:.35} 50%{transform:translateY(-10px);opacity:1} }
+
+    .lrt .epic-podium { display:flex; align-items:flex-end; justify-content:center; gap:16px; margin:14px 0 10px; min-height:265px; }
+    .lrt .ep-col { width:150px; max-width:31%; text-align:center; opacity:0; transform:translateY(34px) scale(.92);
+      transition:opacity .5s ease, transform .65s cubic-bezier(.34,1.45,.64,1); }
+    .lrt .ep-col.show { opacity:1; transform:translateY(0) scale(1); }
+    .lrt .ep-crown { font-size:32px; line-height:1; margin-bottom:4px; opacity:0;
+      transform:translateY(-30px) scale(.3) rotate(-18deg); transition:all .55s cubic-bezier(.34,1.7,.64,1) .4s; }
+    .lrt .ep-col.show .ep-crown { opacity:1; transform:translateY(0) scale(1) rotate(0); }
+    .lrt .lb-ava { width:26px; height:26px; border-radius:50%; flex-shrink:0; background:rgba(255,255,255,.18);
+      display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:900; object-fit:cover; }
+    .lrt .ep-ava { width:48px; height:48px; border-radius:50%; margin:0 auto 6px; display:flex; align-items:center;
+      justify-content:center; font-weight:900; font-size:19px; background:rgba(255,255,255,.18); border:2px solid rgba(255,255,255,.4); }
+    .lrt .ep-col.win .ep-ava { border-color:#ffd233; box-shadow:0 0 0 4px rgba(255,210,51,.3), 0 0 28px rgba(255,210,51,.55);
+      animation:lrt-glow 1.8s ease infinite; }
+    @keyframes lrt-glow { 0%,100%{box-shadow:0 0 0 4px rgba(255,210,51,.3),0 0 28px rgba(255,210,51,.55)} 50%{box-shadow:0 0 0 6px rgba(255,210,51,.45),0 0 40px rgba(255,210,51,.8)} }
+    .lrt .ep-name { font-size:13.5px; font-weight:900; margin:0 0 2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .lrt .ep-pts { font-size:12.5px; font-weight:800; opacity:.8; margin:0; font-variant-numeric:tabular-nums; }
+    .lrt .ep-bar { border-radius:14px 14px 0 0; margin:8px auto 0; width:100%; height:0; position:relative; overflow:hidden;
+      display:flex; align-items:flex-start; justify-content:center; padding-top:11px; font-size:25px; font-weight:900;
+      transition:height .8s cubic-bezier(.22,1.2,.36,1); box-shadow:0 -6px 22px rgba(0,0,0,.25) inset; }
+    .lrt .ep-bar::after { content:''; position:absolute; inset:0;
+      background:linear-gradient(115deg,transparent 32%,rgba(255,255,255,.4) 50%,transparent 68%); transform:translateX(-130%); }
+    .lrt .ep-col.show .ep-bar::after { animation:lrt-shine 1.5s ease .75s; }
+    @keyframes lrt-shine { to { transform:translateX(130%); } }
+    .lrt .lb-row { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:11px;
+      background:rgba(255,255,255,.08); margin-bottom:7px;
+      animation:lrt-pop .3s cubic-bezier(.34,1.5,.64,1) backwards; }
+
+    .lrt .p-row { display:flex; align-items:center; gap:10px; padding:9px 4px; border-bottom:1px solid var(--border,#f3f5fa); }
+    .lrt .p-row:last-child { border-bottom:none; }
+    .lrt .dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+    .lrt .avatar { width:30px; height:30px; border-radius:50%; background:var(--accent-softer,#f5f2ff); color:var(--brand-dark);
+                   display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; flex-shrink:0; }
+
+    .lrt .modal-back { position:fixed; inset:0; background:rgba(22,33,58,.5); z-index:60;
+                       display:flex; align-items:center; justify-content:center; padding:16px; }
+    .lrt .modal { background:var(--surface,#fff); border-radius:16px; max-width:560px; width:100%; max-height:80vh;
+                  overflow-y:auto; padding:22px; }
+  </style>
+
+ 
+  <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px;">
+    <div style="min-width:220px;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;flex-wrap:wrap;">
+        <span id="lessonBadge" class="badge sched">Запланирован</span>
+        <h1 style="font-size:18px;font-weight:800;margin:0;">{{ lesson.title }}</h1>
+      </div>
+      <p style="font-size:12px;color:var(--muted);font-weight:700;margin:0;">
+        {{ lesson.course.title }} · <span class="ll-ts" data-ts="{{ lesson.scheduled_at|date:'U' }}">{{ lesson.scheduled_at|date:"d.m.Y H:i" }}</span> · {{ lesson.duration_minutes }} мин
+      </p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <a href="{{ lesson.conference_url }}" target="_blank" rel="noopener" class="btn btn-ghost">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+        Конференция
+      </a>
+      <button id="endLessonBtn" class="btn btn-danger hidden">Завершить урок</button>
+    </div>
+  </div>
+
+  
+  <div id="preStart" class="card" style="text-align:center;padding:38px 22px;margin-bottom:14px;{% if lesson.status == 'live' %}display:none;{% endif %}">
+    <p style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 8px;">До начала по расписанию</p>
+    <p id="preCountdown" style="font-size:38px;font-weight:800;color:var(--brand-dark);margin:0 0 6px;font-variant-numeric:tabular-nums;">—</p>
+    <p style="font-size:13px;color:var(--muted);font-weight:600;margin:0 0 20px;max-width:420px;margin-left:auto;margin-right:auto;">
+      Урок не начнётся сам: студенты в комнате ожидания увидят прямой эфир только после того, как вы нажмёте кнопку.
+    </p>
+    <button id="startLessonBtn" class="btn btn-ok" style="font-size:15px;padding:13px 30px;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+      Начать урок
+    </button>
+  </div>
+
+  <div class="grid">
+    
+    <div style="display:flex;flex-direction:column;gap:14px;">
+
+    
+      <div id="quizBuilder" class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
+          <h2 style="display:inline-flex;align-items:center;gap:9px;font-size:15px;font-weight:800;margin:0;">
+            <span style="display:inline-flex;width:30px;height:30px;border-radius:9px;background:var(--accent-soft,#f0edff);align-items:center;justify-content:center;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </span>
+            Викторина
+          </h2>
+          <span style="font-size:11px;font-weight:700;color:var(--muted);">до 4 вариантов · правильный отмечается кружком слева</span>
+        </div>
+        <input id="quizTitle" type="text" placeholder="Название викторины" value="Викторина" style="margin-bottom:12px;">
+        <div id="questionsList"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+          <button id="addQuestionBtn" class="btn btn-ghost btn-sm">+ Добавить вопрос</button>
+          <button id="saveQuizBtn" class="btn btn-brand btn-sm">Сохранить викторину</button>
+          <button id="startQuizBtn" class="btn btn-ok btn-sm hidden">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            Запустить викторину
+          </button>
+        </div>
+        <p id="builderMsg" style="font-size:12px;font-weight:700;margin:10px 0 0;"></p>
+      </div>
+
+     
+      <div id="quizStage" class="stage-card hidden">
+        <svg class="float-shape" style="top:26px;left:24px;animation-delay:0s;" width="34" height="34" viewBox="0 0 24 24" fill="#fff"><polygon points="12 3 22 21 2 21"/></svg>
+        <svg class="float-shape" style="top:64px;right:36px;animation-delay:1.6s;" width="28" height="28" viewBox="0 0 24 24" fill="#fff"><polygon points="12 2 22 12 12 22 2 12"/></svg>
+        <svg class="float-shape" style="bottom:74px;left:48px;animation-delay:3.1s;" width="26" height="26" viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="12" r="9"/></svg>
+        <svg class="float-shape" style="bottom:36px;right:64px;animation-delay:4.5s;" width="30" height="30" viewBox="0 0 24 24" fill="#fff"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+        <div class="stage-inner">
+      
+        <div id="stageLobby" class="hidden" style="text-align:center;padding:14px 0;">
+          <p style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;opacity:.65;margin:0 0 6px;">Лобби викторины</p>
+          <p id="lobbyTitle" style="font-size:22px;font-weight:900;margin:0 0 14px;"></p>
+          <p class="lobby-count" id="lobbyCount">0</p>
+          <p style="font-size:12.5px;font-weight:700;opacity:.7;margin:6px 0 18px;">участников присоединилось</p>
+          <div id="lobbyNames" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:22px;min-height:32px;"></div>
+          <button id="launchQuizBtn" class="btn" style="background:#fff;color:#3b2f86;font-size:14px;padding:13px 28px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            Первый вопрос
+          </button>
+          <p style="font-size:12px;font-weight:700;opacity:.6;margin:16px 0 0;">
+            Студенты видят приглашение прямо сейчас. Подождите, пока все нажмут «Участвовать», и стартуйте.
+          </p>
+        </div>
+
+      
+        <div id="stageQuestion" class="hidden">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
+            <span id="qCounter" style="font-size:12px;font-weight:800;opacity:.7;text-transform:uppercase;letter-spacing:.06em;"></span>
+            <span id="qTimer" class="timer-num"></span>
+          </div>
+          <div class="timer-wrap" style="margin-bottom:16px;"><div id="qTimerBar" class="timer-bar" style="width:100%;"></div></div>
+          <p id="qText" style="font-size:21px;font-weight:900;margin:0 0 16px;text-wrap:balance;"></p>
+          <div id="qOptions" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;"></div>
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <div class="ans-progress-wrap" style="flex:1;min-width:160px;">
+              <div id="qProgressBar" class="ans-progress"></div>
+              <span class="ans-progress-label">Ответили: <span id="qProgress" style="margin-left:4px;">0 / 0</span></span>
+            </div>
+            <button id="revealBtn" class="btn btn-sm" style="background:rgba(255,255,255,.16);color:#fff;">Показать ответ сейчас</button>
+          </div>
+        </div>
+
+      
+        <div id="stageReveal" class="hidden">
+          <p style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;opacity:.65;margin:0 0 6px;">Правильный ответ</p>
+          <p id="rQText" style="font-size:18px;font-weight:900;margin:0 0 16px;text-wrap:balance;"></p>
+          <div id="rDist" style="margin-bottom:16px;"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="nextQuestionBtn" class="btn btn-sm" style="background:#fff;color:#3b2f86;">Следующий вопрос →</button>
+            <button id="stopQuizBtn" class="btn btn-sm" style="background:rgba(255,255,255,.14);color:#ffb4a6;">Завершить викторину</button>
+          </div>
+          <p style="font-size:11px;opacity:.6;font-weight:700;margin:10px 0 0;">Автопереход через несколько секунд — или нажмите кнопку.</p>
+        </div>
+
+      
+        <div id="stageLeaderboard" class="hidden">
+          <p style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;opacity:.65;margin:0 0 4px;text-align:center;">Итоги викторины</p>
+          <div id="lbDrum" class="ep-drum">
+            <p style="font-size:20px;font-weight:900;margin:0 0 14px;">Барабанная дробь…</p>
+            <div class="dots"><span></span><span></span><span></span></div>
+          </div>
+          <div id="lbPodium" class="epic-podium hidden"></div>
+          <div id="lbList" style="margin-bottom:14px;"></div>
+          <div id="lbActions" style="text-align:center;" class="hidden">
+            <button id="restartQuizBtn" class="btn btn-sm" style="background:rgba(255,255,255,.16);color:#fff;">← Вернуться к конструктору</button>
+          </div>
+        </div>
+        </div>
+      </div>
+
+    
+      <div id="statsCard" class="card hidden">
+        <h2 style="font-size:15px;font-weight:800;margin:0 0 10px;">Результаты студентов</h2>
+        <p style="font-size:11.5px;color:var(--muted);font-weight:700;margin:0 0 10px;">Нажмите на студента, чтобы посмотреть его ответы. Время ответа фиксируется сервером.</p>
+        <div id="statsList"></div>
+      </div>
+    </div>
+
+    
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div class="card">
+        <h2 style="font-size:14px;font-weight:800;margin:0 0 8px;">Участники <span id="participantCount" style="color:var(--brand-dark);">0</span></h2>
+        <div id="participantsList">
+          <p style="font-size:12.5px;color:var(--muted);font-weight:600;margin:6px 0;">Пока никто не подключился.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="font-size:14px;font-weight:800;margin:0 0 8px;">Материалы урока</h2>
+        {% if materials %}
+          {% for m in materials %}
+          <a href="{{ m.file.url }}" target="_blank" rel="noopener"
+             style="display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;text-decoration:none;color:var(--ink);transition:background .15s;"
+             onmouseover="this.style.background='var(--accent-softer,#f5f2ff)'" onmouseout="this.style.background='transparent'">
+            <span style="flex-shrink:0;width:32px;height:32px;border-radius:9px;background:var(--accent-softer,#f5f2ff);display:flex;align-items:center;justify-content:center;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7c6aff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </span>
+            <span style="font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ m.title }}</span>
+          </a>
+          {% endfor %}
+        {% else %}
+          <p style="font-size:12.5px;color:var(--muted);font-weight:600;margin:6px 0;">Материалы не прикреплены.</p>
+        {% endif %}
+      </div>
+
+      
+      <div class="card">
+        <h2 style="font-size:14px;font-weight:800;margin:0 0 6px;">Сценарий викторины</h2>
+        <div class="tip-row">
+          <span class="tip-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></span>
+          <p style="font-size:12.5px;font-weight:700;margin:3px 0 0;line-height:1.45;">Составьте вопросы в конструкторе и сохраните.</p>
+        </div>
+        <div class="tip-row">
+          <span class="tip-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg></span>
+          <p style="font-size:12.5px;font-weight:700;margin:3px 0 0;line-height:1.45;">Запустите — студенты получат приглашение в лобби.</p>
+        </div>
+        <div class="tip-row">
+          <span class="tip-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
+          <p style="font-size:12.5px;font-weight:700;margin:3px 0 0;line-height:1.45;">Следите за прогрессом ответов, открывайте ответ вручную или по таймеру.</p>
+        </div>
+        <div class="tip-row">
+          <span class="tip-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></span>
+          <p style="font-size:12.5px;font-weight:700;margin:3px 0 0;line-height:1.45;">В финале — подиум победителей и результаты каждого студента.</p>
+        </div>
+      </div>
+
+      
+      <div class="card" style="background:var(--accent-softer,#f5f2ff);border-color:var(--accent-soft,#e6e0ff);">
+        <h2 style="font-size:14px;font-weight:800;margin:0 0 6px;color:var(--brand-dark);">Подсказки ведущему</h2>
+        <p style="font-size:12.5px;font-weight:700;color:var(--text-secondary,#3d4a63);margin:0 0 8px;line-height:1.5;">
+          Короткие вопросы с таймером 15–20 секунд держат темп. Комментируйте распределение ответов после каждого вопроса — это лучший момент для объяснения.
+        </p>
+        <p style="font-size:12.5px;font-weight:700;color:var(--text-secondary,#3d4a63);margin:0;line-height:1.5;">
+          Баллы зависят от скорости, поэтому даже сильная группа не заскучает.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  
+  <div id="historyModal" class="modal-back hidden">
+    <div class="modal">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <h3 id="histName" style="font-size:16px;font-weight:800;margin:0;"></h3>
+        <button onclick="document.getElementById('historyModal').classList.add('hidden')" class="btn btn-ghost btn-sm">✕</button>
+      </div>
+      <p id="histMeta" style="font-size:12.5px;color:var(--muted);font-weight:700;margin:0 0 12px;"></p>
+      <div id="histAnswers"></div>
+    </div>
+  </div>
+</div>
+
+{{ quiz_data_json|json_script:"quiz-data" }}
+
+<script>
+(function () {
+  'use strict';
+
+  const ROOM = '{{ room_code }}';
+  const CSRF = '{{ csrf_token }}';
+  const SAVE_URL = "{% url 'live_lessons:quiz_save' lesson.room_code %}";
+  const SUMMARY_URL = "{% url 'live_lessons:lesson_summary' lesson.room_code %}";
+  const HISTORY_URL_TPL = "{% url 'live_lessons:quiz_participant_history' lesson.room_code 0 %}";
+  let lessonStatus = '{{ lesson.status }}';
+  let secondsToStart = {{ seconds_to_start }};
+
+  let savedQuiz = null;
+  try {
+    savedQuiz = JSON.parse(document.getElementById('quiz-data').textContent);
+    if (typeof savedQuiz === 'string') savedQuiz = JSON.parse(savedQuiz);
+    if (savedQuiz && !Array.isArray(savedQuiz.questions)) savedQuiz = null;
+  } catch (err) { savedQuiz = null; }
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+ 
+  function avaHtml(p, cls) {
+    if (p && p.avatar) {
+      return `<img class="${cls}" src="${esc(p.avatar)}" alt="" style="object-fit:cover;" onerror="this.outerHTML='<span class=&quot;${cls}&quot;>${esc((p.name || '?').charAt(0).toUpperCase())}</span>'">`;
+    }
+    return `<span class="${cls}">${esc((p && p.name || '?').charAt(0).toUpperCase())}</span>`;
+  }
+
+ 
+  const OPT_COLORS = ['#e21b3c', '#1368ce', '#d89e00', '#26890c'];
+  const OPT_SHAPES = [
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><polygon points="12 3 22 21 2 21"/></svg>',
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><polygon points="12 2 22 12 12 22 2 12"/></svg>',
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="12" r="9"/></svg>',
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>',
+  ];
+
+
+  function confetti(durationMs = 2600) {
+    const cv = document.createElement('canvas');
+    cv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:100;';
+    cv.width = innerWidth; cv.height = innerHeight;
+    document.body.appendChild(cv);
+    const ctx = cv.getContext('2d');
+    const colors = ['#e21b3c', '#1368ce', '#ffd233', '#26890c', '#7c6aff', '#ff8ac2'];
+    const parts = Array.from({ length: 140 }, () => ({
+      x: Math.random() * cv.width, y: -20 - Math.random() * cv.height * .4,
+      w: 6 + Math.random() * 6, h: 8 + Math.random() * 8,
+      vy: 2.2 + Math.random() * 3.4, vx: -1.4 + Math.random() * 2.8,
+      rot: Math.random() * Math.PI, vr: -.12 + Math.random() * .24,
+      c: colors[Math.floor(Math.random() * colors.length)],
+    }));
+    const t0 = performance.now();
+    (function frame(t) {
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      parts.forEach((p) => {
+        p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
+      });
+      if (t - t0 < durationMs) requestAnimationFrame(frame); else cv.remove();
+    })(t0);
+  }
+
+
+  let ws = null, wsRetry = 0, everConnected = false;
+  const MAX_WS_RETRIES = 5;
+  function connect() {
+    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+    ws = new WebSocket(`${proto}://${location.host}/ws/live-lesson/${ROOM}/`);
+    ws.onopen = () => { wsRetry = 0; everConnected = true; };
+    ws.onclose = () => {
+      if (!everConnected && wsRetry >= MAX_WS_RETRIES) return; 
+      setTimeout(connect, Math.min(1000 * 2 ** wsRetry++, 15000));
+    };
+    ws.onmessage = (e) => {
+      const msg = JSON.parse(e.data);
+      const d = msg.data;
+      switch (msg.type) {
+        case 'state': hydrate(d); break;
+        case 'lesson_started': setLive(); break;
+        case 'participants': renderParticipants(d); break;
+        case 'quiz_lobby': showLobby(d); break;
+        case 'quiz_lobby_update': updateLobby(d); break;
+        case 'question_start': showQuestion(d); break;
+        case 'answer_progress': updateProgress(d); break;
+        case 'question_reveal': showReveal(d); break;
+        case 'quiz_leaderboard': showLeaderboard(d); break;
+        case 'teacher_stats': renderStats(d); break;
+        case 'lesson_ended': window.location.href = SUMMARY_URL; break;
+        case 'error': builderMsg(d.message, true); break;
+      }
+    };
+  }
+  const send = (obj) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); };
+
+  function hydrate(state) {
+    lessonStatus = state.lesson_status;
+    secondsToStart = state.seconds_to_start;
+    if (lessonStatus === 'live') setLive();
+    if (state.quiz) {
+      if (state.quiz.status === 'lobby') showLobby({ quiz_id: state.quiz.id, title: state.quiz.title });
+      if (state.quiz.status === 'question' && state.current_question) showQuestion(state.current_question);
+    }
+  }
+
+ 
+  function setLive() {
+    lessonStatus = 'live';
+    $('preStart').style.display = 'none';
+    $('endLessonBtn').classList.remove('hidden');
+    const b = $('lessonBadge');
+    b.className = 'badge live';
+    b.innerHTML = '<span class="pulse"></span>В эфире';
+  }
+  $('startLessonBtn').addEventListener('click', () => send({ action: 'start_lesson' }));
+  $('endLessonBtn').addEventListener('click', () => {
+    if (confirm('Завершить урок для всех участников?')) send({ action: 'end_lesson' });
+  });
+  if (lessonStatus === 'live') setLive();
+
+ 
+  setInterval(() => {
+    if (lessonStatus !== 'scheduled') return;
+    secondsToStart -= 1;
+    const el = $('preCountdown');
+    if (secondsToStart <= 0) { el.textContent = 'Время начинать!'; el.style.fontSize = '24px'; return; }
+    const d = Math.floor(secondsToStart / 86400), h = Math.floor((secondsToStart % 86400) / 3600),
+          m = Math.floor((secondsToStart % 3600) / 60), s = Math.floor(secondsToStart % 60);
+    el.textContent = d > 0 ? `${d} д ${h} ч ${m} мин`
+      : `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  }, 1000);
+
+
+  function renderParticipants(list) {
+    $('participantCount').textContent = list.length;
+    const box = $('participantsList');
+    if (!list.length) {
+      box.innerHTML = '<p style="font-size:12.5px;color:var(--muted);font-weight:600;margin:6px 0;">Пока никто не подключился.</p>';
+      return;
+    }
+    box.innerHTML = list.map((p) => `
+      <div class="p-row">
+        <span class="dot" style="background:${p.is_online ? 'var(--ok)' : 'var(--border,#c8cfda)'};"></span>
+        ${avaHtml(p, 'avatar')}
+        <span style="flex:1;font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(p.name)}</span>
+        <span style="font-size:11px;font-weight:700;color:var(--muted);">${p.minutes} мин</span>
+      </div>`).join('');
+  }
+
+
+  function optionRow(o = {}, idx = 0) {
+    return `
+      <div class="opt-row">
+        <button type="button" class="ok-toggle ${o.is_correct ? 'on' : ''}" title="Правильный ответ" aria-pressed="${o.is_correct ? 'true' : 'false'}">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </button>
+        <span class="opt-mark" aria-hidden="true">${OPT_SHAPES[idx] || OPT_SHAPES[0]}</span>
+        <input type="text" placeholder="Вариант ответа" value="${esc(o.text || '')}">
+        <button type="button" class="btn btn-ghost btn-sm rm-opt" title="Убрать вариант">✕</button>
+      </div>`;
+  }
+  function relabel(card) {
+    [...card.querySelectorAll('.opt-mark')].forEach((m, i) => { m.innerHTML = OPT_SHAPES[i] || OPT_SHAPES[0]; });
+  }
+  function questionCard(q = {}) {
+    const el = document.createElement('div');
+    el.className = 'q-card';
+    const options = q.options && q.options.length ? q.options : [{}, {}];
+    el.innerHTML = `
+      <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+        <input type="text" class="q-text" placeholder="Текст вопроса" value="${esc(q.text || '')}" style="flex:1;min-width:200px;">
+        <input type="number" class="q-time" value="${q.time_limit || 20}" min="5" max="120" title="Секунд на ответ" style="width:76px;">
+        <input type="number" class="q-points" value="${q.points || 1000}" min="100" max="10000" step="100" title="Максимум баллов" style="width:96px;">
+      </div>
+      <div class="opts">${options.map((o, i) => optionRow(o, i)).join('')}</div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn btn-ghost btn-sm add-opt">+ Вариант</button>
+        <button type="button" class="btn btn-danger btn-sm rm-q">Удалить вопрос</button>
+      </div>`;
+    return el;
+  }
+  $('questionsList').addEventListener('click', (e) => {
+    const card = e.target.closest('.q-card');
+    if (!card) return;
+    if (e.target.closest('.ok-toggle')) {
+      const t = e.target.closest('.ok-toggle');
+      t.classList.toggle('on');
+      t.setAttribute('aria-pressed', t.classList.contains('on') ? 'true' : 'false');
+    } else if (e.target.closest('.add-opt')) {
+      const opts = card.querySelector('.opts');
+      if (opts.children.length < 4) {
+        opts.insertAdjacentHTML('beforeend', optionRow({}, opts.children.length));
+        relabel(card);
+      }
+    } else if (e.target.closest('.rm-opt')) {
+      const opts = card.querySelector('.opts');
+      if (opts.children.length > 2) { e.target.closest('.opt-row').remove(); relabel(card); }
+    } else if (e.target.closest('.rm-q')) {
+      card.remove();
+    }
+  });
+  $('addQuestionBtn').addEventListener('click', () => $('questionsList').appendChild(questionCard()));
+
+  function hydrateBuilder(quiz) {
+    $('questionsList').innerHTML = '';
+    if (quiz) {
+      $('quizTitle').value = quiz.title;
+      quiz.questions.forEach((q) => $('questionsList').appendChild(questionCard(q)));
+      $('startQuizBtn').classList.remove('hidden');
+    } else {
+      $('questionsList').appendChild(questionCard());
+    }
+  }
+  hydrateBuilder(savedQuiz);
+
+  function builderMsg(text, isErr) {
+    const el = $('builderMsg');
+    el.textContent = text;
+    el.style.color = isErr ? 'var(--bad)' : 'var(--ok)';
+    if (!isErr) setTimeout(() => { el.textContent = ''; }, 4000);
+  }
+
+  function collectQuestions() {
+    return [...document.querySelectorAll('#questionsList .q-card')].map((card) => ({
+      text: card.querySelector('.q-text').value,
+      time_limit: parseInt(card.querySelector('.q-time').value, 10) || 20,
+      points: parseInt(card.querySelector('.q-points').value, 10) || 1000,
+      options: [...card.querySelectorAll('.opt-row')].map((row) => ({
+        text: row.querySelector('input[type=text]').value,
+        is_correct: row.querySelector('.ok-toggle').classList.contains('on'),
+      })),
+    }));
+  }
+
+  let quizSaving = false;
+  async function saveQuiz(silent) {
+    if (quizSaving) return;
+    quizSaving = true;
+    try {
+      const res = await fetch(SAVE_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+        body: JSON.stringify({ title: $('quizTitle').value, questions: collectQuestions() }),
+      });
+      const data = await res.json();
+      if (!res.ok) { if (!silent) builderMsg(data.error || 'Ошибка сохранения', true); return; }
+      savedQuiz = data.quiz;
+      savedQuiz.id = data.quiz_id;
+      $('startQuizBtn').classList.remove('hidden');
+      builderMsg(silent ? 'Сохранено автоматически ✓' : 'Викторина сохранена ✓', false);
+    } catch { if (!silent) builderMsg('Сеть недоступна', true); }
+    finally { quizSaving = false; }
+  }
+
+
+  let quizSaveTimer = null;
+  const scheduleQuizSave = () => {
+    clearTimeout(quizSaveTimer);
+    quizSaveTimer = setTimeout(() => saveQuiz(true), 1500);
+  };
+  $('quizBuilder').addEventListener('input', scheduleQuizSave);
+  $('quizBuilder').addEventListener('click', (e) => {
+    if (e.target.closest('.ok-toggle, .rm-opt, .rm-q, .add-opt')) scheduleQuizSave();
+  });
+
+  $('saveQuizBtn').addEventListener('click', () => { clearTimeout(quizSaveTimer); saveQuiz(false); });
+
+
+  document.querySelectorAll('.ll-ts').forEach((el) => {
+    const ts = parseInt(el.dataset.ts || '', 10);
+    if (!isNaN(ts)) {
+      el.textContent = new Date(ts * 1000).toLocaleString('ru-RU',
+        { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+  });
+
+
+  const stages = ['stageLobby', 'stageQuestion', 'stageReveal', 'stageLeaderboard'];
+  function showStage(id) {
+    $('quizStage').classList.remove('hidden');
+    $('quizBuilder').classList.add('hidden');
+    stages.forEach((s) => $(s).classList.toggle('hidden', s !== id));
+  }
+
+  $('startQuizBtn').addEventListener('click', () => {
+    if (lessonStatus !== 'live') { builderMsg('Сначала начните урок', true); return; }
+    if (savedQuiz) send({ action: 'start_quiz', quiz_id: savedQuiz.id });
+  });
+  $('launchQuizBtn').addEventListener('click', () => send({ action: 'launch_quiz' }));
+  $('revealBtn').addEventListener('click', () => send({ action: 'reveal' }));
+  $('nextQuestionBtn').addEventListener('click', () => send({ action: 'next_question' }));
+  $('stopQuizBtn').addEventListener('click', () => send({ action: 'stop_quiz' }));
+  $('restartQuizBtn').addEventListener('click', () => {
+    $('quizStage').classList.add('hidden');
+    $('quizBuilder').classList.remove('hidden');
+  });
+
+  function showLobby(d) {
+    $('lobbyTitle').textContent = d.title || '';
+    $('lobbyCount').textContent = '0';
+    $('lobbyNames').innerHTML = '';
+    showStage('stageLobby');
+  }
+  function updateLobby(d) {
+    $('lobbyCount').textContent = d.participants.length;
+    $('lobbyNames').innerHTML = d.participants.map((p, i) =>
+      `<span class="lobby-chip" style="animation-delay:${Math.min(i * 40, 400)}ms;"><span class="dot"></span>${esc(p.name)}</span>`).join('');
+  }
+
+  let qTimerInterval = null, qTotalAnswers = 0;
+  function showQuestion(d) {
+    clearInterval(qTimerInterval);
+    const q = d.question;
+    $('qCounter').textContent = `Вопрос ${d.index + 1} из ${d.total}`;
+    $('qText').textContent = q.text;
+    $('qProgress').textContent = '0 / 0';
+    $('qProgressBar').style.width = '0%';
+    qTotalAnswers = 0;
+    $('qOptions').innerHTML = q.options.map((o, i) =>
+      `<div class="st-opt" style="background:${OPT_COLORS[i % 4]};animation-delay:${i * 70}ms;">
+        <span class="st-shape">${OPT_SHAPES[i % 4]}</span>
+        <span>${esc(o.text)}</span>
+      </div>`).join('');
+
+   
+    let remaining = q.remaining;
+    const total = q.time_limit;
+    const tick = () => {
+      const secs = Math.max(0, Math.ceil(remaining));
+      $('qTimer').textContent = `${secs} с`;
+      $('qTimer').classList.toggle('low', secs <= 5 && secs > 0);
+      $('qTimerBar').style.width = `${Math.max(0, (remaining / total) * 100)}%`;
+      $('qTimerBar').classList.toggle('low', remaining / total <= .3);
+      if (remaining <= 0) clearInterval(qTimerInterval);
+      remaining -= 1;
+    };
+    tick();
+    qTimerInterval = setInterval(tick, 1000);
+    showStage('stageQuestion');
+  }
+
+  function updateProgress(d) {
+    $('qProgress').textContent = `${d.answered} / ${d.total}`;
+    $('qProgressBar').style.width = d.total ? `${(d.answered / d.total) * 100}%` : '0%';
+  }
+
+  function showReveal(d) {
+    clearInterval(qTimerInterval);
+    $('rQText').textContent = d.question_text;
+    const max = Math.max(1, ...d.distribution.map((x) => x.count));
+    $('rDist').innerHTML = d.distribution.map((x, i) => `
+      <div class="dist-row">
+        <span class="dist-shape" style="background:${OPT_COLORS[i % 4]};">${OPT_SHAPES[i % 4]}</span>
+        <div class="dist-bar-wrap">
+          <div class="dist-bar" data-w="${(x.count / max) * 100}" style="background:${x.is_correct ? 'linear-gradient(90deg,#37c978,#7ee2a8)' : 'rgba(255,255,255,.28)'};"></div>
+          <span class="dist-label">
+            ${x.is_correct ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;flex-shrink:0;"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+            ${esc(x.text)}
+          </span>
+        </div>
+        <span style="width:28px;text-align:right;font-size:14px;font-weight:900;">${x.count}</span>
+      </div>`).join('');
+   
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      document.querySelectorAll('#rDist .dist-bar').forEach((b) => { b.style.width = `${b.dataset.w}%`; });
+    }));
+    $('nextQuestionBtn').classList.toggle('hidden', d.is_last);
+    showStage('stageReveal');
+  }
+
+  function showLeaderboard(d) {
+    clearInterval(qTimerInterval);
+    const MEDALS = ['🥇', '🥈', '🥉'];
+    const podiumCfg = [
+      { i: 1, h: 96, c: 'linear-gradient(180deg,#c9d1e0,#8e9bb4)' },
+      { i: 0, h: 138, c: 'linear-gradient(180deg,#ffd233,#e8a13c)' },
+      { i: 2, h: 68, c: 'linear-gradient(180deg,#e0a877,#c98d5c)' },
+    ];
+    $('lbPodium').innerHTML = podiumCfg.map((cfg) => {
+      const p = d.top3[cfg.i];
+      if (!p) return `<div class="ep-col" data-rank="${cfg.i + 1}"></div>`;
+      return `<div class="ep-col ${p.rank === 1 ? 'win' : ''}" data-rank="${p.rank}">
+        ${p.rank === 1 ? '<div class="ep-crown">👑</div>' : ''}
+        ${avaHtml(p, 'ep-ava')}
+        <p class="ep-name">${esc(p.name)}</p>
+        <p class="ep-pts">${p.score.toLocaleString('ru-RU')}</p>
+        <div class="ep-bar" data-h="${cfg.h}" style="background:${cfg.c};">${MEDALS[p.rank - 1] || p.rank}</div>
+      </div>`;
+    }).join('');
+    $('lbList').innerHTML = '';
+    $('lbDrum').classList.remove('hidden');
+    $('lbPodium').classList.add('hidden');
+    $('lbActions').classList.add('hidden');
+    showStage('stageLeaderboard');
+
+   
+    const revealPlace = (rank) => {
+      const col = document.querySelector(`#lbPodium .ep-col[data-rank="${rank}"]`);
+      if (!col || !col.children.length) return;
+      col.classList.add('show');
+      const bar = col.querySelector('.ep-bar');
+      if (bar) requestAnimationFrame(() => { bar.style.height = `${bar.dataset.h}px`; });
+      if (rank === 1) confetti();
+    };
+    const T = 1600;
+    setTimeout(() => {
+      $('lbDrum').classList.add('hidden');
+      $('lbPodium').classList.remove('hidden');
+    }, T - 100);
+    setTimeout(() => revealPlace(3), T);
+    setTimeout(() => revealPlace(2), T + 1500);
+    setTimeout(() => revealPlace(1), T + 3000);
+    setTimeout(() => {
+      $('lbList').innerHTML = d.all.map((p, i) => `
+        <div class="lb-row" style="animation-delay:${Math.min(i * 60, 600)}ms;">
+          <span style="width:26px;font-size:12.5px;font-weight:900;opacity:.7;">${p.rank}</span>
+          ${avaHtml(p, 'lb-ava')}
+          <span style="flex:1;font-size:13.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(p.name)}</span>
+          <span style="font-size:11.5px;font-weight:700;opacity:.65;">верных: ${p.correct_count}</span>
+          <span style="font-size:14px;font-weight:900;">${p.score.toLocaleString('ru-RU')}</span>
+        </div>`).join('');
+      $('lbActions').classList.remove('hidden');
+    }, T + 4200);
+  }
+
+ 
+  function renderStats(d) {
+    if (!d.participants.length) return;
+    $('statsCard').classList.remove('hidden');
+    $('statsList').innerHTML = d.participants.map((p) => `
+      <div class="p-row" style="cursor:pointer;" data-pid="${p.id}">
+        ${avaHtml(p, 'avatar')}
+        <span style="flex:1;font-size:13px;font-weight:700;">${esc(p.name)}</span>
+        <span style="font-size:11.5px;font-weight:700;color:var(--muted);">верных: ${p.correct_count}</span>
+        <span style="font-size:13px;font-weight:800;color:var(--brand-dark);">${p.score}</span>
+      </div>`).join('');
+  }
+  $('statsList').addEventListener('click', async (e) => {
+    const row = e.target.closest('[data-pid]');
+    if (!row) return;
+    const url = HISTORY_URL_TPL.replace('/0/', `/${row.dataset.pid}/`);
+    try {
+      const res = await fetch(url);
+      if (!res.ok) return;
+      const d = await res.json();
+      $('histName').textContent = d.name;
+      $('histMeta').textContent = `${d.email} · ${d.score} баллов · верных ответов: ${d.correct_count}`;
+      $('histAnswers').innerHTML = d.answers.map((a) => `
+        <div style="border:1.5px solid ${a.is_correct ? '#cdeedd' : '#fadcdc'};background:${a.is_correct ? '#f4fbf7' : '#fdf7f7'};border-radius:11px;padding:11px 13px;margin-bottom:8px;">
+          <p style="font-size:13px;font-weight:800;margin:0 0 4px;color:#16213a;">${esc(a.question)}</p>
+          <p style="font-size:12.5px;font-weight:700;margin:0;color:${a.is_correct ? 'var(--ok)' : 'var(--bad)'};">
+            ${a.is_correct ? '✓' : '✗'} ${esc(a.selected)}
+            <span style="color:var(--muted);"> · ${a.time_taken} с · +${a.points}</span>
+          </p>
+        </div>`).join('') || '<p style="font-size:13px;color:var(--muted);font-weight:600;">Нет ответов.</p>';
+      $('historyModal').classList.remove('hidden');
+    } catch { /* noop */ }
+  });
+  $('historyModal').addEventListener('click', (e) => {
+    if (e.target === $('historyModal')) $('historyModal').classList.add('hidden');
+  });
+
+  connect();
+})();
+</script>
+{% endblock %}

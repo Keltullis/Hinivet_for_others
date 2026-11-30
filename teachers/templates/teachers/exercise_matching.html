@@ -1,0 +1,336 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+{% load static %}
+
+{% block title %}{% if exercise %}Редактировать{% else %}Создать{% endif %} - Соединить пары{% endblock %}
+
+{% block extra_css %}
+<style>
+    .card { background: var(--surface); border-radius: 16px; border: 1px solid var(--border); box-shadow: 0 1px 4px rgba(0,0,0,.05); }
+    .btn-primary { background: var(--accent); color: white; border: none; border-radius: 12px; padding: 10px 20px; font-weight: 700; font-size: 13px; cursor: pointer; transition: background .15s, transform .1s; display: inline-flex; align-items: center; gap: 6px; font-family: 'Nunito', sans-serif; }
+    .btn-primary:hover { background: color-mix(in srgb, var(--accent) 85%, black); }
+    .btn-primary:active { transform: scale(.98); }
+    .btn-secondary { background: var(--track); color: var(--text-secondary); border: 1px solid var(--border); border-radius: 12px; padding: 10px 20px; font-weight: 700; font-size: 13px; cursor: pointer; transition: background .15s; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font-family: 'Nunito', sans-serif; }
+    .btn-secondary:hover { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+    .form-input { width: 100%; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--text-main); background: var(--surface-2); outline: none; transition: border-color .15s, background .15s; box-sizing: border-box; font-family: 'Nunito', sans-serif; }
+    .form-input:focus { border-color: var(--accent); background: var(--surface); }
+    .form-input::placeholder { color: var(--text-faint); font-weight: 600; }
+    textarea.form-input { resize: none; }
+    select.form-input { cursor: pointer; }
+    .section-title { font-size: 14px; font-weight: 800; color: var(--text-main); margin-bottom: 16px; }
+    .label { font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 6px; display: block; }
+    .pair-item { display: flex; align-items: center; gap: 10px; background: var(--surface-2); border: 1.5px solid var(--border); border-radius: 14px; padding: 12px 14px; transition: border-color .15s; }
+    .pair-item:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+    .pair-number { width: 28px; height: 28px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex-shrink: 0; }
+    .pair-arrow { color: color-mix(in srgb, var(--accent) 40%, var(--border)); flex-shrink: 0; font-size: 16px; }
+    .pair-input { flex: 1; padding: 8px 12px; border: 1.5px solid var(--border); border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--text-main); background: var(--surface); outline: none; transition: border-color .15s; font-family: 'Nunito', sans-serif; }
+    .pair-input:focus { border-color: var(--accent); }
+    .pair-input::placeholder { color: var(--text-faint); }
+    .btn-danger { background: none; border: none; cursor: pointer; color: var(--text-faint); transition: color .15s; padding: 4px; flex-shrink: 0; }
+    .btn-danger:hover { color: var(--danger-text); }
+    .preview-col-label { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--text-faint); text-align: center; margin-bottom: 8px; }
+    .preview-item { padding: 9px 12px; background: var(--surface-2); border: 1.5px solid var(--border); border-radius: 10px; font-size: 12px; font-weight: 700; color: var(--text-main); text-align: center; cursor: pointer; transition: all .18s; margin-bottom: 6px; user-select: none; }
+    .preview-item:hover:not(.completed) { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+    .preview-item.selected { background: var(--accent); border-color: var(--accent); color: white; transform: scale(1.03); }
+    .preview-item.completed { background: rgba(58,140,0,.12); border-color: rgba(58,140,0,.5); color: #3a8c00; cursor: default; opacity: .75; }
+    .preview-item.wrong { background: var(--danger-soft); border-color: var(--danger-text); color: var(--danger-text); }
+    .preview-reset-btn { width: 100%; padding: 9px; background: var(--track); border: 1px solid var(--border); border-radius: 10px; color: var(--text-muted); font-weight: 700; font-size: 12px; cursor: pointer; margin-top: 12px; transition: background .15s; font-family: 'Nunito', sans-serif; }
+    .preview-reset-btn:hover { background: var(--accent-soft); color: var(--accent); }
+    .badge-count { background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 20px; }
+    .stat-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--text-muted); font-weight: 600; }
+    .back-link { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--text-muted); text-decoration: none; transition: color .15s; margin-bottom: 20px; }
+    .back-link:hover { color: var(--accent); }
+    .page-title { font-size: 22px; font-weight: 900; color: var(--text-main); }
+    .page-subtitle { font-size: 13px; font-weight: 600; color: var(--text-muted); margin-top: 4px; }
+    .preview-hint-text { font-size: 11px; color: var(--text-faint); font-weight: 600; text-align: center; margin-bottom: 12px; }
+    .preview-empty { text-align: center; color: var(--text-faint); font-size: 13px; font-weight: 600; padding: 24px 0; }
+    .review-checkbox-wrap { margin: 16px 0; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border)); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); border-radius: 12px; }
+    .review-checkbox-wrap label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+    .review-checkbox-wrap input[type="checkbox"] { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--accent); flex-shrink: 0; }
+    .review-checkbox-wrap .review-title { display: block; font-size: 14px; font-weight: 800; color: var(--text-main); }
+    .review-checkbox-wrap .review-title i { color: var(--accent); }
+    .review-checkbox-wrap .review-desc { display: block; font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+
+    {% if module %}
+        <a href="{% url 'teachers:course_builder' module.course.pk %}" class="back-link">← Назад к курсу</a>
+    {% else %}
+        <a href="{% url 'teachers:library' %}?tab=exercises" class="back-link">← К моей библиотеке</a>
+    {% endif %}
+
+    <div class="flex items-start justify-between mb-6 flex-wrap gap-4">
+        <div>
+            <div class="page-title">{% if exercise %}Редактировать{% else %}Создать{% endif %} — Соединить пары</div>
+            <div class="page-subtitle">Студенты соединяют слова с переводами</div>
+        </div>
+        <button type="submit" form="exerciseForm" class="btn-primary">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            Сохранить
+        </button>
+    </div>
+
+    <form method="post" id="exerciseForm" class="space-y-6">
+        {% csrf_token %}
+        <input type="hidden" name="exercise_type" value="matching">
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 space-y-6">
+
+                <div class="card p-6">
+                    <div class="section-title">Основная информация</div>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="label">Название *</label>
+                            <input type="text" name="title" required value="{{ exercise.title|default:sample_data.title }}"
+                                   class="form-input" placeholder="Например: Соедини слова — Животные">
+                        </div>
+                        <div>
+                            <label class="label">Описание</label>
+                            <textarea name="description" rows="2" class="form-input"
+                                      placeholder="Краткое описание...">{{ exercise.description|default:sample_data.description }}</textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card p-6">
+                    <div class="flex items-center justify-between mb-5">
+                        <div class="section-title" style="margin-bottom:0">Пары для соединения</div>
+                        <button type="button" onclick="addPair()" class="btn-primary" style="padding:8px 14px;font-size:12px">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                            Добавить пару
+                        </button>
+                    </div>
+
+                    <div id="pairsContainer" class="space-y-3">
+                        {% if existing_data.pairs %}
+                            {% for pair in existing_data.pairs %}
+                            <div class="pair-item">
+                                <div class="pair-number">{{ forloop.counter }}</div>
+                                <input type="text" name="left_item[]" value="{{ pair.left }}" onchange="updatePreview()" class="pair-input" placeholder="Слово">
+                                <span class="pair-arrow">⇄</span>
+                                <input type="text" name="right_item[]" value="{{ pair.right }}" onchange="updatePreview()" class="pair-input" placeholder="Перевод">
+                                <button type="button" onclick="removePair(this)" class="btn-danger">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+                                </button>
+                            </div>
+                            {% endfor %}
+                        {% elif sample_data.pairs %}
+                            {% for pair in sample_data.pairs %}
+                            <div class="pair-item">
+                                <div class="pair-number">{{ forloop.counter }}</div>
+                                <input type="text" name="left_item[]" value="{{ pair.left }}" onchange="updatePreview()" class="pair-input" placeholder="Слово">
+                                <span class="pair-arrow">⇄</span>
+                                <input type="text" name="right_item[]" value="{{ pair.right }}" onchange="updatePreview()" class="pair-input" placeholder="Перевод">
+                                <button type="button" onclick="removePair(this)" class="btn-danger">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+                                </button>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="pair-item">
+                                <div class="pair-number">1</div>
+                                <input type="text" name="left_item[]" onchange="updatePreview()" class="pair-input" placeholder="apple">
+                                <span class="pair-arrow">⇄</span>
+                                <input type="text" name="right_item[]" onchange="updatePreview()" class="pair-input" placeholder="яблоко">
+                                <button type="button" onclick="removePair(this)" class="btn-danger">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+                                </button>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="review-checkbox-wrap">
+                    <label>
+                        <input type="checkbox" name="requires_review" value="on" {% if requires_review %}checked{% endif %}>
+                        <span>
+                            <span class="review-title"><i class="fas fa-user-check"></i> Дополнительная проверка преподавателем</span>
+                            <span class="review-desc">Работает только в закрытых курсах (с кодом доступа). Решение студента не засчитается автоматически — вы проверите его вручную и поставите «Зачтено».</span>
+                        </span>
+                    </label>
+                </div>
+
+            </div>
+
+            <div class="space-y-5">
+                <div class="card p-5 sticky top-4">
+                    <div class="flex items-center gap-2 mb-1">
+                        <div style="width:28px;height:28px;border-radius:8px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;color:var(--accent)">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </div>
+                        <div class="section-title" style="margin-bottom:0">Предпросмотр</div>
+                    </div>
+                    <div class="preview-hint-text">Нажмите на слово, затем на перевод</div>
+                    <div id="previewMatching"></div>
+                    <button type="button" onclick="resetPreviewGame()" class="preview-reset-btn">↺ Сбросить игру</button>
+                </div>
+
+                <div class="card p-5">
+                    <div class="section-title">Настройки</div>
+                    <div>
+                        <label class="label">Лимит времени (мин)</label>
+                        <input type="number" name="time_limit" value="{{ exercise.time_limit|default:0 }}" min="0" class="form-input">
+                    </div>
+                </div>
+
+                <div class="card p-5">
+                    <div class="section-title">Информация</div>
+                    <div class="stat-row">
+                        <span>Пар:</span>
+                        <span class="badge-count" id="pairsCount">{{ existing_data.pairs|length|default:1 }}</span>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <button type="submit" class="btn-primary" style="width:100%;justify-content:center;padding:13px">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                        {% if exercise %}Сохранить изменения{% else %}Создать упражнение{% endif %}
+                    </button>
+                    <a href="{% if module %}{% url 'teachers:course_builder' module.course.pk %}{% else %}{% url 'teachers:library' %}?tab=exercises{% endif %}" class="btn-secondary" style="width:100%;justify-content:center;box-sizing:border-box">
+                        Отмена
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        {% include 'vocabulary/_word_widget.html' with attached_words=attached_words %}
+    </form>
+</div>
+
+<script>
+    let pairsData = [];
+    let selectedSide = null;
+    let selectedId = null;
+    let completedMatches = new Set();
+    let wrongFlash = null;
+    let shuffledLeftOrder = [];
+    let shuffledRightOrder = [];
+
+    function collectPairsData() {
+        const pairs = [];
+        document.querySelectorAll('#pairsContainer .pair-item').forEach(item => {
+            const left = item.querySelector('input[name="left_item[]"]')?.value || '';
+            const right = item.querySelector('input[name="right_item[]"]')?.value || '';
+            if (left && right) pairs.push({ left, right });
+        });
+        return pairs;
+    }
+
+    function updatePreview() {
+        const newData = collectPairsData();
+        if (JSON.stringify(newData) !== JSON.stringify(pairsData)) {
+            pairsData = newData;
+            completedMatches = new Set();
+            selectedSide = null;
+            selectedId = null;
+            shuffledLeftOrder = pairsData.map((_, i) => i).sort(() => Math.random() - .5);
+            shuffledRightOrder = pairsData.map((_, i) => i).sort(() => Math.random() - .5);
+        }
+        document.getElementById('pairsCount').textContent = pairsData.length;
+        renderPreviewGame();
+    }
+
+    function renderPreviewGame() {
+        const container = document.getElementById('previewMatching');
+        if (!pairsData.length) {
+            container.innerHTML = '<div class="preview-empty">Добавьте пары<br>для предпросмотра</div>';
+            return;
+        }
+
+        const leftHtml = shuffledLeftOrder.map(i => {
+            const done = completedMatches.has(i);
+            const sel = selectedSide === 'left' && selectedId === i;
+            const bad = wrongFlash && wrongFlash.side === 'left' && wrongFlash.id === i;
+            const cls = done ? 'completed' : sel ? 'selected' : bad ? 'wrong' : '';
+            return `<div class="preview-item ${cls}" onclick="selectItem('left', ${i})">${pairsData[i].left}</div>`;
+        }).join('');
+
+        const rightHtml = shuffledRightOrder.map(i => {
+            const done = completedMatches.has(i);
+            const sel = selectedSide === 'right' && selectedId === i;
+            const bad = wrongFlash && wrongFlash.side === 'right' && wrongFlash.id === i;
+            const cls = done ? 'completed' : sel ? 'selected' : bad ? 'wrong' : '';
+            return `<div class="preview-item ${cls}" onclick="selectItem('right', ${i})">${pairsData[i].right}</div>`;
+        }).join('');
+
+        container.innerHTML = `
+            <div style="display:flex;gap:10px">
+                <div style="flex:1">
+                    <div class="preview-col-label">Слова</div>
+                    ${leftHtml}
+                </div>
+                <div style="flex:1">
+                    <div class="preview-col-label">Переводы</div>
+                    ${rightHtml}
+                </div>
+            </div>`;
+    }
+
+    function selectItem(side, id) {
+        if (completedMatches.has(id)) return;
+        if (selectedSide === null) { selectedSide = side; selectedId = id; renderPreviewGame(); return; }
+        if (selectedSide === side) { selectedId = id; renderPreviewGame(); return; }
+
+        const leftId = side === 'right' ? selectedId : id;
+        const rightId = side === 'right' ? id : selectedId;
+
+        if (leftId === rightId) {
+            completedMatches.add(leftId);
+            selectedSide = null;
+            selectedId = null;
+            renderPreviewGame();
+            if (completedMatches.size === pairsData.length) {
+                document.getElementById('previewMatching').insertAdjacentHTML('beforeend',
+                    '<div style="margin-top:10px;padding:10px 14px;border-radius:10px;font-size:13px;font-weight:700;text-align:center;background:rgba(58,140,0,.12);color:#3a8c00">Все пары соединены правильно!</div>');
+            }
+        } else {
+            wrongFlash = { side, id };
+            renderPreviewGame();
+            setTimeout(() => { wrongFlash = null; selectedSide = null; selectedId = null; renderPreviewGame(); }, 600);
+        }
+    }
+
+    function resetPreviewGame() {
+        completedMatches = new Set();
+        selectedSide = null;
+        selectedId = null;
+        wrongFlash = null;
+        shuffledLeftOrder = pairsData.map((_, i) => i).sort(() => Math.random() - .5);
+        shuffledRightOrder = pairsData.map((_, i) => i).sort(() => Math.random() - .5);
+        renderPreviewGame();
+    }
+
+    function addPair() {
+        const container = document.getElementById('pairsContainer');
+        const count = container.querySelectorAll('.pair-item').length + 1;
+        const html = `
+            <div class="pair-item">
+                <div class="pair-number">${count}</div>
+                <input type="text" name="left_item[]" onchange="updatePreview()" class="pair-input" placeholder="Слово">
+                <span class="pair-arrow">⇄</span>
+                <input type="text" name="right_item[]" onchange="updatePreview()" class="pair-input" placeholder="Перевод">
+                <button type="button" onclick="removePair(this)" class="btn-danger">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+                </button>
+            </div>`;
+        container.insertAdjacentHTML('beforeend', html);
+        updatePreview();
+    }
+
+    function removePair(btn) {
+        const container = document.getElementById('pairsContainer');
+        if (container.querySelectorAll('.pair-item').length > 2) {
+            btn.closest('.pair-item').remove();
+            container.querySelectorAll('.pair-item').forEach((item, i) => { item.querySelector('.pair-number').textContent = i + 1; });
+        } else {
+            btn.closest('.pair-item').querySelectorAll('input').forEach(inp => inp.value = '');
+        }
+        updatePreview();
+    }
+
+    document.addEventListener('DOMContentLoaded', updatePreview);
+</script>
+{% endblock %}

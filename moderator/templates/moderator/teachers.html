@@ -1,0 +1,85 @@
+{% extends 'moderator/base.html' %}
+
+{% block title %}Преподаватели{% endblock %}
+
+{% block content %}
+<h1 class="mod-page-title">Контроль преподавателей</h1>
+<p class="mod-page-sub">Все преподаватели платформы: входы, проведённые уроки, суммарное время в эфире и охват студентов.</p>
+
+<form method="get" style="display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap;">
+  <input type="text" name="q" value="{{ q }}" placeholder="Поиск: имя, логин, почта…" class="mod-input" style="flex:1;min-width:220px;">
+  <button type="submit" class="mod-btn">Найти</button>
+  {% if q %}<a href="{% url 'moderator:teachers' %}" class="mod-btn mod-btn-outline">Сбросить</a>{% endif %}
+</form>
+
+<div class="mod-card" style="padding:0;overflow-x:auto;">
+  <table class="mod-table">
+    <thead>
+      <tr>
+        <th>Преподаватель</th>
+        <th>Почта</th>
+        <th>Последний вход</th>
+        <th>Курсов</th>
+        <th>Уроков (провёл / всего)</th>
+        <th>В эфире, мин</th>
+        <th>Подключений студентов</th>
+        <th>Последний урок</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="avatar-sm" style="display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;color:var(--accent);">
+              {{ row.teacher.first_name|default:row.teacher.username|slice:":1"|upper }}
+            </span>
+            <div>
+              <div style="font-weight:700;">{{ row.teacher.get_full_name|default:row.teacher.username }}</div>
+              <div class="muted" style="font-size:11.5px;">@{{ row.teacher.username }}
+                {% if not row.teacher.is_active %}<span class="badge badge-red" style="margin-left:6px;">Заблокирован</span>{% endif %}
+              </div>
+            </div>
+          </div>
+        </td>
+        <td>{{ row.teacher.email|default:"—" }}</td>
+        <td>
+          {% if row.teacher.last_login %}
+            <span class="mod-ts" data-ts="{{ row.teacher.last_login|date:'U' }}">{{ row.teacher.last_login|date:"d.m.Y H:i" }}</span>
+          {% else %}<span class="muted">никогда</span>{% endif %}
+        </td>
+        <td>{{ row.courses }}</td>
+        <td><strong>{{ row.lessons_finished }}</strong> <span class="muted">/ {{ row.lessons_total }}</span></td>
+        <td>{{ row.total_minutes }}</td>
+        <td>{{ row.participants_total }}</td>
+        <td>
+          {% if row.last_lesson_at %}
+            <span class="mod-ts" data-ts="{{ row.last_lesson_at|date:'U' }}">{{ row.last_lesson_at|date:"d.m.Y H:i" }}</span>
+          {% else %}<span class="muted">—</span>{% endif %}
+        </td>
+        <td><a href="{% url 'moderator:teacher_detail' row.teacher.pk %}" class="mod-btn mod-btn-outline" style="padding:6px 12px;font-size:12px;">Досье</a></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="9" class="muted" style="text-align:center;padding:26px;">Преподаватели не найдены.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if page.has_other_pages %}
+<div class="pagination">
+  {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}{% if q %}&q={{ q }}{% endif %}">←</a>{% endif %}
+  <span class="cur">{{ page.number }} / {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a href="?page={{ page.next_page_number }}{% if q %}&q={{ q }}{% endif %}">→</a>{% endif %}
+</div>
+{% endif %}
+
+<script>
+  document.querySelectorAll('.mod-ts[data-ts]').forEach(function (el) {
+    var ts = parseInt(el.dataset.ts, 10);
+    if (!isNaN(ts)) el.textContent = new Date(ts * 1000).toLocaleString('ru-RU',
+      { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  });
+</script>
+{% endblock %}

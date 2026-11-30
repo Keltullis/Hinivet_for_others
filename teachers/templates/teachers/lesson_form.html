@@ -1,0 +1,692 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+{% load static %}
+
+{% block title %}{% if lesson %}Редактировать урок{% else %}Новый урок{% endif %}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .field-label { display: block; font-size: 12px; font-weight: 800; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: .04em; }
+    .t-input { width: 100%; padding: 11px 14px; background: var(--surface-2); border: 1.5px solid var(--border); border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--text-main); outline: none; box-sizing: border-box; }
+    .t-input:focus { border-color: var(--accent); background:var(--surface); }
+    .t-textarea { width: 100%; padding: 11px 14px; background: var(--surface-2); border: 1.5px solid var(--border); border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--text-main); outline: none; resize: vertical; font-family: inherit; box-sizing: border-box; }
+    .t-textarea:focus { border-color: var(--accent); background:var(--surface); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media(max-width:600px){ .form-row { grid-template-columns: 1fr; } }
+
+    .file-upload-area {
+        border: 2px dashed var(--border);
+        border-radius: 12px;
+        padding: 20px;
+        text-align: center;
+        cursor: pointer;
+        transition: all .15s;
+        background: var(--surface-2);
+    }
+    .file-upload-area.drag-over {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+    }
+    .file-upload-area:hover {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+    }
+    .file-info {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px;
+        background: var(--ok-soft);
+        border-radius: 10px;
+        margin-top: 10px;
+    }
+    .file-info i { font-size: 24px; color: var(--ok-text); }
+    .remove-file { margin-left: auto; background: none; border: none; color: #fca5a5; cursor: pointer; font-size: 18px; transition: color .15s; }
+    .remove-file:hover { color: var(--danger-text); }
+
+    #editor-content {
+        min-height: 450px;
+        max-width: 100%;
+        box-sizing: border-box;
+        padding: 16px;
+        outline: none;
+        background: var(--surface);
+        line-height: 1.6;
+        overflow-y: auto;
+        overflow-x: hidden;
+        word-wrap: break-word;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+        font-family: inherit;
+        font-size: 16px;
+        color: var(--text-main);
+    }
+    #editor-content ul, #editor-content ol {
+        margin: 8px 0 8px 24px;
+        padding-left: 20px;
+    }
+    #editor-content ul { list-style-type: disc; }
+    #editor-content ol { list-style-type: decimal; }
+    #editor-content li { margin: 4px 0; }
+    #editor-content h1 { font-size: 28px; font-weight: 800; margin: 16px 0; }
+    #editor-content h2 { font-size: 24px; font-weight: 800; margin: 14px 0; }
+    #editor-content h3 { font-size: 20px; font-weight: 700; margin: 12px 0; }
+    #editor-content h4 { font-size: 18px; font-weight: 700; margin: 10px 0; }
+    #editor-content p { margin: 8px 0; }
+    #editor-content img {
+        max-width: 100%;
+        height: auto;
+        border-radius: 8px;
+        margin: 8px 0;
+        cursor: pointer;
+        transition: box-shadow .15s;
+    }
+    #editor-content img:hover { box-shadow: 0 0 0 3px var(--accent); }
+    #editor-content a { color: var(--accent); text-decoration: underline; cursor: pointer; }
+    #editor-content blockquote {
+        border-left: 4px solid var(--accent);
+        margin: 8px 0;
+        padding: 8px 16px;
+        background: var(--surface-2);
+        font-style: italic;
+    }
+    #editor-content pre {
+        background: var(--text-main);
+        color: var(--border);
+        padding: 12px;
+        border-radius: 8px;
+        overflow-x: auto;
+        font-family: monospace;
+        white-space: pre-wrap;
+    }
+    #editor-content table {
+        border-collapse: collapse;
+        width: 100%;
+        margin: 8px 0;
+        table-layout: fixed;
+    }
+    #editor-content th, #editor-content td {
+        border: 1px solid var(--border);
+        padding: 8px;
+        text-align: left;
+        word-wrap: break-word;
+        overflow-wrap: anywhere;
+    }
+    #editor-content th { background: var(--accent-soft); }
+
+    .toolbar-btn {
+        padding: 6px 10px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 600;
+        font-family: inherit;
+        color: var(--text-main);
+        transition: all .15s;
+    }
+    .toolbar-btn:hover {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+        color: var(--accent);
+    }
+    .toolbar-btn.active {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: white;
+    }
+
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0,0,0,0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+    }
+    .modal-content {
+        background: var(--surface);
+        border-radius: 16px;
+        padding: 24px;
+        max-width: 500px;
+        width: 90%;
+    }
+    .modal-content input, .modal-content select {
+        width: 100%;
+        padding: 10px 14px;
+        border: 1.5px solid var(--border);
+        border-radius: 10px;
+        margin: 10px 0;
+        font-size: 14px;
+        box-sizing: border-box;
+    }
+    .modal-content button {
+        padding: 8px 16px;
+        border-radius: 8px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto">
+    <a href="{% url 'teachers:library' %}?tab=lessons" style="display:inline-flex;align-items:center;gap:6px;color:var(--text-muted);font-size:13px;font-weight:700;text-decoration:none;margin-bottom:14px" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--text-muted)'">
+        <i class="fas fa-arrow-left"></i> Назад к библиотеке
+    </a>
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <div>
+            <h1 style="font-size:22px;font-weight:900;color:var(--text-main);margin:0 0 4px">{% if lesson %}Редактировать урок{% else %}Новый урок{% endif %}</h1>
+            <p style="font-size:13px;color:var(--text-muted);font-weight:600;margin:0 0 20px">Создайте учебный материал с текстом, изображениями и файлами</p>
+        </div>
+        {% if lesson %}
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" onclick="openVersionHistory('lesson', {{ lesson.pk }})" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text-main);font-size:12.5px;font-weight:800;cursor:pointer">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 106 5.3L3 8"/><path d="M12 7v5l4 2"/></svg>
+                История изменений
+            </button>
+            <form method="post" action="{% url 'teachers:duplicate_content' 'lesson' lesson.pk %}" style="display:inline">
+                {% csrf_token %}
+                <button type="submit" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text-main);font-size:12.5px;font-weight:800;cursor:pointer">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                    Дублировать
+                </button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+
+    <form method="post" enctype="multipart/form-data" id="lessonForm" style="background:var(--surface);border:0.5px solid var(--border);border-radius:16px;overflow:hidden">
+        {% csrf_token %}
+
+        <div style="padding:24px">
+
+            <div style="margin-bottom:20px">
+                <label class="field-label">Название урока <span style="color:var(--danger-text)">*</span></label>
+                <input type="text" name="title" value="{{ lesson.title|default:'' }}" class="t-input" placeholder="Введите название урока" required>
+            </div>
+
+            <div style="margin-bottom:20px">
+                <label class="field-label">Краткое описание</label>
+                <textarea name="summary" rows="3" class="t-textarea" placeholder="Краткое описание урока...">{{ lesson.summary|default:'' }}</textarea>
+            </div>
+
+            <div style="margin-bottom:20px">
+                <label class="field-label">Обложка урока</label>
+                <div class="file-upload-area" onclick="document.getElementById('id_featured_image').click()" style="padding:16px">
+                    <i class="fas fa-cloud-upload-alt" style="font-size:28px;color:var(--accent)"></i>
+                    <p style="margin-top:8px;font-weight:700">Загрузить обложку</p>
+                    <p style="font-size:11px;color:var(--text-faint)">PNG, JPG до 5 МБ</p>
+                </div>
+                <input type="file" name="featured_image" id="id_featured_image" accept="image/*" style="display:none">
+                <div id="image-preview" style="margin-top:10px;display:none">
+                    <img id="image-preview-img" src="" style="max-width:200px;border-radius:8px">
+                </div>
+                {% if lesson.featured_image %}
+                <div class="file-info" id="current-image">
+                    <i class="fas fa-file-image"></i>
+                    <span>{{ lesson.featured_image.name|truncatechars:50 }}</span>
+                    <button type="button" class="remove-file" onclick="markRemoveFile('featured_image', 'current-image')">✕</button>
+                </div>
+                {% endif %}
+            </div>
+
+            <div style="margin-bottom:20px">
+                <label class="field-label">Содержание урока</label>
+                <textarea name="content" id="lesson-content-editor" style="display:none">{{ lesson.content|default:'' }}</textarea>
+                <div id="editor-toolbar" style="border:1px solid var(--border);border-radius:10px;overflow:hidden">
+
+                    <div style="padding:8px;background:var(--surface-2);border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;gap:5px;align-items:center">
+                        <button type="button" class="toolbar-btn" onclick="formatDoc('bold')" title="Жирный"><b>B</b></button>
+                        <button type="button" class="toolbar-btn" onclick="formatDoc('italic')" title="Курсив"><i>I</i></button>
+                        <button type="button" class="toolbar-btn" onclick="formatDoc('underline')" title="Подчеркнутый"><u>U</u></button>
+
+                        <span style="width:1px;height:24px;background:var(--border);margin:0 4px"></span>
+
+                        <button type="button" class="toolbar-btn" onclick="formatDoc('justifyLeft')" title="Выровнять влево">◀</button>
+                        <button type="button" class="toolbar-btn" onclick="formatDoc('justifyCenter')" title="Выровнять по центру">◀▶</button>
+                        <button type="button" class="toolbar-btn" onclick="formatDoc('justifyRight')" title="Выровнять вправо">▶</button>
+
+                        <span style="width:1px;height:24px;background:var(--border);margin:0 4px"></span>
+
+                        <button type="button" class="toolbar-btn" onclick="formatDoc('insertUnorderedList')" title="Маркированный список">• Список</button>
+                        <button type="button" class="toolbar-btn" onclick="formatDoc('insertOrderedList')" title="Нумерованный список">1. Список</button>
+
+                        <span style="width:1px;height:24px;background:var(--border);margin:0 4px"></span>
+
+                        <button type="button" class="toolbar-btn" onclick="formatDoc('indent')" title="Увеличить отступ">↪</button>
+                        <button type="button" class="toolbar-btn" onclick="formatDoc('outdent')" title="Уменьшить отступ">↩</button>
+                    </div>
+
+                    <div style="padding:8px;background:var(--surface-2);border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;gap:5px;align-items:center">
+                        <select id="formatBlockSelect" class="toolbar-btn" onchange="formatDoc('formatBlock', this.value); this.value=''">
+                            <option value="">Заголовок</option>
+                            <option value="<h1>">Заголовок 1</option>
+                            <option value="<h2>">Заголовок 2</option>
+                            <option value="<h3>">Заголовок 3</option>
+                            <option value="<h4>">Заголовок 4</option>
+                            <option value="<p>">Параграф</option>
+                            <option value="<blockquote>">Цитата</option>
+                            <option value="<pre>">Код</option>
+                        </select>
+
+                        <select id="fontNameSelect" class="toolbar-btn" onchange="formatDoc('fontName', this.value); this.value=''">
+                            <option value="">Шрифт</option>
+                            <option value="Arial">Arial</option>
+                            <option value="Verdana">Verdana</option>
+                            <option value="Georgia">Georgia</option>
+                            <option value="Times New Roman">Times New Roman</option>
+                            <option value="Courier New">Courier New</option>
+                            <option value="Impact">Impact</option>
+                        </select>
+
+                        <select id="fontSizeSelect" class="toolbar-btn" onchange="formatDoc('fontSize', this.value); this.value=''">
+                            <option value="">Размер</option>
+                            <option value="1">Маленький</option>
+                            <option value="3">Средний</option>
+                            <option value="5">Большой</option>
+                            <option value="7">Очень большой</option>
+                        </select>
+
+                        <input type="color" id="textColorPicker" style="width:32px;height:32px;border-radius:6px;border:1px solid var(--border);cursor:pointer;padding:0" title="Цвет текста">
+
+                        <span style="width:1px;height:24px;background:var(--border);margin:0 4px"></span>
+
+                        <button type="button" class="toolbar-btn" onclick="openLinkModal()" title="Вставить ссылку">🔗 Ссылка</button>
+                        <button type="button" class="toolbar-btn" onclick="openTableModal()" title="Вставить таблицу">⊞ Таблица</button>
+                        <button type="button" class="toolbar-btn" onclick="openImageModal()" title="Вставить изображение по URL">🖼 Изображение</button>
+                        <button type="button" class="toolbar-btn" onclick="uploadLocalImage()" title="Загрузить фото с устройства">📁 Загрузить фото</button>
+                        <button type="button" class="toolbar-btn" onclick="deleteSelectedElement()" title="Удалить выбранный элемент">🗑 Удалить</button>
+                        <button type="button" class="toolbar-btn" onclick="formatDoc('removeFormat')" title="Очистить форматирование">✖ Очистить</button>
+                    </div>
+
+                    <div id="editor-content" contenteditable="true">
+                        {% if lesson.content %}{{ lesson.content|safe }}{% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin-bottom:20px">
+                <label class="field-label">Прикреплённые файлы</label>
+                <div id="files-dropzone" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px">
+                    <div>
+                        <div id="pdf-dropzone" class="file-upload-area" style="padding:16px">
+                            <i class="fas fa-file-pdf" style="font-size:28px;color:var(--danger-text)"></i>
+                            <p style="margin-top:8px;font-weight:700">PDF файл</p>
+                            <p style="font-size:11px;color:var(--text-faint)">Перетащите или нажмите</p>
+                        </div>
+                        <input type="file" name="pdf_file" id="id_pdf_file" accept=".pdf" style="display:none">
+                        <div id="pdf-file-info"></div>
+                        {% if lesson.pdf_file %}
+                        <div class="file-info" id="current-pdf">
+                            <i class="fas fa-file-pdf"></i>
+                            <span>{{ lesson.pdf_file.name|truncatechars:40 }}</span>
+                            <button type="button" class="remove-file" onclick="markRemoveFile('pdf_file', 'current-pdf')">✕</button>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div>
+                        <div id="presentation-dropzone" class="file-upload-area" style="padding:16px">
+                            <i class="fas fa-file-powerpoint" style="font-size:28px;color:#e67e22"></i>
+                            <p style="margin-top:8px;font-weight:700">Презентация</p>
+                            <p style="font-size:11px;color:var(--text-faint)">PPT, PPTX файл</p>
+                        </div>
+                        <input type="file" name="presentation_file" id="id_presentation_file" accept=".ppt,.pptx" style="display:none">
+                        <div id="presentation-file-info"></div>
+                        {% if lesson.presentation_file %}
+                        <div class="file-info" id="current-presentation">
+                            <i class="fas fa-file-powerpoint"></i>
+                            <span>{{ lesson.presentation_file.name|truncatechars:40 }}</span>
+                            <button type="button" class="remove-file" onclick="markRemoveFile('presentation_file', 'current-presentation')">✕</button>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div>
+                        <div id="document-dropzone" class="file-upload-area" style="padding:16px">
+                            <i class="fas fa-file-word" style="font-size:28px;color:#2b5797"></i>
+                            <p style="margin-top:8px;font-weight:700">Документ</p>
+                            <p style="font-size:11px;color:var(--text-faint)">DOC, DOCX файл</p>
+                        </div>
+                        <input type="file" name="document_file" id="id_document_file" accept=".doc,.docx" style="display:none">
+                        <div id="document-file-info"></div>
+                        {% if lesson.document_file %}
+                        <div class="file-info" id="current-document">
+                            <i class="fas fa-file-word"></i>
+                            <span>{{ lesson.document_file.name|truncatechars:40 }}</span>
+                            <button type="button" class="remove-file" onclick="markRemoveFile('document_file', 'current-document')">✕</button>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-row" style="margin-bottom:20px">
+                <div>
+                    <label class="field-label">Порядок</label>
+                    <input type="number" name="order" value="{{ lesson.order|default:0 }}" min="0" class="t-input" style="width:100px">
+                </div>
+                <div style="display:flex;align-items:center;gap:16px;padding-top:28px">
+                    <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+                        <input type="checkbox" name="is_published" {% if lesson.is_published %}checked{% endif %} style="width:18px;height:18px;accent-color:var(--accent)">
+                        <span style="font-weight:700;color:var(--text-main)">Опубликовать урок</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div style="padding:16px 24px;background:var(--surface-2);border-top:0.5px solid var(--border);display:flex;justify-content:flex-end;gap:10px">
+            <a href="{% url 'teachers:library' %}?tab=lessons" style="display:inline-flex;align-items:center;padding:10px 22px;border-radius:10px;font-size:13px;font-weight:800;background:var(--surface);color:var(--text-secondary);border:1.5px solid var(--border);text-decoration:none">Отмена</a>
+            <button type="submit" style="display:inline-flex;align-items:center;gap:8px;padding:10px 22px;border-radius:10px;font-size:13px;font-weight:800;background:var(--accent);color:white;border:none;cursor:pointer">
+                <i class="fas {% if lesson %}fa-save{% else %}fa-plus{% endif %}"></i>
+                {% if lesson %}Сохранить{% else %}Создать урок{% endif %}
+            </button>
+        </div>
+    </form>
+</div>
+
+<div id="linkModal" class="modal-overlay" style="display:none">
+    <div class="modal-content">
+        <h3 style="font-size:18px;font-weight:900;margin-bottom:16px">Вставить ссылку</h3>
+        <input type="text" id="linkUrl" placeholder="https://example.com">
+        <input type="text" id="linkText" placeholder="Текст ссылки (необязательно)">
+        <div style="display:flex;gap:10px;margin-top:16px;justify-content:flex-end">
+            <button onclick="closeLinkModal()" style="background:var(--track);color:var(--text-secondary);border:none">Отмена</button>
+            <button onclick="insertLinkFromModal()" style="background:var(--accent);color:white;border:none">Вставить</button>
+        </div>
+    </div>
+</div>
+
+<div id="imageUrlModal" class="modal-overlay" style="display:none">
+    <div class="modal-content">
+        <h3 style="font-size:18px;font-weight:900;margin-bottom:16px">Вставить изображение по URL</h3>
+        <input type="text" id="imageUrl" placeholder="https://example.com/image.jpg">
+        <div style="display:flex;gap:10px;margin-top:16px;justify-content:flex-end">
+            <button onclick="closeImageUrlModal()" style="background:var(--track);color:var(--text-secondary);border:none">Отмена</button>
+            <button onclick="insertImageFromUrl()" style="background:var(--accent);color:white;border:none">Вставить</button>
+        </div>
+    </div>
+</div>
+
+<div id="tableModal" class="modal-overlay" style="display:none">
+    <div class="modal-content">
+        <h3 style="font-size:18px;font-weight:900;margin-bottom:16px">Вставить таблицу</h3>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+            <div>
+                <label style="font-size:13px;font-weight:700">Строки</label>
+                <input type="number" id="tableRows" min="1" max="10" value="3">
+            </div>
+            <div>
+                <label style="font-size:13px;font-weight:700">Столбцы</label>
+                <input type="number" id="tableCols" min="1" max="10" value="3">
+            </div>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:16px;justify-content:flex-end">
+            <button onclick="closeTableModal()" style="background:var(--track);color:var(--text-secondary);border:none">Отмена</button>
+            <button onclick="insertTable()" style="background:var(--accent);color:white;border:none">Вставить</button>
+        </div>
+    </div>
+</div>
+
+<input type="file" id="localImageUpload" accept="image/*" style="display:none">
+
+<script>
+    const editor = document.getElementById('editor-content');
+    const textarea = document.getElementById('lesson-content-editor');
+
+    function updateTextarea() {
+        textarea.value = editor.innerHTML;
+    }
+
+    function formatDoc(command, value = null) {
+        document.execCommand(command, false, value);
+        editor.focus();
+        updateTextarea();
+    }
+
+    document.getElementById('textColorPicker').addEventListener('input', function(e) {
+        document.execCommand('foreColor', false, e.target.value);
+        editor.focus();
+        updateTextarea();
+    });
+
+    function deleteSelectedElement() {
+        const selection = window.getSelection();
+        if (selection.rangeCount > 0) {
+            const range = selection.getRangeAt(0);
+            let node = range.startContainer;
+            while (node && node !== editor) {
+                if (node.nodeType === 1 && (node.tagName === 'TABLE' || node.tagName === 'IMG' || node.tagName === 'DIV' || node.tagName === 'P')) {
+                    node.remove();
+                    updateTextarea();
+                    return;
+                }
+                node = node.parentNode;
+            }
+            document.execCommand('delete', false, null);
+            updateTextarea();
+        }
+    }
+
+    function openTableModal() {
+        document.getElementById('tableModal').style.display = 'flex';
+    }
+    function closeTableModal() {
+        document.getElementById('tableModal').style.display = 'none';
+    }
+    function insertTable() {
+        const rows = parseInt(document.getElementById('tableRows').value);
+        const cols = parseInt(document.getElementById('tableCols').value);
+        let table = '<table style="border-collapse:collapse;width:100%">';
+        for (let i = 0; i < rows; i++) {
+            table += '<tr>';
+            for (let j = 0; j < cols; j++) {
+                if (i === 0) {
+                    table += '<th style="padding:8px;border:1px solid var(--border);background:var(--accent-soft)">Заголовок</th>';
+                } else {
+                    table += '<td style="padding:8px;border:1px solid var(--border)">Текст</td>';
+                }
+            }
+            table += '</tr>';
+        }
+        table += '</table>';
+        document.execCommand('insertHTML', false, table);
+        updateTextarea();
+        closeTableModal();
+    }
+
+    function openLinkModal() {
+        document.getElementById('linkModal').style.display = 'flex';
+    }
+    function closeLinkModal() {
+        document.getElementById('linkModal').style.display = 'none';
+        document.getElementById('linkUrl').value = '';
+        document.getElementById('linkText').value = '';
+    }
+    function insertLinkFromModal() {
+        const url = document.getElementById('linkUrl').value;
+        const text = document.getElementById('linkText').value;
+        if (url) {
+            if (text) {
+                document.execCommand('insertHTML', false, `<a href="${url}" target="_blank">${text}</a>`);
+            } else {
+                document.execCommand('createLink', false, url);
+            }
+            updateTextarea();
+        }
+        closeLinkModal();
+    }
+
+    function openImageModal() {
+        document.getElementById('imageUrlModal').style.display = 'flex';
+    }
+    function closeImageUrlModal() {
+        document.getElementById('imageUrlModal').style.display = 'none';
+        document.getElementById('imageUrl').value = '';
+    }
+    function insertImageFromUrl() {
+        const url = document.getElementById('imageUrl').value;
+        if (url) {
+            document.execCommand('insertHTML', false, `<img src="${url}" alt="Изображение" style="max-width:100%;height:auto;border-radius:8px">`);
+            updateTextarea();
+        }
+        closeImageUrlModal();
+    }
+
+    function uploadLocalImage() {
+        const input = document.getElementById('localImageUpload');
+        input.click();
+        input.onchange = function(e) {
+            const file = e.target.files[0];
+            if (file && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    document.execCommand('insertHTML', false, `<img src="${event.target.result}" alt="${file.name}" style="max-width:100%;height:auto;border-radius:8px;cursor:pointer">`);
+                    updateTextarea();
+                };
+                reader.readAsDataURL(file);
+            } else {
+                alert('Пожалуйста, выберите файл изображения');
+            }
+            input.value = '';
+        };
+    }
+
+    function setupDragAndDrop(dropzoneId, inputId, infoContainerId) {
+        const dropzone = document.getElementById(dropzoneId);
+        const fileInput = document.getElementById(inputId);
+        const infoContainer = document.getElementById(infoContainerId);
+        if (!dropzone) return;
+
+        dropzone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropzone.classList.add('drag-over');
+        });
+        dropzone.addEventListener('dragleave', () => {
+            dropzone.classList.remove('drag-over');
+        });
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('drag-over');
+            const file = e.dataTransfer.files[0];
+            if (file) {
+                const dataTransfer = new DataTransfer();
+                dataTransfer.items.add(file);
+                fileInput.files = dataTransfer.files;
+                if (infoContainer) {
+                    infoContainer.innerHTML = `
+                        <div class="file-info">
+                            <i class="fas ${getFileIcon(file.name)}"></i>
+                            <span>${file.name.substring(0, 40)}${file.name.length > 40 ? '...' : ''}</span>
+                        </div>`;
+                }
+            }
+        });
+        dropzone.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file && infoContainer) {
+                infoContainer.innerHTML = `
+                    <div class="file-info">
+                        <i class="fas ${getFileIcon(file.name)}"></i>
+                        <span>${file.name.substring(0, 40)}${file.name.length > 40 ? '...' : ''}</span>
+                    </div>`;
+            }
+        });
+    }
+
+    function getFileIcon(filename) {
+        const ext = filename.split('.').pop().toLowerCase();
+        const icons = {
+            'pdf': 'fa-file-pdf',
+            'ppt': 'fa-file-powerpoint',
+            'pptx': 'fa-file-powerpoint',
+            'doc': 'fa-file-word',
+            'docx': 'fa-file-word'
+        };
+        return icons[ext] || 'fa-file';
+    }
+
+    function markRemoveFile(fieldId, containerId) {
+        const container = document.getElementById(containerId);
+        if (container) container.remove();
+        const removeField = document.createElement('input');
+        removeField.type = 'hidden';
+        removeField.name = `remove_${fieldId}`;
+        removeField.value = '1';
+        document.getElementById('lessonForm').appendChild(removeField);
+    }
+
+    setupDragAndDrop('pdf-dropzone', 'id_pdf_file', 'pdf-file-info');
+    setupDragAndDrop('presentation-dropzone', 'id_presentation_file', 'presentation-file-info');
+    setupDragAndDrop('document-dropzone', 'id_document_file', 'document-file-info');
+
+    const imageDropZone = document.querySelector('.file-upload-area');
+    if (imageDropZone) {
+        imageDropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            imageDropZone.classList.add('drag-over');
+        });
+        imageDropZone.addEventListener('dragleave', () => {
+            imageDropZone.classList.remove('drag-over');
+        });
+        imageDropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            imageDropZone.classList.remove('drag-over');
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                const input = document.getElementById('id_featured_image');
+                const dataTransfer = new DataTransfer();
+                dataTransfer.items.add(file);
+                input.files = dataTransfer.files;
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const preview = document.getElementById('image-preview');
+                    const img = document.getElementById('image-preview-img');
+                    img.src = event.target.result;
+                    preview.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+    }
+
+    document.getElementById('id_featured_image').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const preview = document.getElementById('image-preview');
+                const img = document.getElementById('image-preview-img');
+                img.src = event.target.result;
+                preview.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+
+    document.getElementById('lessonForm').addEventListener('submit', function() {
+        updateTextarea();
+    });
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeLinkModal();
+            closeImageUrlModal();
+            closeTableModal();
+        }
+    });
+
+    if (!editor.innerHTML.trim()) {
+        editor.innerHTML = textarea.value || '<p>Начните писать здесь...</p>';
+    }
+    updateTextarea();
+</script>
+
+{% if lesson %}{% include 'teachers/_version_history.html' %}{% endif %}
+{% endblock %}

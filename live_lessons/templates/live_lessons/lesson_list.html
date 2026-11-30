@@ -1,0 +1,211 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+
+{% block page_title %}Живые уроки{% endblock %}
+{% block title %}Живые уроки — {{ course.title }}{% endblock %}
+
+{% block content %}
+<div class="lls">
+  <style>
+    .lls { --brand:var(--accent,#7c6aff); --brand-dark:#5a48e0; --ink:var(--text-main,#16213a); --muted:var(--text-muted,#8a94a6);
+           --line:var(--border,#e8ecf3); --ok:#1e9e5a; --bad:#d43a3a;
+           max-width:900px; margin:0 auto; padding:1.5rem 1rem;
+           color:var(--ink); font-family:'Nunito',sans-serif; }
+    .lls * { box-sizing:border-box; font-family:inherit; }
+
+    .lls .hero { border-radius:18px; background:linear-gradient(160deg,#241d52,#3b2f86 55%,#4f3ec4);
+                 color:#fff; padding:26px 28px; margin-bottom:22px;
+                 display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;
+                 box-shadow:0 18px 40px -18px rgba(59,47,134,.55); }
+    .lls .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px;
+                font-size:13px; font-weight:800; padding:10px 18px; border-radius:11px;
+                border:none; cursor:pointer; text-decoration:none; transition:all .15s ease; }
+    .lls .btn-white { background:var(--surface,#fff); color:var(--accent,#3b2f86); }
+    .lls .btn-white:hover { transform:translateY(-1px); }
+    .lls .btn-brand { background:var(--brand); color:#fff; }
+    .lls .btn-brand:hover { background:var(--brand-dark); }
+    .lls .btn-ghost { background:var(--surface-2,#f1f3f9); color:var(--text-secondary,#3d4a63); }
+    .lls .btn-ghost:hover { background:var(--border,#e6e9f2); }
+    .lls .btn-danger-ghost { background:rgba(212,58,58,.12); color:var(--bad); }
+    .lls .btn-danger-ghost:hover { background:rgba(212,58,58,.22); }
+    .lls .btn-sm { padding:8px 13px; font-size:12px; border-radius:9px; }
+
+    .lls .section-title { font-size:13px; font-weight:800; text-transform:uppercase;
+                          letter-spacing:.06em; color:var(--muted); margin:26px 0 12px; }
+
+    .lls .card { background:var(--surface,#fff); border:1px solid var(--line); border-radius:15px;
+                 padding:16px 18px; display:flex; align-items:center; gap:16px; flex-wrap:wrap;
+                 box-shadow:0 1px 2px rgba(16,24,40,.04); margin-bottom:10px; }
+    .lls .card.live { border-color:rgba(212,58,58,.35); }
+
+    .lls .when { flex-shrink:0; width:64px; text-align:center; background:var(--accent-softer,#f5f2ff);
+                 border-radius:12px; padding:9px 4px; }
+    .lls .when .d { font-size:19px; font-weight:800; color:var(--brand-dark); line-height:1.1; }
+    .lls .when .m { font-size:10px; font-weight:800; text-transform:uppercase; color:#9a8ee0; }
+
+    .lls .badge { display:inline-flex; align-items:center; gap:5px; font-size:10.5px; font-weight:800; line-height:1;
+                  text-transform:uppercase; letter-spacing:.04em; padding:4px 9px; border-radius:99px; }
+    .lls .badge.live { background:rgba(212,58,58,.14); color:var(--bad); }
+    .lls .badge.sched { background:var(--accent-softer,#f5f2ff); color:var(--brand-dark); }
+    .lls .badge.done { background:rgba(30,158,90,.16); color:var(--ok); }
+    .lls .badge.cancel { background:var(--surface-2,#f1f3f9); color:var(--muted); }
+    .lls .pulse { width:7px; height:7px; border-radius:50%; background:var(--bad); animation:lls-p 1.2s infinite; }
+    @keyframes lls-p { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+    .lls .meta { font-size:12px; color:var(--muted); font-weight:700; }
+    .lls .empty { text-align:center; padding:44px 20px; background:var(--surface,#fff);
+                  border:1.5px dashed var(--line); border-radius:16px; }
+  </style>
+
+  
+  <div class="hero">
+    <div>
+      <a href="{% url 'teachers:course_builder' course.pk %}" style="display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:800;color:rgba(255,255,255,.75);text-decoration:none;margin-bottom:10px;">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        К курсу
+      </a>
+      <h1 style="font-size:23px;font-weight:800;margin:0 0 4px;">Живые уроки</h1>
+      <p style="font-size:13px;color:rgba(255,255,255,.75);margin:0;font-weight:700;">{{ course.title }}</p>
+    </div>
+    <a href="{% url 'live_lessons:lesson_create' course.pk %}" class="btn btn-white">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Запланировать урок
+    </a>
+  </div>
+
+  {% if messages %}
+    {% for message in messages %}
+    <div style="background:{% if message.tags == 'error' %}rgba(212,58,58,.14){% else %}rgba(30,158,90,.14){% endif %};border-radius:12px;padding:12px 16px;margin-bottom:14px;font-size:13px;font-weight:700;color:{% if message.tags == 'error' %}#d43a3a{% else %}#1e9e5a{% endif %};">
+      {{ message }}
+    </div>
+    {% endfor %}
+  {% endif %}
+
+ 
+  {% if live %}
+  <p class="section-title">Идёт прямо сейчас</p>
+  {% for lesson in live %}
+  <div class="card live">
+    <div class="when" style="background:rgba(212,58,58,.14);" data-ts="{{ lesson.scheduled_at|date:'U' }}">
+      <div class="d" style="color:var(--bad);">{{ lesson.scheduled_at|date:"d" }}</div>
+      <div class="m" style="color:#e08a8a;">{{ lesson.scheduled_at|date:"M" }}</div>
+    </div>
+    <div style="flex:1;min-width:200px;">
+      <div style="display:flex;align-items:center;gap:9px;margin-bottom:3px;flex-wrap:wrap;">
+        <span class="badge live"><span class="pulse"></span>В эфире</span>
+        <strong style="font-size:15px;">{{ lesson.title }}</strong>
+      </div>
+      <span class="meta">Начало <span class="ll-ts-time" data-ts="{{ lesson.scheduled_at|date:'U' }}">{{ lesson.scheduled_at|date:"H:i" }}</span> · {{ lesson.duration_minutes }} мин · участников: {{ lesson.participant_count }}</span>
+    </div>
+    <a href="{% url 'live_lessons:lesson_room_teacher' lesson.room_code %}" class="btn btn-brand">Вернуться в комнату</a>
+  </div>
+  {% endfor %}
+  {% endif %}
+
+ 
+  <p class="section-title">Предстоящие</p>
+  {% if upcoming %}
+    {% for lesson in upcoming %}
+    <div class="card">
+      <div class="when" data-ts="{{ lesson.scheduled_at|date:'U' }}">
+        <div class="d">{{ lesson.scheduled_at|date:"d" }}</div>
+        <div class="m">{{ lesson.scheduled_at|date:"M" }}</div>
+      </div>
+      <div style="flex:1;min-width:200px;">
+        <div style="display:flex;align-items:center;gap:9px;margin-bottom:3px;flex-wrap:wrap;">
+          <span class="badge sched">Запланирован</span>
+          <strong style="font-size:15px;">{{ lesson.title }}</strong>
+        </div>
+        <span class="meta"><span class="ll-ts" data-ts="{{ lesson.scheduled_at|date:'U' }}">{{ lesson.scheduled_at|date:"d.m.Y" }} в {{ lesson.scheduled_at|date:"H:i" }}</span> · {{ lesson.duration_minutes }} мин{% if lesson.materials.count %} · материалов: {{ lesson.materials.count }}{% endif %}</span>
+      </div>
+      <div style="display:flex;gap:7px;flex-wrap:wrap;">
+        <a href="{% url 'live_lessons:lesson_room_teacher' lesson.room_code %}" class="btn btn-brand btn-sm">Открыть комнату</a>
+        <a href="{% url 'live_lessons:quiz_builder' lesson.room_code %}" class="btn btn-ghost btn-sm">Викторина</a>
+        <a href="{% url 'live_lessons:lesson_edit' lesson.room_code %}" class="btn btn-ghost btn-sm">Изменить</a>
+        <form method="post" action="{% url 'live_lessons:lesson_cancel' lesson.room_code %}" style="display:inline;"
+              onsubmit="return confirm('Отменить урок «{{ lesson.title|escapejs }}»? Студенты перестанут его видеть.');">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-danger-ghost btn-sm">Отменить</button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty">
+      <p style="font-size:14px;font-weight:800;margin:0 0 4px;">Нет запланированных уроков</p>
+      <p style="font-size:12.5px;color:var(--muted);font-weight:600;margin:0 0 14px;">Запланируйте урок — студенты курса увидят приглашение и отсчёт до начала.</p>
+      <a href="{% url 'live_lessons:lesson_create' course.pk %}" class="btn btn-brand btn-sm">Запланировать урок</a>
+    </div>
+  {% endif %}
+
+ 
+  {% if past %}
+  <p class="section-title">Прошедшие</p>
+  {% for lesson in past %}
+  <div class="card" style="opacity:{% if lesson.status == 'cancelled' %}.65{% else %}1{% endif %};">
+    <div class="when" style="background:var(--surface-2,#f1f3f9);">
+      <div class="d" style="color:var(--text-muted,#5a6478);">{{ lesson.scheduled_at|date:"d" }}</div>
+      <div class="m" style="color:#9aa4b6;">{{ lesson.scheduled_at|date:"M" }}</div>
+    </div>
+    <div style="flex:1;min-width:200px;">
+      <div style="display:flex;align-items:center;gap:9px;margin-bottom:3px;flex-wrap:wrap;">
+        {% if lesson.status == 'cancelled' %}
+          <span class="badge cancel">Отменён</span>
+        {% else %}
+          <span class="badge done">Завершён</span>
+        {% endif %}
+        <strong style="font-size:15px;">{{ lesson.title }}</strong>
+      </div>
+      <span class="meta">
+        <span class="ll-ts" data-ts="{{ lesson.scheduled_at|date:'U' }}">{{ lesson.scheduled_at|date:"d.m.Y H:i" }}</span>
+        {% if lesson.status == 'finished' %}
+          · участников: {{ lesson.participant_count }}{% if lesson.avg_rating %} · оценка: {{ lesson.avg_rating|floatformat:1 }} ★{% endif %}
+        {% endif %}
+      </span>
+    </div>
+    <div style="display:flex;gap:7px;flex-wrap:wrap;">
+      {% if lesson.status == 'finished' %}
+      <a href="{% url 'live_lessons:lesson_summary' lesson.room_code %}" class="btn btn-ghost btn-sm">Итоги урока</a>
+      <form method="post" action="{% url 'live_lessons:lesson_reopen' lesson.room_code %}" style="display:inline;"
+            onsubmit="return confirm('Вернуть урок «{{ lesson.title|escapejs }}» в запланированные?');">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-ghost btn-sm">Вернуть</button>
+      </form>
+      {% endif %}
+      <form method="post" action="{% url 'live_lessons:lesson_delete' lesson.room_code %}" style="display:inline;"
+            onsubmit="return confirm('Удалить урок «{{ lesson.title|escapejs }}» вместе со статистикой?');">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger-ghost btn-sm">Удалить</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+  {% endif %}
+
+</div>
+
+<script>
+(function () {
+
+  const MONTHS = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'];
+  document.querySelectorAll('.lls .when[data-ts]').forEach((el) => {
+    const ts = parseInt(el.dataset.ts, 10);
+    if (isNaN(ts)) return;
+    const d = new Date(ts * 1000);
+    const dayEl = el.querySelector('.d'), monEl = el.querySelector('.m');
+    if (dayEl) dayEl.textContent = String(d.getDate()).padStart(2, '0');
+    if (monEl) monEl.textContent = MONTHS[d.getMonth()];
+  });
+  document.querySelectorAll('.lls .ll-ts').forEach((el) => {
+    const ts = parseInt(el.dataset.ts, 10);
+    if (isNaN(ts)) return;
+    el.textContent = new Date(ts * 1000).toLocaleString('ru-RU',
+      { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  });
+  document.querySelectorAll('.lls .ll-ts-time').forEach((el) => {
+    const ts = parseInt(el.dataset.ts, 10);
+    if (isNaN(ts)) return;
+    el.textContent = new Date(ts * 1000).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  });
+})();
+</script>
+{% endblock %}

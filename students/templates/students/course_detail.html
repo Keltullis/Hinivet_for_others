@@ -1,0 +1,410 @@
+{% extends 'students/sidebar_student.html' %}
+{% load static %}
+
+{% block title %}{{ course.title }} - Детали курса{% endblock %}
+
+{% block extra_css %}
+<style>
+  .module-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    margin-bottom: 20px;
+    overflow: hidden;
+    transition: box-shadow .15s ease, border-color .15s ease;
+  }
+  .module-card:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,.08);
+    border-color: color-mix(in srgb, var(--accent) 30%, var(--border));
+  }
+  html.dark .module-card:hover {
+    box-shadow: 0 4px 16px rgba(0,0,0,.35);
+  }
+  .module-header {
+    background: var(--surface-2);
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .items-list { padding: 0; margin: 0; list-style: none; }
+  .item {
+    display: flex;
+    align-items: center;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+    transition: background .15s ease;
+  }
+  .item:last-child { border-bottom: none; }
+  .item:hover { background: var(--accent-softer); }
+  .item-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    margin-right: 12px;
+    flex-shrink: 0;
+  }
+  .item-icon.video { background: var(--blue-soft); color: var(--blue-text); }
+  .item-icon.lesson { background: var(--accent-soft); color: var(--accent); }
+  .item-icon.exercise { background: var(--orange-soft); color: var(--orange-text); }
+  .item-icon.exercise-flashcards { background: var(--ok-soft); color: var(--ok-text); }
+  .item-icon.exercise-word_scramble { background: var(--warn-soft); color: var(--warn-text); }
+  .item-icon.exercise-matching { background: var(--accent-soft); color: var(--accent); }
+  .item-icon.exercise-sentence_builder { background: var(--blue-soft); color: var(--blue-text); }
+  .item-icon.exercise-fill_blanks { background: var(--orange-soft); color: var(--orange-text); }
+  .item-icon.exercise-listening { background: var(--pink-soft); color: var(--pink-text); }
+  .item-icon.exercise-speaking { background: var(--accent-soft); color: var(--accent); }
+  .item-icon.test { background: var(--ok-soft); color: var(--ok-text); }
+  .item-icon.material { background: var(--pink-soft); color: var(--pink-text); }
+  .item-status {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+  .status-completed { background: var(--ok-soft); color: var(--ok-text); }
+  .status-pending { background: var(--track); color: var(--text-muted); }
+  .progress-bar-bg {
+    background: var(--accent-soft);
+    border-radius: 10px;
+    height: 7px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .progress-fill {
+    background: var(--accent);
+    height: 100%;
+    border-radius: 10px;
+    transition: width .3s ease;
+  }
+
+  .course-hero {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.05);
+    margin-bottom: 24px;
+  }
+  .course-hero__icon {
+    width: 56px; height: 56px;
+    background: var(--accent-soft);
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .course-hero__title {
+    font-size: 22px;
+    font-weight: 900;
+    color: var(--text-main);
+    margin-bottom: 6px;
+  }
+  .course-hero__desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    font-weight: 600;
+    line-height: 1.5;
+    margin-bottom: 14px;
+  }
+  .course-meta {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .course-meta__item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+  .course-meta__icon {
+    width: 24px; height: 24px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .course-meta__icon--modules { background: var(--accent-soft); color: var(--accent); }
+  .course-meta__icon--items { background: var(--ok-soft); color: var(--ok-text); }
+  .course-meta__icon--time { background: var(--warn-soft); color: var(--warn-text); }
+
+  .course-progress__head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-bottom: 5px;
+  }
+  .course-progress__value {
+    color: var(--accent);
+    font-weight: 800;
+  }
+
+  .btn-enroll {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 22px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 800;
+    text-decoration: none;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background .15s ease, transform .1s ease;
+  }
+  .btn-enroll:hover { background: var(--accent-dark, #5a4acc); }
+  .btn-enroll:active { transform: scale(.98); }
+
+  .course-heading {
+    font-size: 18px;
+    font-weight: 900;
+    color: var(--text-main);
+    margin-bottom: 16px;
+  }
+
+  .module-title {
+    font-size: 16px;
+    font-weight: 900;
+    color: var(--text-main);
+    margin: 0;
+  }
+  .module-count {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+  .module-desc {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 600;
+    margin-top: 5px;
+    margin-bottom: 0;
+  }
+
+  .item-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 2px;
+  }
+  .item-subtitle {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+  }
+
+  .module-empty {
+    text-align: center;
+    padding: 30px;
+    color: var(--text-faint);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .course-empty {
+    text-align: center;
+    padding: 48px;
+    color: var(--text-faint);
+  }
+  .course-empty__title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+  .course-empty__text {
+    font-size: 12px;
+    color: var(--text-faint);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:900px;margin:0 auto">
+
+  <div class="course-hero">
+    <div style="display:flex;align-items:flex-start;gap:18px">
+      <div class="course-hero__icon">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
+      </div>
+      <div style="flex:1;min-width:0">
+        <h1 class="course-hero__title">{{ course.title }}</h1>
+        <p class="course-hero__desc">{{ course.description|default:"Описание отсутствует" }}</p>
+
+        <div class="course-meta">
+          <div class="course-meta__item">
+            <div class="course-meta__icon course-meta__icon--modules">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
+            </div>
+            {{ course.modules.count }} модулей
+          </div>
+          <div class="course-meta__item">
+            <div class="course-meta__icon course-meta__icon--items">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+            </div>
+            {{ course.get_total_items_count }} заданий
+          </div>
+          <div class="course-meta__item">
+            <div class="course-meta__icon course-meta__icon--time">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+            {{ course.get_difficulty_display|default:"Средний" }}
+          </div>
+        </div>
+
+        {% if enrollment %}
+          <div style="margin-bottom:16px">
+            <div class="course-progress__head">
+              <span>Ваш прогресс</span>
+              <span class="course-progress__value">{{ enrollment.progress_percent|floatformat:0 }}%</span>
+            </div>
+            <div class="progress-bar-bg">
+              <div class="progress-fill" style="width:{{ enrollment.progress_percent }}%"></div>
+            </div>
+          </div>
+          <a href="{% url 'students:course_learn' course.pk %}" class="btn-enroll">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Продолжить обучение
+          </a>
+        {% else %}
+          <form method="post" action="{% url 'students:course_enroll' course.pk %}" style="display:inline">
+            {% csrf_token %}
+            <button type="submit" class="btn-enroll">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+              Записаться на курс
+            </button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <h2 class="course-heading">Содержание курса</h2>
+
+  {% if modules %}
+    {% for module in modules %}
+    <div class="module-card">
+      <div class="module-header">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3 class="module-title">Модуль {{ module.order|default:forloop.counter }}: {{ module.title }}</h3>
+          {% if enrollment %}
+            <span class="module-count">{{ module.get_completed_items_count|default:0 }}/{{ module.items.count }} завершено</span>
+          {% endif %}
+        </div>
+        {% if module.description %}
+          <p class="module-desc">{{ module.description }}</p>
+        {% endif %}
+      </div>
+
+      <ul class="items-list">
+        {% for item in module.items.all|dictsort:"order" %}
+          <li>
+            <div class="item">
+              {% if item.item_type == 'video' %}
+                <div class="item-icon video">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><polygon points="10 8 10 16 16 12 10 8"/></svg>
+                </div>
+
+              {% elif item.item_type == 'lesson' %}
+                <div class="item-icon lesson">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
+                </div>
+
+              {% elif item.item_type == 'test' %}
+                <div class="item-icon test">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                </div>
+
+              {% elif item.item_type == 'material' %}
+                <div class="item-icon material">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                </div>
+
+              {% elif item.item_type == 'exercise' %}
+                {% if item.exercise.exercise_type == 'flashcards' %}
+                  <div class="item-icon exercise-flashcards">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                  </div>
+                {% elif item.exercise.exercise_type == 'word_scramble' %}
+                  <div class="item-icon exercise-word_scramble">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg>
+                  </div>
+                {% elif item.exercise.exercise_type == 'matching' %}
+                  <div class="item-icon exercise-matching">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
+                  </div>
+                {% elif item.exercise.exercise_type == 'sentence_builder' %}
+                  <div class="item-icon exercise-sentence_builder">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="17" y1="10" x2="3" y2="10"/><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="14" x2="3" y2="14"/><line x1="17" y1="18" x2="3" y2="18"/></svg>
+                  </div>
+                {% elif item.exercise.exercise_type == 'fill_blanks' %}
+                  <div class="item-icon exercise-fill_blanks">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                  </div>
+                {% elif item.exercise.exercise_type == 'listening' %}
+                  <div class="item-icon exercise-listening">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18v-6a9 9 0 0118 0v6"/><path d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z"/></svg>
+                  </div>
+                {% elif item.exercise.exercise_type == 'speaking' %}
+                  <div class="item-icon exercise-speaking">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                  </div>
+                {% else %}
+                  <div class="item-icon exercise">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                  </div>
+                {% endif %}
+
+              {% else %}
+                <div class="item-icon" style="background:var(--track);color:var(--text-muted)">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                </div>
+              {% endif %}
+
+              <div style="flex:1;min-width:0">
+                <div class="item-title">{{ item.title }}</div>
+                <div class="item-subtitle">
+                  {% if item.item_type == 'exercise' and item.exercise.exercise_type %}
+                    {% if item.exercise.exercise_type == 'flashcards' %}Флеш-карточки
+                    {% elif item.exercise.exercise_type == 'word_scramble' %}Составь слово
+                    {% elif item.exercise.exercise_type == 'matching' %}Соединить пары
+                    {% elif item.exercise.exercise_type == 'sentence_builder' %}Составь предложение
+                    {% elif item.exercise.exercise_type == 'fill_blanks' %}Заполни пропуски
+                    {% elif item.exercise.exercise_type == 'listening' %}Аудирование
+                    {% elif item.exercise.exercise_type == 'speaking' %}Произношение
+                    {% else %}{{ item.get_item_type_display }}
+                    {% endif %}
+                  {% else %}
+                    {{ item.get_item_type_display }}
+                  {% endif %}
+                </div>
+              </div>
+              <span class="item-status status-pending">Не начато</span>
+            </div>
+          </li>
+        {% empty %}
+          <li class="module-empty">В этом модуле пока нет материалов</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div class="course-empty">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--text-faint)" stroke-width="1.5" style="margin:0 auto 14px;display:block"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
+      <p class="course-empty__title">Курс пока не содержит модулей</p>
+      <p class="course-empty__text">Загляните позже</p>
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}

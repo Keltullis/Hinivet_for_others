@@ -1,0 +1,201 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+
+{% block page_title %}Выбор материала для модуля "{{ module.title }}"{% endblock %}
+
+{% block content %}
+{% csrf_token %}
+<div style="padding: 1.5rem 0;">
+
+  <div style="display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:1.75rem; flex-wrap:wrap;">
+    <div style="display:flex; align-items:center; gap:14px;">
+      <a href="{% url 'teachers:course_builder' module.course.pk %}" style="width:38px; height:38px; border-radius:10px; background:var(--surface); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; text-decoration:none; flex-shrink:0;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </a>
+      <div>
+        <h1 style="font-size:20px; font-weight:800; color:var(--text-main); margin:0 0 3px;">Выберите материал</h1>
+        <p style="font-size:13px; color:var(--text-muted); margin:0;">Добавление в модуль «{{ module.title }}»</p>
+      </div>
+    </div>
+    <a href="{% url 'teachers:material_upload' %}" style="display:inline-flex; align-items:center; gap:8px; padding:9px 18px; background:var(--accent); color:#fff; border-radius:10px; font-size:13px; font-weight:700; text-decoration:none; white-space:nowrap; flex-shrink:0;">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      Загрузить материал
+    </a>
+  </div>
+
+  {% if categories %}
+    {% with any_material=False %}
+    <div style="display:flex; flex-direction:column; gap:14px;">
+      {% for category in categories %}
+        {% if category.materials_count %}
+        <div style="background:var(--surface); border:1px solid var(--border); border-radius:14px; overflow:hidden;">
+
+          <div style="padding:12px 18px; border-bottom:1px solid var(--border); background:var(--surface-2); display:flex; align-items:center; gap:10px;">
+            <div style="width:32px; height:32px; border-radius:8px; background:var(--accent-soft); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>
+            </div>
+            <div style="flex:1; min-width:0;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:13px; font-weight:800; color:var(--text-main);">{{ category.name|default:"Без категории" }}</span>
+                <span style="font-size:11px; font-weight:700; padding:2px 8px; border-radius:20px; background:var(--accent-soft); color:var(--accent);">{{ category.materials_count }} материалов</span>
+              </div>
+              {% if category.description %}
+              <p style="font-size:12px; color:var(--text-muted); margin:2px 0 0;">{{ category.description }}</p>
+              {% endif %}
+            </div>
+          </div>
+
+          <div>
+            {% for material in category.materials %}
+            <div class="mat-row" style="padding:12px 18px; display:flex; align-items:center; gap:14px; border-bottom:1px solid var(--border); transition:background .12s;">
+              <div class="file-icon-wrap" data-type="{{ material.file_type|default:''|lower }}" style="width:40px; height:40px; border-radius:10px; background:var(--surface-2); display:flex; align-items:center; justify-content:center; flex-shrink:0;"></div>
+              <div style="flex:1; min-width:0;">
+                <p style="font-size:13px; font-weight:800; color:var(--text-main); margin:0 0 2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ material.title }}</p>
+                <p style="font-size:12px; color:var(--text-muted); margin:0 0 4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ material.description|default:"Нет описания" }}</p>
+                <div style="display:flex; gap:10px;">
+                  {% if material.file_type %}
+                  <span style="font-size:11px; color:var(--text-faint);">{{ material.file_type|upper }}</span>
+                  {% endif %}
+                  <span style="font-size:11px; color:var(--text-faint);">{{ material.get_file_size_display|default:"—" }}</span>
+                </div>
+              </div>
+              <button type="button" onclick="addMaterialToModule({{ module.id }}, {{ material.id }}, this)" style="display:inline-flex; align-items:center; gap:6px; padding:7px 14px; background:var(--accent); color:white; border:none; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer; font-family:'Nunito',sans-serif; flex-shrink:0;">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Добавить
+              </button>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+    {% endwith %}
+
+    <div id="emptyState" style="display:none; background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:3rem 2rem; text-align:center; margin-top:14px;">
+      <h3 style="font-size:16px; font-weight:800; color:var(--text-main); margin:0 0 6px;">Нет опубликованных материалов</h3>
+      <p style="font-size:13px; color:var(--text-muted); margin:0 0 20px;">Загрузите материалы в разделе «Материалы» и отметьте их как опубликованные</p>
+      <a href="{% url 'teachers:material_upload' %}" style="display:inline-flex; align-items:center; gap:8px; padding:9px 18px; background:var(--accent); color:#fff; border-radius:10px; font-size:13px; font-weight:700; text-decoration:none;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Загрузить материал
+      </a>
+    </div>
+    <script>
+      (function(){
+        if (!document.querySelector('.mat-row')) {
+          document.getElementById('emptyState').style.display = 'block';
+        }
+      })();
+    </script>
+
+  {% else %}
+  <div style="background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:3rem 2rem; text-align:center;">
+    <div style="width:56px; height:56px; border-radius:14px; background:var(--surface-2); display:flex; align-items:center; justify-content:center; margin:0 auto 16px;">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--text-faint)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>
+    </div>
+    <h3 style="font-size:16px; font-weight:800; color:var(--text-main); margin:0 0 6px;">Нет категорий материалов</h3>
+    <p style="font-size:13px; color:var(--text-muted); margin:0 0 20px;">Сначала создайте категории в админке и загрузите материалы</p>
+    <a href="{% url 'teachers:material_upload' %}" style="display:inline-flex; align-items:center; gap:8px; padding:9px 18px; background:var(--accent); color:#fff; border-radius:10px; font-size:13px; font-weight:700; text-decoration:none;">Загрузить материал</a>
+  </div>
+  {% endif %}
+
+</div>
+
+<style>
+  .mat-row:hover { background: var(--accent-softer) !important; }
+  .mat-row:last-child { border-bottom: none !important; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const SVGS = {
+  pdf:   `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/></svg>`,
+  word:  `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>`,
+  excel: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="12" x2="16" y2="18"/><line x1="16" y1="12" x2="8" y2="18"/></svg>`,
+  ppt:   `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><circle cx="10" cy="14" r="2"/><path d="M12 14h4"/></svg>`,
+  image: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>`,
+  video: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>`,
+  audio: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
+  zip:   `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="12" x2="12" y2="18"/><line x1="9" y1="15" x2="15" y2="15"/></svg>`,
+  file:  `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`,
+};
+
+const COLOR_MAP = {
+  pdf:   { bg:'var(--danger-soft)', stroke:'var(--danger-text)' },
+  word:  { bg:'var(--blue-soft)',   stroke:'var(--blue-text)' },
+  excel: { bg:'var(--ok-soft)',     stroke:'var(--ok-text)' },
+  ppt:   { bg:'var(--orange-soft)', stroke:'var(--orange-text)' },
+  image: { bg:'var(--pink-soft)',   stroke:'var(--pink-text)' },
+  video: { bg:'var(--accent-soft)', stroke:'var(--accent)' },
+  audio: { bg:'var(--accent-soft)', stroke:'var(--accent)' },
+  zip:   { bg:'var(--warn-soft)',   stroke:'var(--warn-text)' },
+  file:  { bg:'var(--track)',       stroke:'var(--text-muted)' },
+};
+
+function getTypeKey(ext) {
+  if (!ext) return 'file';
+  ext = ext.toLowerCase();
+  if (ext === 'pdf') return 'pdf';
+  if (['doc','docx'].includes(ext)) return 'word';
+  if (['xls','xlsx'].includes(ext)) return 'excel';
+  if (['ppt','pptx'].includes(ext)) return 'ppt';
+  if (['jpg','jpeg','png','gif','webp','svg'].includes(ext)) return 'image';
+  if (['mp4','avi','mov','mkv','webm'].includes(ext)) return 'video';
+  if (['mp3','wav','ogg','flac'].includes(ext)) return 'audio';
+  if (['zip','rar','7z','tar','gz'].includes(ext)) return 'zip';
+  return 'file';
+}
+
+document.querySelectorAll('.file-icon-wrap').forEach(function(el) {
+  const key = getTypeKey(el.dataset.type);
+  const color = COLOR_MAP[key];
+  el.style.background = color.bg;
+  el.innerHTML = SVGS[key].replace('<svg ', '<svg stroke="' + color.stroke + '" ');
+});
+
+function getCookie(name) {
+  var m = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+  return m ? decodeURIComponent(m.pop()) : '';
+}
+
+function addMaterialToModule(moduleId, materialId, btn) {
+  if (btn.disabled) return;
+  btn.disabled = true;
+  btn.style.opacity = '0.7';
+
+  const fd = new FormData();
+  fd.append('module_id', moduleId);
+  fd.append('material_id', materialId);
+
+  fetch("{% url 'teachers:material_add_to_module' %}", {
+    method: 'POST',
+    headers: {
+      'X-CSRFToken': getCookie('csrftoken'),
+      'X-Requested-With': 'XMLHttpRequest'
+    },
+    body: fd
+  })
+  .then(function(r) {
+    return r.json().catch(function() {
+      return { success: false, error: 'HTTP ' + r.status };
+    });
+  })
+  .then(function(data) {
+    if (data.success) {
+      btn.style.background = 'var(--ok-soft)';
+      btn.style.color = 'var(--ok-text)';
+      btn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Добавлено';
+    } else {
+      btn.disabled = false;
+      btn.style.opacity = '1';
+      alert('Ошибка: ' + (data.error || 'не удалось добавить материал'));
+    }
+  })
+  .catch(function(err) {
+    btn.disabled = false;
+    btn.style.opacity = '1';
+    alert('Ошибка соединения: ' + err.message);
+  });
+}
+</script>
+{% endblock %}

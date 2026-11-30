@@ -1,0 +1,147 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+{% load static %}
+
+{% block title %}Мой профиль - Hinivet{% endblock %}
+{% block page_title %}Мой профиль{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg overflow-hidden">
+     
+        <div class="relative h-32 bg-gradient-to-r from-primary-400 to-primary-600">
+            <div class="absolute -bottom-16 left-8">
+                {% if user.avatar %}
+                    <img src="{{ user.avatar.url }}" alt="{{ user.get_full_name }}" 
+                         class="w-32 h-32 rounded-full border-4 border-white dark:border-gray-800 object-cover shadow-lg">
+                {% else %}
+                    <div class="w-32 h-32 rounded-full border-4 border-white dark:border-gray-800 bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center text-white text-4xl font-bold shadow-lg">
+                        {{ user.first_name|slice:":1" }}{{ user.last_name|slice:":1" }}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="pt-20 px-8 pb-8">
+            <div class="flex items-start justify-between mb-8">
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-800 dark:text-white">{{ user.get_full_name }}</h1>
+                    <p class="text-gray-500 dark:text-gray-400">@{{ user.username }}</p>
+                    <span class="inline-flex items-center gap-1 mt-2 px-3 py-1 rounded-full text-sm font-medium {% if user.is_teacher %}bg-primary-100 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300{% else %}bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300{% endif %}">
+                        <i class="fas {% if user.is_teacher %}fa-chalkboard-teacher{% else %}fa-user-graduate{% endif %}"></i>
+                        {% if user.is_teacher %}Преподаватель{% else %}Студент{% endif %}
+                    </span>
+                </div>
+            </div>
+            
+            <form method="post" enctype="multipart/form-data" class="space-y-6">
+                {% csrf_token %}
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            Имя
+                        </label>
+                        <input type="text" name="first_name" value="{{ form.first_name.value|default:'' }}"
+                               class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            Фамилия
+                        </label>
+                        <input type="text" name="last_name" value="{{ form.last_name.value|default:'' }}"
+                               class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all">
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            Email
+                        </label>
+                        <input type="email" name="email" value="{{ form.email.value|default:'' }}"
+                               class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            Телефон
+                        </label>
+                        <input type="tel" name="phone" value="{{ form.phone.value|default:'' }}"
+                               class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all">
+                    </div>
+                </div>
+                
+                {% if user.is_teacher %}
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Специализация
+                            </label>
+                            <input type="text" name="specialization" value="{{ form.specialization.value|default:'' }}"
+                                   class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all"
+                                   placeholder="Например: Английский, Китайский">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Опыт работы (лет)
+                            </label>
+                            <input type="number" name="experience_years" value="{{ form.experience_years.value|default:0 }}" min="0"
+                                   class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all">
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Изучаемые языки
+                            </label>
+                            <select name="learning_languages"
+                                    class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all">
+                                <option value="english" {% if form.learning_languages.value == 'english' %}selected{% endif %}>Английский</option>
+                                <option value="chinese" {% if form.learning_languages.value == 'chinese' %}selected{% endif %}>Китайский</option>
+                                <option value="both" {% if form.learning_languages.value == 'both' %}selected{% endif %}>Оба языка</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Текущий уровень
+                            </label>
+                            <input type="text" name="level" value="{{ form.level.value|default:'' }}"
+                                   class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all"
+                                   placeholder="Например: A1, B2, HSK3">
+                        </div>
+                    </div>
+                {% endif %}
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        О себе
+                    </label>
+                    <textarea name="bio" rows="4"
+                              class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all resize-none"
+                              placeholder="Расскажите о себе...">{{ form.bio.value|default:'' }}</textarea>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Аватар
+                    </label>
+                    <div class="flex items-center gap-4">
+                        {% if user.avatar %}
+                            <img src="{{ user.avatar.url }}" alt="Текущий аватар" class="w-16 h-16 rounded-full object-cover">
+                        {% endif %}
+                        <input type="file" name="avatar" accept="image/*"
+                               class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100 dark:file:bg-primary-900/30 dark:file:text-primary-300">
+                    </div>
+                </div>
+                
+                <div class="flex justify-end gap-4 pt-4 border-t border-gray-100 dark:border-gray-700">
+                    <button type="submit"
+                            class="px-6 py-3 bg-gradient-to-r from-primary-500 to-primary-600 hover:from-primary-600 hover:to-primary-700 text-white font-medium rounded-xl shadow-lg shadow-primary-500/25 hover:shadow-primary-500/40 transition-all">
+                        Сохранить изменения
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

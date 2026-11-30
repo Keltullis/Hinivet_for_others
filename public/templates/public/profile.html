@@ -1,0 +1,404 @@
+{% extends 'students/sidebar_student.html' %}
+{% load static %}
+
+{% block title %}{{ target_user.get_full_name|default:target_user.username }} — Hinivet{% endblock %}
+
+{% block extra_css %}
+<style>
+
+    .pp-back {
+        display: inline-flex; align-items: center; gap: 6px;
+        font-size: 13px; font-weight: 800;
+        color: var(--text-muted); text-decoration: none;
+        margin-bottom: 16px;
+        transition: color .15s, transform .15s;
+    }
+    .pp-back:hover { color: var(--accent); }
+    .pp-back:hover svg { transform: translateX(-3px); }
+    .pp-back svg { transition: transform .15s; }
+
+   
+    .pp-hero {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        overflow: hidden;
+    }
+    .pp-hero__cover {
+        height: 120px;
+        background:
+            radial-gradient(circle at 85% 20%, rgba(255,255,255,.22), transparent 45%),
+            radial-gradient(circle at 15% 90%, rgba(255,200,0,.18), transparent 40%),
+            linear-gradient(120deg, #7c6aff 0%, #9c8dff 55%, #b3a6ff 100%);
+        position: relative;
+    }
+    .pp-hero__cover::after {
+        content: '';
+        position: absolute; inset: 0;
+        background-image: radial-gradient(rgba(255,255,255,.14) 1.5px, transparent 1.5px);
+        background-size: 22px 22px;
+        opacity: .5;
+    }
+    .pp-hero__body {
+        padding: 0 24px 22px;
+        display: flex;
+        align-items: flex-end;
+        gap: 20px;
+        flex-wrap: wrap;
+    }
+
+    .pp-avatar-ring {
+        margin-top: -48px;
+        padding: 4px;
+        border-radius: 50%;
+        background: conic-gradient(#7c6aff, #ffc800, #7c6aff);
+        flex-shrink: 0;
+        position: relative;
+        z-index: 1;
+    }
+    .pp-avatar {
+        width: 104px; height: 104px; border-radius: 50%;
+        background: linear-gradient(135deg, var(--accent-softer) 0%, var(--surface-2) 100%);
+        display: flex; align-items: center; justify-content: center;
+        overflow: hidden;
+        border: 4px solid var(--surface);
+        font-size: 36px; font-weight: 900; color: var(--accent);
+    }
+    .pp-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    .pp-name {
+        font-size: 24px; font-weight: 900; color: var(--text-main);
+        line-height: 1.2; margin: 0;
+        display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .pp-level-chip {
+        display: inline-flex; align-items: center; gap: 5px;
+        background: #ffc800; color: #7a4800;
+        font-size: 11px; font-weight: 900;
+        padding: 3px 10px; border-radius: 20px;
+        box-shadow: 0 2px 6px rgba(255,200,0,.35);
+    }
+    .pp-username { font-size: 13px; color: var(--text-muted); font-weight: 700; }
+
+    .pp-badges {
+        display: flex; gap: 8px; flex-wrap: wrap;
+        margin-top: 10px;
+    }
+    .pp-badge {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 5px 12px; border-radius: 20px;
+        font-size: 12px; font-weight: 800;
+    }
+    .pp-badge--accent { background: var(--accent-softer); color: var(--accent); }
+    .pp-badge--blue { background: rgba(28,125,191,.12); color: #1c7dbf; }
+    .pp-badge--green { background: rgba(58,140,0,.12); color: #3a8c00; }
+
+  
+    .pp-rank {
+        text-align: center; flex-shrink: 0;
+        margin-left: auto;
+        padding: 14px 22px;
+        background: var(--accent-softer);
+        border-radius: 16px;
+    }
+    .pp-rank__num {
+        font-size: 36px; font-weight: 900; color: var(--accent); line-height: 1;
+    }
+    .pp-rank__label {
+        font-size: 11px; color: var(--text-muted); font-weight: 800;
+        text-transform: uppercase; letter-spacing: .05em;
+        margin-top: 5px;
+    }
+
+   
+    .pp-bio {
+        font-size: 14px; color: var(--text-main); font-weight: 600;
+        line-height: 1.55;
+        margin: 0 24px;
+        padding: 18px 0;
+        border-top: 1px solid var(--border);
+    }
+
+   
+    .pp-xp {
+        margin: 0 24px;
+        padding: 18px 0 22px;
+        border-top: 1px solid var(--border);
+    }
+    .pp-xp__head {
+        display: flex; justify-content: space-between; align-items: center;
+        font-size: 11px; font-weight: 800; margin-bottom: 7px;
+    }
+    .pp-xp__label { color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; }
+    .pp-xp__value { color: var(--accent); }
+    .pp-xp__track {
+        height: 10px; background: var(--track);
+        border-radius: 10px; overflow: hidden;
+    }
+    .pp-xp__fill {
+        height: 100%; border-radius: 10px;
+        background: linear-gradient(90deg, #7c6aff, #9c8dff);
+        position: relative; overflow: hidden;
+        transition: width .6s cubic-bezier(.4,0,.2,1);
+    }
+    .pp-xp__fill::after {
+        content: ''; position: absolute; top: 0; left: -100%;
+        width: 100%; height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,.5), transparent);
+        animation: ppShine 2.5s infinite;
+    }
+    @keyframes ppShine { 100% { left: 100%; } }
+
+  
+    .pp-stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+        margin: 20px 0;
+    }
+    .pp-stat {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 18px 14px;
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+        transition: transform .15s, box-shadow .15s;
+    }
+    .pp-stat::before {
+        content: '';
+        position: absolute; top: 0; left: 0; right: 0;
+        height: 3px;
+        background: var(--stat-color, var(--accent));
+        opacity: 0;
+        transition: opacity .15s;
+    }
+    .pp-stat:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,.06); }
+    .pp-stat:hover::before { opacity: 1; }
+    .pp-stat__icon {
+        width: 38px; height: 38px; border-radius: 12px;
+        display: flex; align-items: center; justify-content: center;
+        margin: 0 auto 10px;
+        background: var(--stat-bg, var(--accent-softer));
+        color: var(--stat-color, var(--accent));
+    }
+    .pp-stat__num {
+        font-size: 26px; font-weight: 900; color: var(--text-main); line-height: 1;
+    }
+    .pp-stat__num small { font-size: 15px; color: var(--text-muted); font-weight: 800; }
+    .pp-stat__label {
+        font-size: 11px; color: var(--text-muted); font-weight: 800;
+        text-transform: uppercase; letter-spacing: .04em;
+        margin-top: 7px;
+    }
+
+    
+    .pp-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 22px 24px;
+    }
+    .pp-card__title {
+        font-size: 16px; font-weight: 900; color: var(--text-main);
+        margin: 0 0 16px;
+        display: flex; align-items: center; gap: 8px;
+    }
+    .pp-card__count {
+        font-size: 12px; font-weight: 800; color: var(--accent);
+        background: var(--accent-softer);
+        padding: 3px 10px; border-radius: 20px;
+    }
+
+    .pp-ach-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+    }
+    .pp-ach {
+        display: flex; align-items: center; gap: 12px;
+        padding: 12px 14px;
+        border-radius: 14px;
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        transition: transform .15s, border-color .15s;
+    }
+    .pp-ach:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .pp-ach__icon {
+        width: 44px; height: 44px; border-radius: 12px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 20px; flex-shrink: 0;
+        background: var(--surface);
+        border: 1px solid var(--border);
+    }
+    .pp-ach__name {
+        font-size: 13px; font-weight: 800; color: var(--text-main);
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .pp-ach__meta { font-size: 11px; color: var(--text-muted); font-weight: 700; margin-top: 2px; }
+
+    .pp-empty {
+        text-align: center;
+        padding: 36px 20px;
+        color: var(--text-muted);
+    }
+    .pp-empty__icon {
+        width: 56px; height: 56px; border-radius: 50%;
+        background: var(--surface-2);
+        display: flex; align-items: center; justify-content: center;
+        margin: 0 auto 12px;
+    }
+    .pp-empty__text { font-size: 14px; font-weight: 800; }
+
+   
+    @media (max-width: 720px) {
+        .pp-stats { grid-template-columns: repeat(2, 1fr); }
+        .pp-ach-grid { grid-template-columns: 1fr; }
+        .pp-rank { margin-left: 0; width: 100%; }
+        .pp-hero__body { align-items: flex-start; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:860px;margin:0 auto">
+
+    <a href="{% url 'students:leaderboard' %}" class="pp-back">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        К рейтингу
+    </a>
+
+  
+    <div class="pp-hero">
+        <div class="pp-hero__cover"></div>
+        <div class="pp-hero__body">
+            <div class="pp-avatar-ring">
+                <div class="pp-avatar">
+                    {% if target_user.avatar %}
+                    <img src="{{ target_user.avatar.url }}" alt="Аватар {{ target_user.username }}">
+                    {% else %}
+                    {{ target_user.get_full_name|default:target_user.username|slice:":2"|upper }}
+                    {% endif %}
+                </div>
+            </div>
+
+            <div style="flex:1;min-width:0;padding-top:14px">
+                <h1 class="pp-name">
+                    {{ target_user.get_full_name|default:target_user.username }}
+                    <span class="pp-level-chip">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.5 7h7l-5.7 4.1 2.2 6.9L12 16l-6 4 2.2-6.9L2.5 9H10z"/></svg>
+                        Уровень {{ profile_stats.level }}
+                    </span>
+                </h1>
+                <div class="pp-username">@{{ target_user.username }}</div>
+
+                <div class="pp-badges">
+                    {% if target_user.occupation %}
+                    <span class="pp-badge pp-badge--blue">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+                        {{ target_user.get_occupation_display }}
+                    </span>
+                    {% endif %}
+                    {% if target_user.learning_languages %}
+                    <span class="pp-badge pp-badge--green">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h12M9 3v2M3 5c0 5 3 8 6 9M11 5c0 2-1 4-3 5.5M13 19l4-9 4 9M14.5 16h5"/></svg>
+                        {{ target_user.get_learning_languages_display }}
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="pp-rank">
+                <div class="pp-rank__num">#{{ profile_stats.rank }}</div>
+                <div class="pp-rank__label">в рейтинге</div>
+            </div>
+        </div>
+
+        {% if profile.bio %}
+        <p class="pp-bio">{{ profile.bio }}</p>
+        {% endif %}
+
+      
+        <div class="pp-xp">
+            <div class="pp-xp__head">
+                <span class="pp-xp__label">Прогресс до уровня {{ profile_stats.level|add:1 }}</span>
+                <span class="pp-xp__value">{{ profile_stats.current_level_xp }} / {{ profile_stats.xp_for_next_level }} XP</span>
+            </div>
+            <div class="pp-xp__track">
+                <div class="pp-xp__fill" style="width:{{ level_progress }}%"></div>
+            </div>
+        </div>
+    </div>
+
+   
+    <div class="pp-stats">
+        <div class="pp-stat" style="--stat-color:#ffc800;--stat-bg:rgba(255,200,0,.14)">
+            <div class="pp-stat__icon">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4.5 13.5H11L10 22L19.5 10H13L13 2Z"/></svg>
+            </div>
+            <div class="pp-stat__num">{{ profile_stats.xp_points }}</div>
+            <div class="pp-stat__label">Всего XP</div>
+        </div>
+        <div class="pp-stat" style="--stat-color:#ff9600;--stat-bg:rgba(255,150,0,.14)">
+            <div class="pp-stat__icon">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+            </div>
+            <div class="pp-stat__num">{{ profile_stats.streak_days }}</div>
+            <div class="pp-stat__label">Серия дней</div>
+        </div>
+        <div class="pp-stat" style="--stat-color:#3a8c00;--stat-bg:rgba(58,140,0,.12)">
+            <div class="pp-stat__icon">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+            </div>
+            <div class="pp-stat__num">{{ profile_stats.courses_completed }}</div>
+            <div class="pp-stat__label">Курсов пройдено</div>
+        </div>
+        <div class="pp-stat" style="--stat-color:#ce82ff;--stat-bg:rgba(206,130,255,.14)">
+            <div class="pp-stat__icon">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.5 7h7l-5.7 4.1 2.2 6.9L12 16l-6 4 2.2-6.9L2.5 9H10z"/></svg>
+            </div>
+            <div class="pp-stat__num">{{ profile_stats.achievements_count }}<small>/{{ profile_stats.achievements_total }}</small></div>
+            <div class="pp-stat__label">Достижений</div>
+        </div>
+    </div>
+
+   
+    <div class="pp-card">
+        <div class="pp-card__title">
+            Достижения
+            {% if earned_achievements %}
+            <span class="pp-card__count">{{ profile_stats.achievements_count }} из {{ profile_stats.achievements_total }}</span>
+            {% endif %}
+        </div>
+
+        {% if earned_achievements %}
+        <div class="pp-ach-grid">
+            {% for ea in earned_achievements %}
+            <div class="pp-ach">
+                <div class="pp-ach__icon" style="color:{{ ea.achievement.get_rarity_color }}">
+                    {% if ea.achievement.icon %}
+                    <img src="{{ ea.achievement.icon.url }}" style="width:28px;height:28px;object-fit:contain" alt="">
+                    {% else %}
+                    {{ ea.achievement.icon_emoji|default:"🏆" }}
+                    {% endif %}
+                </div>
+                <div style="flex:1;min-width:0">
+                    <div class="pp-ach__name">{{ ea.achievement.name }}</div>
+                    <div class="pp-ach__meta">+{{ ea.achievement.xp_reward }} XP · {{ ea.earned_at|date:"d.m.Y" }}</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="pp-empty">
+            <div class="pp-empty__icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+            </div>
+            <div class="pp-empty__text">Пока нет достижений</div>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

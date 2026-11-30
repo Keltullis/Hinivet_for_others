@@ -1,0 +1,69 @@
+{% extends 'moderator/base.html' %}
+
+{% block title %}Обратная связь{% endblock %}
+
+{% block content %}
+<h1 class="mod-page-title">Обратная связь</h1>
+<p class="mod-page-sub">Жалобы, предложения и идеи пользователей. Необработанные — сверху.</p>
+
+<div class="mod-grid" style="grid-template-columns:repeat(auto-fit, minmax(400px, 1fr));align-items:start">
+  <div class="mod-card">
+    <h3>Обращения</h3>
+    <table class="mod-table">
+      {% for f in feedback_page %}
+      <tr>
+        <td>
+          <div style="font-weight:700">{% if f.user %}<a href="{% url 'moderator:user_detail' f.user.pk %}" style="color:var(--accent)">{{ f.user.username }}</a>{% else %}Аноним{% endif %}
+            <span class="badge badge-gray" style="margin-left:6px">{{ f.category }}</span>
+          </div>
+          <div class="muted" style="margin-top:4px">{{ f.message|truncatechars:120 }}</div>
+        </td>
+        <td style="white-space:nowrap">
+          {% if f.is_resolved %}<span class="badge badge-green">Решено</span>
+          {% else %}<span class="badge badge-yellow">Ожидает</span>{% endif %}
+          <div class="muted" style="font-size:11px;margin-top:4px">{{ f.created_at|date:"d.m.Y" }}</div>
+        </td>
+        <td style="white-space:nowrap">
+          <form method="post" action="{% url 'moderator:feedback_toggle_resolved' f.pk %}">
+            {% csrf_token %}
+            {% if f.is_resolved %}
+            <button type="submit" class="mod-btn mod-btn-outline" style="padding:6px 12px;font-size:12px">Открыть заново</button>
+            {% else %}
+            <button type="submit" class="mod-btn" style="padding:6px 12px;font-size:12px;background:var(--good);color:#04170f">Решено</button>
+            {% endif %}
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td class="muted" style="text-align:center;padding:30px">Обращений нет</td></tr>
+      {% endfor %}
+    </table>
+
+    {% if feedback_page.has_other_pages %}
+    <div class="pagination">
+      {% if feedback_page.has_previous %}<a href="?page={{ feedback_page.previous_page_number }}">&larr;</a>{% endif %}
+      <span class="cur">{{ feedback_page.number }} / {{ feedback_page.paginator.num_pages }}</span>
+      {% if feedback_page.has_next %}<a href="?page={{ feedback_page.next_page_number }}">&rarr;</a>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="mod-card">
+    <h3>Идеи (по голосам)</h3>
+    <table class="mod-table">
+      {% for idea in ideas %}
+      <tr>
+        <td>
+          <div style="font-weight:700">{{ idea.title|truncatechars:50 }}</div>
+          <div class="muted" style="font-size:11px">{{ idea.user.username }} &middot; {{ idea.created_at|date:"d.m.Y" }}</div>
+        </td>
+        <td><span class="badge badge-blue">{{ idea.votes_count }} гол.</span></td>
+        <td><span class="badge badge-gray">{{ idea.status }}</span></td>
+      </tr>
+      {% empty %}
+      <tr><td class="muted" style="text-align:center;padding:30px">Идей нет</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}

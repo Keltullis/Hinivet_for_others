@@ -1,0 +1,535 @@
+{% extends 'students/sidebar_student.html' %}
+{% load static %}
+
+{% block title %}Повторение слов{% endblock %}
+
+{% block extra_css %}
+<style>
+    .rv-wrap { max-width: 640px; margin: 0 auto; }
+
+    .rv-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 18px;
+        gap: 12px;
+    }
+    .rv-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--text-muted);
+        font-weight: 800;
+        font-size: 14px;
+        text-decoration: none;
+        transition: color .15s;
+    }
+    .rv-back:hover { color: var(--accent); }
+    .rv-counter {
+        font-size: 14px;
+        font-weight: 800;
+        color: var(--accent);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .rv-progress {
+        height: 10px;
+        background: var(--track);
+        border-radius: 8px;
+        overflow: hidden;
+        margin-bottom: 22px;
+    }
+    .rv-progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, var(--accent), #9c8dff);
+        border-radius: 8px;
+        width: 0%;
+        transition: width .3s;
+    }
+
+    .rv-card {
+        background: var(--surface);
+        border: 1.5px solid var(--border);
+        border-radius: 24px;
+        padding: 32px 28px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 8px;
+        box-shadow: 0 6px 20px rgba(0,0,0,.04);
+    }
+
+    .rv-image {
+        width: 96px;
+        height: 96px;
+        border-radius: 20px;
+        object-fit: cover;
+        margin-bottom: 8px;
+    }
+
+    .rv-word {
+        font-size: 34px;
+        font-weight: 900;
+        color: var(--text-main);
+        line-height: 1.15;
+        word-break: break-word;
+    }
+    .rv-transcription {
+        font-size: 15px;
+        color: var(--text-muted);
+        font-weight: 600;
+    }
+    .rv-pos {
+        font-size: 12px;
+        font-weight: 800;
+        color: var(--accent);
+        background: var(--accent-soft);
+        padding: 3px 12px;
+        border-radius: 8px;
+        display: inline-block;
+        margin-top: 4px;
+    }
+
+    .rv-audio {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        border: none;
+        background: var(--accent-soft);
+        color: var(--accent);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: background .15s, transform .1s;
+        margin-top: 6px;
+    }
+    .rv-audio:hover { background: var(--accent-softer); transform: scale(1.05); }
+    .rv-audio:active { transform: scale(.95); }
+
+    .rv-options {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 20px;
+    }
+    .rv-opt {
+        width: 100%;
+        text-align: left;
+        padding: 14px 18px;
+        border-radius: 14px;
+        border: 2px solid var(--border);
+        background: var(--surface-2);
+        font-weight: 700;
+        font-size: 15px;
+        color: var(--text-main);
+        cursor: pointer;
+        font-family: inherit;
+        transition: border-color .15s, background .15s, transform .1s;
+    }
+    .rv-opt:hover:not(:disabled) {
+        border-color: var(--accent);
+        background: var(--accent-softer);
+    }
+    .rv-opt:disabled { cursor: default; }
+    .rv-opt--correct {
+        border-color: #3a8c00 !important;
+        background: rgba(58,140,0,.12) !important;
+        color: #3a8c00 !important;
+    }
+    .rv-opt--wrong {
+        border-color: var(--danger-text) !important;
+        background: var(--danger-soft) !important;
+        color: var(--danger-text) !important;
+    }
+
+    .rv-show-btn {
+        background: none;
+        border: none;
+        color: var(--text-muted);
+        font-weight: 700;
+        font-size: 13px;
+        cursor: pointer;
+        padding: 10px 16px;
+        font-family: inherit;
+        transition: color .15s;
+        margin-top: 8px;
+    }
+    .rv-show-btn:hover { color: var(--accent); }
+
+    .rv-answer-word {
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--text-muted);
+    }
+    .rv-answer-translation {
+        font-size: 30px;
+        font-weight: 900;
+        color: #3a8c00;
+        line-height: 1.2;
+        word-break: break-word;
+        margin-top: 4px;
+    }
+    .rv-answer-transcr {
+        font-size: 14px;
+        color: var(--text-muted);
+        font-weight: 600;
+        margin-top: 6px;
+    }
+    .rv-answer-example {
+        font-size: 14px;
+        color: var(--text-secondary);
+        font-weight: 600;
+        font-style: italic;
+        margin-top: 18px;
+        padding: 12px 16px;
+        border-left: 3px solid var(--accent);
+        background: var(--accent-softer);
+        border-radius: 8px;
+        text-align: left;
+        width: 100%;
+        line-height: 1.5;
+    }
+    .rv-answer-example-translation {
+        font-size: 13px;
+        color: var(--text-muted);
+        font-weight: 600;
+        margin-top: 4px;
+    }
+
+    .rv-rate {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        margin-top: 22px;
+        width: 100%;
+    }
+    @media (max-width: 480px) {
+        .rv-rate { grid-template-columns: repeat(2, 1fr); }
+    }
+    .rv-rate-btn {
+        padding: 14px 8px;
+        border-radius: 14px;
+        border: none;
+        cursor: pointer;
+        font-weight: 800;
+        font-size: 13px;
+        color: #fff;
+        font-family: inherit;
+        transition: transform .1s, filter .15s;
+    }
+    .rv-rate-btn:hover:not(:disabled) { filter: brightness(1.08); }
+    .rv-rate-btn:active:not(:disabled) { transform: scale(.96); }
+    .rv-rate-btn:disabled { opacity: .5; cursor: not-allowed; }
+    .rv-rate-btn--again { background: #ef4444; }
+    .rv-rate-btn--hard  { background: #f59e0b; }
+    .rv-rate-btn--good  { background: var(--accent); }
+    .rv-rate-btn--easy  { background: #3a8c00; }
+
+    .rv-finished {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        padding: 44px 28px;
+        text-align: center;
+    }
+    .rv-finished-icon {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        background: rgba(58,140,0,.12);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 18px;
+        color: #3a8c00;
+    }
+    .rv-finished-title {
+        font-size: 22px;
+        font-weight: 900;
+        color: var(--text-main);
+        margin: 0 0 6px;
+    }
+    .rv-finished-sub {
+        font-size: 15px;
+        color: var(--text-muted);
+        font-weight: 700;
+        margin: 0 0 6px;
+    }
+    .rv-finished-xp {
+        font-size: 15px;
+        color: #3a8c00;
+        font-weight: 800;
+        margin: 0 0 22px;
+    }
+    .rv-finished-btn {
+        display: inline-block;
+        padding: 13px 28px;
+        border-radius: 14px;
+        background: var(--accent);
+        color: #fff;
+        font-weight: 800;
+        font-size: 14px;
+        text-decoration: none;
+        box-shadow: 0 4px 0 rgba(77,60,183,.6);
+        transition: filter .15s, transform .1s;
+    }
+    .rv-finished-btn:hover { filter: brightness(1.08); }
+    .rv-finished-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(77,60,183,.6); }
+
+    .rv-empty {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        padding: 48px 28px;
+        text-align: center;
+    }
+    .rv-empty-icon {
+        width: 72px;
+        height: 72px;
+        border-radius: 50%;
+        background: rgba(58,140,0,.12);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 16px;
+        color: #3a8c00;
+    }
+    .rv-empty-title {
+        font-size: 18px;
+        font-weight: 900;
+        color: var(--text-main);
+        margin: 0 0 6px;
+    }
+    .rv-empty-sub {
+        font-size: 14px;
+        color: var(--text-muted);
+        font-weight: 600;
+        margin: 0;
+    }
+
+    .rv-xp-pop {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 40px;
+        font-weight: 900;
+        color: #3a8c00;
+        pointer-events: none;
+        opacity: 0;
+        z-index: 100;
+    }
+    .rv-xp-pop.show { animation: xpFloat 1s ease forwards; }
+    @keyframes xpFloat {
+        0%   { opacity: 0; transform: translate(-50%,-30%) scale(.6); }
+        30%  { opacity: 1; transform: translate(-50%,-50%) scale(1.1); }
+        100% { opacity: 0; transform: translate(-50%,-90%) scale(1); }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="rv-wrap">
+
+    <div class="rv-top">
+        <a href="{% url 'vocabulary:my_words' %}" class="rv-back">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="19" y1="12" x2="5" y2="12"/>
+                <polyline points="12 19 5 12 12 5"/>
+            </svg>
+            Словарь
+        </a>
+        <div id="progressLabel" class="rv-counter"></div>
+    </div>
+
+    <div class="rv-progress">
+        <div id="progressBar" class="rv-progress-fill"></div>
+    </div>
+
+    <div id="cardArea"></div>
+
+    <div id="finished" class="rv-finished" style="display:none">
+        <div class="rv-finished-icon">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+            </svg>
+        </div>
+        <h2 class="rv-finished-title">Отлично!</h2>
+        <p class="rv-finished-sub">Вы повторили все слова на сегодня.</p>
+        <p class="rv-finished-xp">Заработано <span id="totalXp">0</span> XP</p>
+        <a href="{% url 'vocabulary:my_words' %}" class="rv-finished-btn">Вернуться в словарь</a>
+    </div>
+
+    {% if cards_count == 0 %}
+    <div class="rv-empty">
+        <div class="rv-empty-icon">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+            </svg>
+        </div>
+        <h3 class="rv-empty-title">Нет слов для повторения</h3>
+        <p class="rv-empty-sub">Все слова повторены. Возвращайтесь позже!</p>
+    </div>
+    {% endif %}
+
+</div>
+
+<div id="xpPop" class="rv-xp-pop">+5 XP</div>
+
+<script>
+(function () {
+    const cards = {{ cards_json|safe }};
+    if (!cards.length) return;
+
+    const csrftoken = (function () {
+        const m = document.cookie.match(/csrftoken=([^;]+)/);
+        return m ? m[1] : '';
+    })();
+
+    let index = 0;
+    let totalXp = 0;
+    let isAnswered = false;
+    const cardArea = document.getElementById('cardArea');
+    const finished = document.getElementById('finished');
+    const progressBar = document.getElementById('progressBar');
+    const progressLabel = document.getElementById('progressLabel');
+
+    function escapeHtml(s) {
+        return (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function updateProgress() {
+        const pct = Math.round((index / cards.length) * 100);
+        progressBar.style.width = pct + '%';
+        progressLabel.textContent = index + ' / ' + cards.length;
+    }
+
+    function renderQuestion() {
+        if (index >= cards.length) {
+            cardArea.innerHTML = '';
+            document.getElementById('totalXp').textContent = totalXp;
+            finished.style.display = 'block';
+            progressBar.style.width = '100%';
+            progressLabel.textContent = cards.length + ' / ' + cards.length;
+            return;
+        }
+
+        isAnswered = false;
+        const c = cards[index];
+
+        const imageHtml = c.image_url
+            ? '<img src="' + c.image_url + '" class="rv-image" alt="">'
+            : '';
+        const audioHtml = c.audio_url
+            ? '<button class="rv-audio" id="audioBtn" type="button" aria-label="Прослушать"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 010 7.07"/><path d="M19.07 4.93a10 10 0 010 14.14"/></svg></button>'
+            : '';
+
+        let optionsHtml = '';
+        (c.options || []).forEach(function (opt, i) {
+            optionsHtml += '<button type="button" class="rv-opt" data-correct="' + (opt === c.translation ? '1' : '0') + '" data-idx="' + i + '">' + escapeHtml(opt) + '</button>';
+        });
+
+        cardArea.innerHTML =
+            '<div class="rv-card">' +
+                imageHtml +
+                '<div class="rv-word">' + escapeHtml(c.word) + '</div>' +
+                (c.transcription ? '<div class="rv-transcription">' + escapeHtml(c.transcription) + '</div>' : '') +
+                (c.part_of_speech ? '<div class="rv-pos">' + escapeHtml(c.part_of_speech) + '</div>' : '') +
+                audioHtml +
+                '<div class="rv-options" id="optionsBox">' + optionsHtml + '</div>' +
+                '<button type="button" class="rv-show-btn" id="showAnswerBtn">Не знаю — показать ответ</button>' +
+            '</div>';
+
+        const audioBtn = document.getElementById('audioBtn');
+        if (audioBtn && c.audio_url) {
+            audioBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                new Audio(c.audio_url).play();
+            });
+        }
+
+        document.getElementById('showAnswerBtn').addEventListener('click', function () {
+            revealAnswer(0);
+        });
+
+        cardArea.querySelectorAll('.rv-opt').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const correct = btn.dataset.correct === '1';
+                cardArea.querySelectorAll('.rv-opt').forEach(function (b) {
+                    b.disabled = true;
+                    if (b.dataset.correct === '1') b.classList.add('rv-opt--correct');
+                });
+                if (!correct) btn.classList.add('rv-opt--wrong');
+                revealAnswer(correct ? 5 : 0);
+            });
+        });
+
+        updateProgress();
+    }
+
+    function revealAnswer(bonusXp) {
+        if (isAnswered) return;
+        isAnswered = true;
+
+        const c = cards[index];
+        const exampleHtml = c.example
+            ? '<div class="rv-answer-example">' + escapeHtml(c.example) +
+                (c.example_translation
+                    ? '<div class="rv-answer-example-translation">' + escapeHtml(c.example_translation) + '</div>'
+                    : '') +
+              '</div>'
+            : '';
+
+        cardArea.innerHTML =
+            '<div class="rv-card">' +
+                '<div class="rv-answer-word">' + escapeHtml(c.word) + '</div>' +
+                '<div class="rv-answer-translation">' + escapeHtml(c.translation) + '</div>' +
+                (c.transcription ? '<div class="rv-answer-transcr">' + escapeHtml(c.transcription) + '</div>' : '') +
+                exampleHtml +
+                '<div class="rv-rate">' +
+                    '<button type="button" class="rv-rate-btn rv-rate-btn--again" data-q="again">Снова</button>' +
+                    '<button type="button" class="rv-rate-btn rv-rate-btn--hard"  data-q="hard">Сложно</button>' +
+                    '<button type="button" class="rv-rate-btn rv-rate-btn--good"  data-q="good">Хорошо</button>' +
+                    '<button type="button" class="rv-rate-btn rv-rate-btn--easy"  data-q="easy">Легко</button>' +
+                '</div>' +
+            '</div>';
+
+        cardArea.querySelectorAll('.rv-rate-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                submitReview(c.user_word_id, btn.dataset.q);
+            });
+        });
+    }
+
+    function showXp(xp) {
+        if (!xp) return;
+        const pop = document.getElementById('xpPop');
+        pop.textContent = '+' + xp + ' XP';
+        pop.classList.remove('show');
+        void pop.offsetWidth;
+        pop.classList.add('show');
+    }
+
+    function submitReview(userWordId, quality) {
+        cardArea.querySelectorAll('.rv-rate-btn').forEach(function (b) { b.disabled = true; });
+        fetch("{% url 'vocabulary:review_submit' %}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrftoken },
+            body: JSON.stringify({ user_word_id: userWordId, quality: quality })
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+            if (data.xp) { totalXp += data.xp; showXp(data.xp); }
+            index++;
+            setTimeout(renderQuestion, data.xp ? 400 : 0);
+        })
+        .catch(function () { index++; renderQuestion(); });
+    }
+
+    renderQuestion();
+})();
+</script>
+{% endblock %}

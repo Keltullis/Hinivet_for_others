@@ -1,0 +1,193 @@
+{% extends 'moderator/base.html' %}
+
+{% block title %}Безопасность{% endblock %}
+
+{% block content %}
+<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap">
+  <div>
+    <h1 class="mod-page-title">Безопасность</h1>
+    <p class="mod-page-sub">Нарушения при прохождении тестов, злостные нарушители, заблокированные аккаунты и попытки входа в эту панель.</p>
+  </div>
+  <a href="{% url 'moderator:violations_export' %}?{{ request.GET.urlencode }}" class="mod-btn mod-btn-outline" style="white-space:nowrap">Скачать CSV</a>
+</div>
+
+{% if type_stats %}
+<div class="sec-stats">
+  <a href="{% url 'moderator:security' %}" class="sec-stat {% if not cur_type %}is-active{% endif %}">
+    <span class="sec-stat__num">{{ total_incidents }}</span>
+    <span class="sec-stat__label">Всего инцидентов</span>
+  </a>
+  {% for s in type_stats %}
+  <a href="?type={{ s.violation_type }}{% if cur_q %}&q={{ cur_q|urlencode }}{% endif %}{% if cur_period %}&period={{ cur_period }}{% endif %}"
+     class="sec-stat {% if cur_type == s.violation_type %}is-active{% endif %}">
+    <span class="sec-stat__num">{{ s.total }}</span>
+    <span class="sec-stat__label">{{ s.label }}</span>
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="mod-grid" style="grid-template-columns:2fr 1fr;align-items:start">
+  <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+    <div class="mod-card" style="overflow-x:auto">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+        <h3 style="margin:0">Журнал нарушений</h3>
+        <form method="get" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          {% if cur_type %}<input type="hidden" name="type" value="{{ cur_type }}">{% endif %}
+          <input type="text" name="q" value="{{ cur_q }}" placeholder="Логин, имя или почта..."
+                 class="mod-input" style="width:190px;padding:7px 10px;font-size:12px">
+          <select name="period" class="mod-input" style="padding:7px 10px;font-size:12px" onchange="this.form.submit()">
+            <option value="">За всё время</option>
+            <option value="today" {% if cur_period == 'today' %}selected{% endif %}>Сегодня</option>
+            <option value="week" {% if cur_period == 'week' %}selected{% endif %}>7 дней</option>
+            <option value="month" {% if cur_period == 'month' %}selected{% endif %}>30 дней</option>
+          </select>
+          <button type="submit" class="mod-btn mod-btn-outline" style="padding:7px 12px;font-size:12px">Найти</button>
+          {% if cur_q or cur_period or cur_type %}
+          <a href="{% url 'moderator:security' %}" class="muted" style="font-size:12px;font-weight:700">Сбросить</a>
+          {% endif %}
+        </form>
+      </div>
+      <table class="mod-table">
+        <thead><tr><th>Пользователь</th><th>Тип</th><th>Кол-во</th><th>Тест</th><th>Браузер</th><th>IP</th><th>Последнее</th><th></th></tr></thead>
+        <tbody>
+          {% for v in violations %}
+          <tr>
+            <td>
+              <a href="{% url 'moderator:user_detail' v.user.pk %}" style="font-weight:700;color:var(--accent)">{{ v.user.username }}</a>
+              <div class="muted" style="font-size:11px">{{ v.user.get_full_name|default:"" }}</div>
+              <div class="muted" style="font-size:11px">{{ v.user.email|default:"—" }}</div>
+            </td>
+            <td><span class="badge badge-red">{{ v.get_violation_type_display }}</span></td>
+            <td style="font-weight:800">x{{ v.violation_count }}</td>
+            <td class="muted">{{ v.test.title|default:"—"|truncatechars:25 }}</td>
+            <td title="{{ v.user_agent|default:'нет данных' }}">
+              {% if v.ua_info.suspicious %}
+              <span class="badge badge-yellow">{{ v.ua_info.browser }}</span>
+              {% else %}
+              <span style="font-size:12px;font-weight:700">{{ v.ua_info.browser }}</span>
+              {% endif %}
+              <div class="muted" style="font-size:11px">
+                {{ v.ua_info.os }}{% if v.ua_info.mobile %} &middot; телефон{% endif %}
+              </div>
+            </td>
+            <td class="muted" style="font-size:12px">{{ v.ip_address|default:"—" }}</td>
+            <td class="muted" style="font-size:11px" title="Первое: {{ v.created_at|date:'d.m.Y H:i' }}">{{ v.last_attempt|date:"d.m.Y H:i" }}</td>
+            <td>
+              <form method="post" action="{% url 'moderator:violation_clear' v.pk %}"
+                    onsubmit="return confirm('Удалить запись о нарушении пользователя {{ v.user.username }}?')">
+                {% csrf_token %}
+                <button type="submit" class="mod-btn mod-btn-outline" style="padding:5px 10px;font-size:11px">Сбросить</button>
+              </form>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="8" class="muted" style="text-align:center;padding:30px;color:var(--good)">
+            {% if cur_q or cur_type or cur_period %}По этим фильтрам ничего не найдено{% else %}Нарушений не зафиксировано{% endif %}
+          </td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      {% if violations.has_other_pages %}
+      <div class="pagination">
+        {% if violations.has_previous %}<a href="?page={{ violations.previous_page_number }}{% if cur_type %}&type={{ cur_type }}{% endif %}{% if cur_q %}&q={{ cur_q|urlencode }}{% endif %}{% if cur_period %}&period={{ cur_period }}{% endif %}">&larr;</a>{% endif %}
+        <span class="cur">{{ violations.number }} / {{ violations.paginator.num_pages }}</span>
+        {% if violations.has_next %}<a href="?page={{ violations.next_page_number }}{% if cur_type %}&type={{ cur_type }}{% endif %}{% if cur_q %}&q={{ cur_q|urlencode }}{% endif %}{% if cur_period %}&period={{ cur_period }}{% endif %}">&rarr;</a>{% endif %}
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="mod-card" style="overflow-x:auto">
+      <h3>Последние попытки входа в панель модератора</h3>
+      <table class="mod-table">
+        <thead><tr><th>Время</th><th>Кто</th><th>IP</th><th>Итог</th></tr></thead>
+        <tbody>
+          {% for log in access_log %}
+          <tr>
+            <td class="muted" style="font-size:12px;white-space:nowrap">{{ log.created_at|date:"d.m H:i:s" }}</td>
+            <td style="font-weight:700">{{ log.username_attempted|default:"аноним" }}</td>
+            <td class="muted" style="font-size:12px">{{ log.ip_address|default:"—" }}</td>
+            <td>
+              {% if log.was_allowed %}<span class="badge badge-green">Доступ</span>
+              {% else %}<span class="badge badge-red">Отказ</span>{% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="muted">Записей нет</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <a href="{% url 'moderator:logs' %}?tab=access" class="muted" style="display:inline-block;margin-top:10px;font-size:12px;font-weight:700">Полный журнал доступа &rarr;</a>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="mod-card">
+      <h3>Топ нарушителей</h3>
+      <table class="mod-table">
+        {% for t in top_violators %}
+        <tr>
+          <td>
+            <a href="{% url 'moderator:user_detail' t.user__id %}" style="font-weight:700;color:var(--accent)">{{ t.user__username }}</a>
+            <div class="muted" style="font-size:11px">{{ t.user__email|default:"—" }} &middot; типов: {{ t.types }}</div>
+          </td>
+          <td style="text-align:right;vertical-align:top">
+            <span class="badge badge-red">x{{ t.total }}</span>
+            <form method="post" action="{% url 'moderator:violations_clear_user' t.user__id %}" style="margin-top:6px"
+                  onsubmit="return confirm('Сбросить ВСЕ нарушения пользователя {{ t.user__username }}?')">
+              {% csrf_token %}
+              <button type="submit" class="mod-btn mod-btn-outline" style="padding:4px 8px;font-size:10px">Сбросить все</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td class="muted" style="color:var(--good)">Список пуст</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+
+    <div class="mod-card">
+      <h3>Заблокированные аккаунты</h3>
+      <table class="mod-table">
+        {% for u in blocked_users %}
+        <tr>
+          <td><a href="{% url 'moderator:user_detail' u.pk %}" style="font-weight:700;color:var(--accent)">{{ u.username }}</a></td>
+          <td class="muted" style="font-size:11px">{{ u.email|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td class="muted" style="color:var(--good)">Заблокированных нет</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+  </div>
+</div>
+
+<style>
+.sec-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 4px 0 16px;
+}
+.sec-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  text-decoration: none;
+  min-width: 108px;
+  transition: border-color .15s ease, transform .15s ease;
+}
+.sec-stat:hover { border-color: var(--accent); transform: translateY(-1px); }
+.sec-stat.is-active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.sec-stat__num { font-size: 20px; font-weight: 800; color: var(--text); }
+.sec-stat__label { font-size: 11px; font-weight: 700; color: var(--muted); }
+@media (max-width: 1000px) {
+  .mod-grid[style*="2fr 1fr"] { grid-template-columns: 1fr !important; }
+}
+</style>
+{% endblock %}

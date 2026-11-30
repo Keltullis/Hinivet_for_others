@@ -1,0 +1,79 @@
+{% extends 'moderator/base.html' %}
+
+{% block title %}Пользователи{% endblock %}
+
+{% block content %}
+<h1 class="mod-page-title">Пользователи</h1>
+<p class="mod-page-sub">Поиск, фильтрация и просмотр всех пользователей платформы.</p>
+
+<form method="get" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px">
+  <input type="text" name="q" value="{{ q }}" placeholder="Поиск: имя, email, логин..." class="mod-input" style="flex:1;min-width:220px">
+  <select name="role" class="mod-select">
+    <option value="">Все роли</option>
+    <option value="student" {% if role == 'student' %}selected{% endif %}>Студенты</option>
+    <option value="teacher" {% if role == 'teacher' %}selected{% endif %}>Преподаватели</option>
+    <option value="moderator" {% if role == 'moderator' %}selected{% endif %}>Модераторы</option>
+  </select>
+  <select name="status" class="mod-select">
+    <option value="">Любой статус</option>
+    <option value="active" {% if status == 'active' %}selected{% endif %}>Активные</option>
+    <option value="blocked" {% if status == 'blocked' %}selected{% endif %}>Заблокированные</option>
+  </select>
+  <button type="submit" class="mod-btn">Найти</button>
+</form>
+
+<div class="mod-card" style="padding:0;overflow-x:auto">
+  <table class="mod-table">
+    <thead>
+      <tr>
+        <th>Пользователь</th>
+        <th>Email</th>
+        <th>Роль</th>
+        <th>Статус</th>
+        <th>Регистрация</th>
+        <th>Последний вход</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for u in page %}
+      <tr>
+        <td>
+          <a href="{% url 'moderator:user_detail' u.pk %}" style="display:flex;align-items:center;gap:10px;font-weight:700;color:var(--accent)">
+            {% if u.avatar %}<img src="{{ u.avatar.url }}" alt="" class="avatar-sm">{% else %}<span class="avatar-sm" style="display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted)">{{ u.username|first|upper }}</span>{% endif %}
+            {{ u.username }}
+          </a>
+          {% if u.get_full_name %}<div class="muted" style="font-size:11px;margin-left:40px">{{ u.get_full_name }}</div>{% endif %}
+        </td>
+        <td class="muted">{{ u.email|default:"—" }}</td>
+        <td>
+          {% if u.is_superuser %}<span class="badge badge-red">Админ</span>
+          {% elif u.is_moderator %}<span class="badge badge-yellow">Модератор</span>
+          {% elif u.is_teacher %}<span class="badge badge-blue">Преподаватель</span>
+          {% else %}<span class="badge badge-gray">Студент</span>{% endif %}
+        </td>
+        <td>
+          {% if u.is_active %}<span class="badge badge-green">Активен</span>
+          {% else %}<span class="badge badge-red">Заблокирован</span>{% endif %}
+        </td>
+        <td class="muted">{{ u.date_joined|date:"d.m.Y" }}</td>
+        <td class="muted">{{ u.last_login|date:"d.m.Y H:i"|default:"Никогда" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="muted" style="text-align:center;padding:30px">Никого не найдено</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if page.has_other_pages %}
+<div class="pagination">
+  {% if page.has_previous %}
+  <a href="?page={{ page.previous_page_number }}&q={{ q }}&role={{ role }}&status={{ status }}">&larr;</a>
+  {% endif %}
+  <span class="cur">{{ page.number }} / {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}
+  <a href="?page={{ page.next_page_number }}&q={{ q }}&role={{ role }}&status={{ status }}">&rarr;</a>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

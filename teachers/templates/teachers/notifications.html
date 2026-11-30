@@ -1,0 +1,454 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+{% load static %}
+
+{% block title %}Уведомления{% endblock %}
+
+{% block content %}
+<style>
+.n-page { max-width:900px; margin:0 auto; }
+
+.n-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; flex-wrap:wrap; gap:16px; }
+.n-title { font-size:26px; font-weight:900; color:var(--text-main); margin:0 0 4px; letter-spacing:-.01em; }
+.n-sub { font-size:14px; color:var(--text-muted); font-weight:600; margin:0; }
+
+.n-btn {
+    display:inline-flex; align-items:center; gap:6px;
+    padding:10px 20px; border-radius:12px;
+    font-size:13px; font-weight:800;
+    cursor:pointer; font-family:inherit;
+    transition:background .15s, color .15s, border-color .15s, transform .1s;
+    border:1.5px solid transparent;
+}
+.n-btn-primary { background:var(--surface); border-color:var(--accent); color:var(--accent); }
+.n-btn-primary:hover { background:var(--accent); color:#fff; }
+.n-btn-danger { background:var(--surface); border-color:var(--danger-text); color:var(--danger-text); }
+.n-btn-danger:hover { background:var(--danger-text); color:#fff; }
+.n-btn svg { flex-shrink:0; stroke:currentColor; fill:none; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+
+.n-card {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:16px;
+    overflow:hidden;
+    box-shadow:0 1px 3px rgba(25,25,39,.04);
+}
+html.dark .n-card { box-shadow:0 1px 3px rgba(0,0,0,.25); }
+
+.n-list { max-height:600px; overflow-y:auto; }
+.n-list::-webkit-scrollbar { width:6px; }
+.n-list::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
+
+.n-item {
+    padding:20px; border-bottom:1px solid var(--border);
+    transition:background .15s;
+    position:relative;
+}
+.n-item:last-child { border-bottom:none; }
+.n-item.unread { background:var(--accent-softer); }
+.n-item:hover { background:var(--surface-2); }
+.n-item.unread:hover { background:color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.n-item.removing { animation: n-slide-out .25s ease forwards; }
+@keyframes n-slide-out {
+    to { opacity:0; transform:translateX(30px); max-height:0; padding-top:0; padding-bottom:0; border-width:0; }
+}
+
+.n-icon {
+    width:50px; height:50px; border-radius:50%;
+    flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+}
+.n-icon.success { background:var(--ok-soft); color:var(--ok-text); }
+.n-icon.warning { background:var(--warn-soft); color:var(--warn-text); }
+.n-icon.achievement { background:rgba(255,200,0,.16); color:#c99a00; }
+.n-icon.info, .n-icon.system, .n-icon.reminder { background:var(--blue-soft, #e6f4fd); color:var(--blue-text, #1c7dbf); }
+.n-icon svg { width:24px; height:24px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+
+.n-content { display:flex; gap:16px; }
+.n-body { flex:1; min-width:0; }
+.n-row { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+.n-item-title { font-size:14px; font-weight:800; color:var(--text-main); margin:0 0 4px; }
+.n-time { font-size:12px; color:var(--text-faint); font-weight:600; white-space:nowrap; }
+.n-message { font-size:13px; color:var(--text-muted); font-weight:600; margin:6px 0 12px; line-height:1.5; }
+
+.n-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.n-btn-sm {
+    display:inline-flex; align-items:center; gap:4px;
+    padding:6px 14px; font-size:12px; border-radius:8px;
+    font-weight:800; cursor:pointer; font-family:inherit;
+    text-decoration:none;
+    transition:background .15s, color .15s, border-color .15s;
+    border:1px solid transparent;
+}
+.n-btn-sm-primary { background:transparent; border-color:var(--accent); color:var(--accent); }
+.n-btn-sm-primary:hover { background:var(--accent); color:#fff; }
+.n-btn-sm-secondary { background:transparent; border-color:var(--text-muted); color:var(--text-muted); }
+.n-btn-sm-secondary:hover { background:var(--text-muted); color:#fff; }
+.n-btn-sm-danger { background:transparent; border-color:var(--danger-text); color:var(--danger-text); }
+.n-btn-sm-danger:hover { background:var(--danger-text); color:#fff; }
+
+.n-badge {
+    background:var(--accent); color:#fff;
+    font-size:10px; font-weight:800;
+    padding:3px 10px; border-radius:20px;
+    position:absolute; top:20px; right:20px;
+}
+
+.n-empty { text-align:center; padding:60px 20px; }
+.n-empty h4 { font-size:15px; font-weight:900; color:var(--text-main); margin:16px 0 8px; }
+.n-empty p { font-size:13px; color:var(--text-muted); font-weight:600; margin:0; }
+.n-empty svg { color:var(--text-faint); }
+
+.n-pagination { display:flex; justify-content:center; gap:8px; margin-top:24px; }
+.n-page-btn {
+    padding:8px 14px; background:var(--surface); border:1px solid var(--border);
+    border-radius:10px; color:var(--text-secondary); font-weight:800; font-size:13px;
+    text-decoration:none; display:inline-flex; align-items:center;
+    transition:border-color .15s, color .15s;
+}
+.n-page-btn:hover { border-color:var(--accent); color:var(--accent); }
+.n-page-cur {
+    padding:8px 16px; background:var(--accent); color:#fff;
+    border-radius:10px; font-weight:800; font-size:13px;
+}
+
+
+.n-modal {
+    position:fixed; inset:0; background:rgba(0,0,0,.5);
+    display:flex; align-items:center; justify-content:center;
+    z-index:1000; opacity:0; visibility:hidden;
+    transition:opacity .2s, visibility .2s;
+}
+.n-modal.show { opacity:1; visibility:visible; }
+.n-modal-box {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:20px; width:90%; max-width:400px;
+    transform:scale(.95); transition:transform .2s;
+    box-shadow:0 20px 35px -8px rgba(0,0,0,.2);
+}
+.n-modal.show .n-modal-box { transform:scale(1); }
+.n-modal-head { padding:20px 24px 0; display:flex; align-items:center; gap:12px; }
+.n-modal-icon {
+    width:40px; height:40px; border-radius:50%;
+    background:var(--danger-soft); color:var(--danger-text);
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+}
+.n-modal-title { font-size:17px; font-weight:900; color:var(--text-main); }
+.n-modal-sub { font-size:12.5px; color:var(--text-muted); margin-top:2px; }
+.n-modal-body { padding:16px 24px; }
+.n-modal-body p { font-size:13px; color:var(--text-secondary); margin:0; line-height:1.5; }
+.n-modal-foot { padding:16px 24px 24px; display:flex; gap:12px; justify-content:flex-end; }
+.n-modal-btn {
+    padding:10px 20px; border-radius:10px; font-size:13px; font-weight:800;
+    cursor:pointer; border:none; font-family:inherit;
+    transition:filter .15s;
+}
+.n-modal-cancel { background:var(--surface-2); color:var(--text-secondary); }
+.n-modal-cancel:hover { background:var(--accent-softer); color:var(--accent); }
+.n-modal-confirm { background:var(--danger-text); color:#fff; }
+.n-modal-confirm:hover { filter:brightness(1.1); }
+
+.n-toast {
+    position:fixed; bottom:20px; right:20px;
+    background:var(--text-main); color:var(--surface);
+    padding:12px 20px; border-radius:12px;
+    font-size:13px; font-weight:700; z-index:1100;
+    box-shadow:0 10px 24px rgba(0,0,0,.2);
+    animation:n-slide-in .3s ease;
+}
+@keyframes n-slide-in { from { transform:translateX(100%); opacity:0; } to { transform:translateX(0); opacity:1; } }
+</style>
+
+
+<form style="display:none">{% csrf_token %}</form>
+
+<div class="n-page">
+
+    <div class="n-head">
+        <div>
+            <h1 class="n-title">Уведомления</h1>
+            <p class="n-sub">Важные сообщения и оповещения</p>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <button type="button" class="n-btn n-btn-primary" onclick="markAllRead()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/><polyline points="14 14 18 10"/></svg>
+                Прочитать все
+            </button>
+            <button type="button" class="n-btn n-btn-danger" onclick="showDeleteAllModal()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
+                Удалить все
+            </button>
+        </div>
+    </div>
+
+    <div class="n-card">
+        <div class="n-list" id="notificationsContainer">
+            <div id="notificationsList">
+            {% for notification in notifications %}
+                <div class="n-item {% if not notification.is_read %}unread{% endif %}" data-id="{{ notification.pk }}">
+                    <div class="n-content">
+                        <div class="n-icon {{ notification.notification_type }}">
+                            {% if notification.notification_type == 'success' %}
+                            <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                            {% elif notification.notification_type == 'warning' %}
+                            <svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                            {% elif notification.notification_type == 'achievement' %}
+                            <svg viewBox="0 0 24 24"><path d="M12 2l2.5 7h7l-5.7 4.1 2.2 6.9L12 16l-6 4 2.2-6.9L2.5 9H10z"/></svg>
+                            {% else %}
+                            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                            {% endif %}
+                        </div>
+                        <div class="n-body">
+                            <div class="n-row">
+                                <h6 class="n-item-title">{{ notification.title }}</h6>
+                                <small class="n-time">{{ notification.created_at|timesince }} назад</small>
+                            </div>
+                            <p class="n-message">{{ notification.message }}</p>
+                            <div class="n-actions">
+                                {% if notification.link %}
+                                <a href="{{ notification.link }}" class="n-btn-sm n-btn-sm-primary">
+                                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                                    Перейти
+                                </a>
+                                {% endif %}
+                                {% if not notification.is_read %}
+                                <button type="button" class="n-btn-sm n-btn-sm-secondary" onclick="markRead({{ notification.pk }}, this)">
+                                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                    Прочитано
+                                </button>
+                                {% endif %}
+                                <button type="button" class="n-btn-sm n-btn-sm-danger" onclick="showDeleteModal({{ notification.pk }}, this)">
+                                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
+                                    Удалить
+                                </button>
+                            </div>
+                        </div>
+                        {% if not notification.is_read %}
+                        <span class="n-badge">Новое</span>
+                        {% endif %}
+                    </div>
+                </div>
+            {% empty %}
+                <div class="n-empty" id="emptyState">
+                    <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                        <path d="M13.73 21a2 2 0 01-3.46 0"/>
+                    </svg>
+                    <h4>Нет уведомлений</h4>
+                    <p>У вас пока нет уведомлений</p>
+                </div>
+            {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    {% if notifications.has_other_pages %}
+    <div class="n-pagination">
+        {% if notifications.has_previous %}
+        <a href="?page={{ notifications.previous_page_number }}" class="n-page-btn">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </a>
+        {% endif %}
+        <span class="n-page-cur">{{ notifications.number }} / {{ notifications.paginator.num_pages }}</span>
+        {% if notifications.has_next %}
+        <a href="?page={{ notifications.next_page_number }}" class="n-page-btn">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<div id="deleteModal" class="n-modal">
+    <div class="n-modal-box">
+        <div class="n-modal-head">
+            <div class="n-modal-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            </div>
+            <div>
+                <div class="n-modal-title">Удалить уведомление?</div>
+                <div class="n-modal-sub">Это действие нельзя отменить</div>
+            </div>
+        </div>
+        <div class="n-modal-body"><p>Вы уверены, что хотите удалить это уведомление?</p></div>
+        <div class="n-modal-foot">
+            <button type="button" class="n-modal-btn n-modal-cancel" onclick="hideDeleteModal()">Отмена</button>
+            <button type="button" class="n-modal-btn n-modal-confirm" onclick="confirmDelete()">Удалить</button>
+        </div>
+    </div>
+</div>
+
+<div id="deleteAllModal" class="n-modal">
+    <div class="n-modal-box">
+        <div class="n-modal-head">
+            <div class="n-modal-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            </div>
+            <div>
+                <div class="n-modal-title">Удалить все уведомления?</div>
+                <div class="n-modal-sub">Это действие нельзя отменить</div>
+            </div>
+        </div>
+        <div class="n-modal-body"><p>Вы уверены, что хотите удалить <b>ВСЕ</b> уведомления? Это действие необратимо.</p></div>
+        <div class="n-modal-foot">
+            <button type="button" class="n-modal-btn n-modal-cancel" onclick="hideDeleteAllModal()">Отмена</button>
+            <button type="button" class="n-modal-btn n-modal-confirm" onclick="confirmDeleteAll()">Удалить все</button>
+        </div>
+    </div>
+</div>
+
+<script>
+window.TEACHER_NOTIF_URLS = {
+    read:      "{% url 'teachers:notification_mark_read' 0 %}",
+    del:       "{% url 'teachers:notification_delete' 0 %}",
+    delAll:    "{% url 'teachers:notifications_delete_all' %}",
+    readAll:   "{% url 'teachers:notifications_mark_all_read' %}"
+};
+</script>
+
+<script>
+(function () {
+    'use strict';
+
+    var notificationToDelete = null;
+    var buttonToDelete = null;
+
+    var URLS = window.TEACHER_NOTIF_URLS || {};
+
+  
+    function urlWithId(template, id) {
+        return template.replace('/0/', '/' + id + '/');
+    }
+
+    function getCookie(name) {
+        var m = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+        return m ? decodeURIComponent(m.pop()) : '';
+    }
+    var csrf = getCookie('csrftoken');
+
+    function showToast(msg) {
+        var t = document.createElement('div');
+        t.className = 'n-toast';
+        t.textContent = msg;
+        document.body.appendChild(t);
+        setTimeout(function () { t.remove(); }, 3000);
+    }
+
+    function postJson(url) {
+        return fetch(url, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrf,
+                'X-Requested-With': 'XMLHttpRequest',
+                'Content-Type': 'application/json'
+            }
+        }).then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+        });
+    }
+
+  
+    window.showDeleteModal = function (id, btn) {
+        notificationToDelete = id;
+        buttonToDelete = btn;
+        document.getElementById('deleteModal').classList.add('show');
+        document.body.style.overflow = 'hidden';
+    };
+    window.hideDeleteModal = function () {
+        document.getElementById('deleteModal').classList.remove('show');
+        document.body.style.overflow = '';
+        notificationToDelete = null;
+        buttonToDelete = null;
+    };
+    window.confirmDelete = function () {
+        if (!notificationToDelete) return;
+        var id = notificationToDelete;
+        var btn = buttonToDelete;
+        hideDeleteModal();
+        postJson(urlWithId(URLS.del, id))
+            .then(function (d) {
+                if (!d || !d.success) { showToast((d && d.error) || 'Ошибка'); return; }
+                var item = btn ? btn.closest('.n-item')
+                               : document.querySelector('.n-item[data-id="' + id + '"]');
+                if (item) {
+                    item.classList.add('removing');
+                    setTimeout(function () {
+                        item.remove();
+                        if (!document.querySelectorAll('.n-item').length) renderEmpty();
+                    }, 250);
+                }
+                showToast('Уведомление удалено');
+            })
+            .catch(function (e) { console.error(e); showToast('Не удалось удалить. Попробуйте ещё раз.'); });
+    };
+
+  
+    window.showDeleteAllModal = function () {
+        document.getElementById('deleteAllModal').classList.add('show');
+        document.body.style.overflow = 'hidden';
+    };
+    window.hideDeleteAllModal = function () {
+        document.getElementById('deleteAllModal').classList.remove('show');
+        document.body.style.overflow = '';
+    };
+    window.confirmDeleteAll = function () {
+        hideDeleteAllModal();
+        postJson(URLS.delAll)
+            .then(function (d) {
+                if (!d || !d.success) { showToast((d && d.error) || 'Ошибка'); return; }
+                document.getElementById('notificationsList').innerHTML = '';
+                renderEmpty();
+                showToast(d.message || 'Все уведомления удалены');
+            })
+            .catch(function (e) { console.error(e); showToast('Не удалось удалить. Попробуйте ещё раз.'); });
+    };
+
+   
+    window.markRead = function (id, btn) {
+        postJson(urlWithId(URLS.read, id))
+            .then(function (d) {
+                if (!d || !d.success) return;
+                var item = btn.closest('.n-item');
+                if (!item) return;
+                item.classList.remove('unread');
+                var badge = item.querySelector('.n-badge');
+                if (badge) badge.remove();
+                btn.remove();
+            })
+            .catch(function (e) { console.error(e); showToast('Не удалось отметить. Попробуйте ещё раз.'); });
+    };
+
+   
+    window.markAllRead = function () {
+        postJson(URLS.readAll)
+            .then(function (d) {
+                if (!d || !d.success) return;
+                document.querySelectorAll('.n-item.unread').forEach(function (item) {
+                    item.classList.remove('unread');
+                    var badge = item.querySelector('.n-badge');
+                    if (badge) badge.remove();
+                    var btn = item.querySelector('button[onclick^="markRead"]');
+                    if (btn) btn.remove();
+                });
+                showToast('Все уведомления отмечены как прочитанные');
+            })
+            .catch(function (e) { console.error(e); showToast('Не удалось отметить. Попробуйте ещё раз.'); });
+    };
+
+    function renderEmpty() {
+        document.getElementById('notificationsList').innerHTML =
+            '<div class="n-empty" id="emptyState">'
+            + '<svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">'
+            + '<path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>'
+            + '<h4>Нет уведомлений</h4><p>У вас пока нет уведомлений</p></div>';
+    }
+
+    document.getElementById('deleteModal').addEventListener('click', function (e) {
+        if (e.target === this) hideDeleteModal();
+    });
+    document.getElementById('deleteAllModal').addEventListener('click', function (e) {
+        if (e.target === this) hideDeleteAllModal();
+    });
+})();
+</script>
+{% endblock %}

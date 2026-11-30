@@ -1,0 +1,396 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+{% load static %}
+
+{% block title %}{% if exercise %}Редактировать{% else %}Создать{% endif %} - Составь слово{% endblock %}
+
+{% block extra_css %}
+<style>
+    .card-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.04); }
+    .field-label { display: block; font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .05em; }
+    .input-text { width: 100%; padding: 10px 14px; background: var(--surface-2); border: 1.5px solid var(--border); border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--text-main); transition: border-color .15s, box-shadow .15s; outline: none; font-family: 'Nunito', sans-serif; }
+    .input-text:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .input-text::placeholder { color: var(--text-faint); }
+
+    .btn-primary { background: var(--accent); color: #fff; border: none; border-radius: 10px; padding: 10px 20px; font-size: 13px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: background .15s, box-shadow .15s, transform .1s; font-family: 'Nunito', sans-serif; text-decoration: none; }
+    .btn-primary:hover { background: color-mix(in srgb, var(--accent) 85%, black); box-shadow: 0 4px 14px rgba(124,106,255,.35); }
+    .btn-primary:active { transform: scale(.98); }
+
+    .btn-ghost { background: var(--track); color: var(--text-secondary); border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 20px; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: background .15s; font-family: 'Nunito', sans-serif; text-decoration: none; }
+    .btn-ghost:hover { background: var(--surface-2); color: var(--text-main); }
+
+    .word-item { display: flex; align-items: center; gap: 10px; background: var(--surface-2); border: 1.5px solid var(--border); border-radius: 12px; padding: 10px 12px; transition: box-shadow .15s, border-color .15s; }
+    .word-item:hover { box-shadow: 0 2px 10px rgba(124,106,255,.08); border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
+    .word-number { width: 28px; height: 28px; border-radius: 8px; background: rgba(154,112,0,.10); color: #9a7000; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex-shrink: 0; }
+    .input-inline { flex: 1; padding: 8px 12px; background: var(--surface); border: 1.5px solid var(--border); border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--text-main); outline: none; font-family: 'Nunito', sans-serif; transition: border-color .15s; }
+    .input-inline:focus { border-color: var(--accent); }
+    .input-inline::placeholder { color: var(--text-faint); }
+
+    .btn-remove { background: none; border: none; cursor: pointer; color: var(--text-faint); padding: 4px 8px; border-radius: 6px; transition: color .15s, background .15s; font-family: 'Nunito', sans-serif; flex-shrink: 0; }
+    .btn-remove:hover { color: var(--danger-text); background: var(--danger-soft); }
+
+    .section-title { font-size: 15px; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+    .icon-badge { width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .icon-badge--blue   { background: rgba(28,125,191,.12);  color: #1c7dbf; }
+    .icon-badge--gold   { background: rgba(154,112,0,.10);   color: #9a7000; }
+    .icon-badge--purple { background: var(--accent-soft);    color: var(--accent); }
+    .icon-badge--gray   { background: var(--track);          color: var(--text-secondary); }
+    .icon-badge--green  { background: rgba(58,140,0,.12);    color: #3a8c00; }
+
+    .stat-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .stat-row:last-child { border-bottom: none; }
+    .stat-label { color: var(--text-muted); font-weight: 600; }
+    .stat-value { color: var(--text-main); font-weight: 800; }
+
+    .page-header-badge { display: inline-flex; align-items: center; gap: 6px; background: rgba(154,112,0,.10); color: #9a7000; font-size: 11px; font-weight: 800; padding: 4px 12px; border-radius: 20px; margin-bottom: 8px; }
+
+    .preview-wrap { min-height: 100px; }
+    .preview-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px 16px; color: var(--text-faint); text-align: center; gap: 8px; }
+    .preview-select { width: 100%; padding: 8px 12px; background: var(--surface-2); border: 1.5px solid var(--border); border-radius: 8px; color: var(--text-main); font-size: 12px; font-weight: 600; font-family: 'Nunito', sans-serif; outline: none; margin-bottom: 12px; cursor: pointer; }
+    .preview-select:focus { border-color: var(--accent); }
+    .preview-counter { text-align: center; font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 10px; }
+    .preview-letters-zone { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 12px; min-height: 52px; }
+    .preview-letter-tile { width: 44px; height: 44px; background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 70%, white)); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 900; color: white; cursor: pointer; box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 60%, black); transition: transform .1s, box-shadow .1s; user-select: none; }
+    .preview-letter-tile:hover { transform: translateY(-2px); box-shadow: 0 5px 0 color-mix(in srgb, var(--accent) 60%, black); }
+    .preview-letter-tile:active { transform: translateY(1px); box-shadow: 0 2px 0 color-mix(in srgb, var(--accent) 60%, black); }
+    .preview-answer-zone { background: var(--accent-soft); border: 2px dashed color-mix(in srgb, var(--accent) 35%, var(--border)); border-radius: 12px; min-height: 56px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; padding: 8px; margin-bottom: 12px; }
+    .preview-answer-tile { width: 40px; height: 40px; background: var(--surface); border: 2px solid var(--accent); border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 900; color: var(--accent); cursor: pointer; transition: background .15s, color .15s; user-select: none; }
+    .preview-answer-tile:hover { background: var(--danger-soft); border-color: var(--danger-text); color: var(--danger-text); }
+    .preview-empty-hint { font-size: 11px; font-weight: 600; color: var(--text-faint); }
+    .preview-hint-box { background: rgba(154,112,0,.08); border: 1.5px solid rgba(154,112,0,.30); border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 600; color: #9a7000; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+    .preview-check-btn { display: block; width: 100%; padding: 10px; background: var(--accent); border: none; border-radius: 10px; color: white; font-weight: 800; font-size: 13px; cursor: pointer; font-family: 'Nunito', sans-serif; transition: background .15s; }
+    .preview-check-btn:hover { background: color-mix(in srgb, var(--accent) 85%, black); }
+    .preview-result { margin-top: 10px; padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; text-align: center; }
+    .preview-result.correct { background: rgba(58,140,0,.12); color: #3a8c00; }
+    .preview-result.incorrect { background: var(--danger-soft); color: var(--danger-text); }
+    .preview-reset-btn { display: block; width: 100%; margin-top: 8px; padding: 8px; background: var(--track); border: 1.5px solid var(--border); border-radius: 8px; color: var(--text-secondary); font-weight: 700; font-size: 12px; cursor: pointer; font-family: 'Nunito', sans-serif; transition: background .15s; }
+    .preview-reset-btn:hover { background: var(--surface-2); }
+
+    .review-checkbox-wrap { margin: 16px 0; padding: 14px 16px; border: 1px solid var(--accent-border, color-mix(in srgb, var(--accent) 30%, var(--border))); background: var(--accent-softer, color-mix(in srgb, var(--accent) 8%, var(--surface))); border-radius: 12px; }
+    .review-checkbox-wrap label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+    .review-checkbox-wrap input[type="checkbox"] { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--accent); flex-shrink: 0; }
+    .review-checkbox-wrap .review-title { display: block; font-size: 14px; font-weight: 800; color: var(--text-main); }
+    .review-checkbox-wrap .review-title i { color: var(--accent); }
+    .review-checkbox-wrap .review-desc { display: block; font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto">
+
+    <div class="mb-5">
+        {% if module %}
+        <a href="{% url 'teachers:course_builder' module.course.pk %}" class="inline-flex items-center gap-2" style="color:var(--text-muted);font-size:13px;font-weight:700;text-decoration:none" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--text-muted)'">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+            Назад к курсу
+        </a>
+        {% else %}
+        <a href="{% url 'teachers:library' %}?tab=exercises" class="inline-flex items-center gap-2" style="color:var(--text-muted);font-size:13px;font-weight:700;text-decoration:none" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--text-muted)'">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+            К моей библиотеке
+        </a>
+        {% endif %}
+    </div>
+
+    <div class="flex items-center justify-between mb-7">
+        <div>
+            <div class="page-header-badge">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><rect x="2" y="7" width="3" height="10" rx="1"/><rect x="9" y="4" width="3" height="13" rx="1"/><rect x="16" y="9" width="3" height="8" rx="1"/></svg>
+                Составь слово
+            </div>
+            <h1 style="font-size:22px;font-weight:900;color:var(--text-main);margin:0">
+                {% if exercise %}Редактировать{% else %}Создать{% endif %} упражнение
+            </h1>
+            <p style="font-size:13px;color:var(--text-muted);font-weight:600;margin:4px 0 0">Студенты собирают слово из перемешанных букв</p>
+        </div>
+        <button type="submit" form="exerciseForm" class="btn-primary">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            Сохранить
+        </button>
+    </div>
+
+    <form method="post" id="exerciseForm">
+        {% csrf_token %}
+        <input type="hidden" name="exercise_type" value="word_scramble">
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 space-y-6">
+
+                <div class="card-panel p-6">
+                    <div class="section-title">
+                        <div class="icon-badge icon-badge--blue">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                        </div>
+                        Основная информация
+                    </div>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="field-label">Название *</label>
+                            <input type="text" name="title" required value="{{ exercise.title|default:sample_data.title }}"
+                                   class="input-text" placeholder="Например: Составь слова — Животные">
+                        </div>
+                        <div>
+                            <label class="field-label">Описание</label>
+                            <textarea name="description" rows="2" class="input-text" style="resize:none"
+                                      placeholder="Краткое описание...">{{ exercise.description|default:sample_data.description }}</textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-panel p-6">
+                    <div class="flex items-center justify-between mb-5">
+                        <div class="section-title" style="margin-bottom:0">
+                            <div class="icon-badge icon-badge--gold">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="7" width="3" height="10" rx="1"/><rect x="9" y="4" width="3" height="13" rx="1"/><rect x="16" y="9" width="3" height="8" rx="1"/></svg>
+                            </div>
+                            Слова для упражнения
+                        </div>
+                        <button type="button" onclick="addWord()" class="btn-primary" style="padding:8px 16px;font-size:12px">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                            Добавить слово
+                        </button>
+                    </div>
+
+                    <div id="wordsContainer" class="space-y-2">
+                        {% if existing_data.words %}
+                            {% for word_data in existing_data.words %}
+                            <div class="word-item">
+                                <span class="word-number">{{ forloop.counter }}</span>
+                                <input type="text" name="word[]" value="{{ word_data.word }}" oninput="updatePreview()"
+                                       class="input-inline" placeholder="elephant">
+                                <input type="text" name="hint[]" value="{{ word_data.hint|default:'' }}" oninput="updatePreview()"
+                                       class="input-inline" placeholder="Подсказка (слон)">
+                                <button type="button" onclick="removeWord(this)" class="btn-remove" title="Удалить">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+                                </button>
+                            </div>
+                            {% endfor %}
+                        {% elif sample_data.words %}
+                            {% for word_data in sample_data.words %}
+                            <div class="word-item">
+                                <span class="word-number">{{ forloop.counter }}</span>
+                                <input type="text" name="word[]" value="{{ word_data.word }}" oninput="updatePreview()"
+                                       class="input-inline" placeholder="elephant">
+                                <input type="text" name="hint[]" value="{{ word_data.hint }}" oninput="updatePreview()"
+                                       class="input-inline" placeholder="Подсказка">
+                                <button type="button" onclick="removeWord(this)" class="btn-remove" title="Удалить">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+                                </button>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="word-item">
+                                <span class="word-number">1</span>
+                                <input type="text" name="word[]" oninput="updatePreview()" class="input-inline" placeholder="elephant">
+                                <input type="text" name="hint[]" oninput="updatePreview()" class="input-inline" placeholder="Подсказка (слон)">
+                                <button type="button" onclick="removeWord(this)" class="btn-remove" title="Удалить">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+                                </button>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="review-checkbox-wrap">
+                    <label>
+                        <input type="checkbox" name="requires_review" value="on" {% if requires_review %}checked{% endif %}>
+                        <span>
+                            <span class="review-title"><i class="fas fa-user-check"></i> Дополнительная проверка преподавателем</span>
+                            <span class="review-desc">Работает только в закрытых курсах (с кодом доступа). Решение студента не засчитается автоматически — вы проверите его вручную и поставите «Зачтено».</span>
+                        </span>
+                    </label>
+                </div>
+
+            </div>
+
+            <div class="space-y-5">
+                <div class="card-panel p-5 sticky top-4">
+                    <div class="section-title">
+                        <div class="icon-badge icon-badge--gold">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </div>
+                        Предпросмотр
+                    </div>
+                    <div id="previewScramble" class="preview-wrap"></div>
+                </div>
+
+                <div class="card-panel p-5">
+                    <div class="section-title">
+                        <div class="icon-badge icon-badge--gray">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+                        </div>
+                        Настройки
+                    </div>
+                    <div>
+                        <label class="field-label">Лимит времени (мин, 0 = без лимита)</label>
+                        <input type="number" name="time_limit" value="{{ exercise.time_limit|default:0 }}" min="0" class="input-text">
+                    </div>
+                </div>
+
+                <div class="card-panel p-5">
+                    <div class="section-title">
+                        <div class="icon-badge icon-badge--purple">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                        </div>
+                        Информация
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Слов</span>
+                        <span class="stat-value" id="wordsCount">{{ existing_data.words|length|default:1 }}</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Тип</span>
+                        <span class="stat-value" style="color:#9a7000">Составь слово</span>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <button type="submit" class="btn-primary w-full" style="justify-content:center;padding:13px 20px">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                        {% if exercise %}Сохранить изменения{% else %}Создать упражнение{% endif %}
+                    </button>
+                    <a href="{% if module %}{% url 'teachers:course_builder' module.course.pk %}{% else %}{% url 'teachers:library' %}?tab=exercises{% endif %}" class="btn-ghost w-full" style="justify-content:center">
+                        Отмена
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        {% include 'vocabulary/_word_widget.html' with attached_words=attached_words %}
+    </form>
+</div>
+
+<script>
+let wordsData = [];
+let currentIdx = 0;
+let remainingLetters = [];
+let currentAnswer = [];
+
+function collectData() {
+    const words = [];
+    document.querySelectorAll('#wordsContainer .word-item').forEach(item => {
+        const word = item.querySelector('input[name="word[]"]')?.value.trim() || '';
+        const hint = item.querySelector('input[name="hint[]"]')?.value.trim() || '';
+        if (word) words.push({ word: word.toLowerCase(), hint });
+    });
+    return words;
+}
+
+function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+}
+
+function updatePreview() {
+    wordsData = collectData();
+    document.getElementById('wordsCount').textContent = wordsData.length;
+    currentIdx = 0;
+    resetGame();
+}
+
+function resetGame() {
+    if (!wordsData.length) { renderEmpty(); return; }
+    const letters = wordsData[currentIdx].word.split('');
+    remainingLetters = shuffle(letters);
+    currentAnswer = [];
+    renderGame();
+}
+
+function renderEmpty() {
+    document.getElementById('previewScramble').innerHTML = `
+        <div class="preview-empty">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--text-faint)" stroke-width="1.5" stroke-linecap="round"><rect x="2" y="7" width="3" height="10" rx="1"/><rect x="9" y="4" width="3" height="13" rx="1"/><rect x="16" y="9" width="3" height="8" rx="1"/></svg>
+            <span style="font-size:12px;font-weight:600">Добавьте слова<br>для предпросмотра</span>
+        </div>`;
+}
+
+function renderGame() {
+    const current = wordsData[currentIdx];
+
+    const selectHtml = wordsData.length > 1
+        ? `<select class="preview-select" onchange="gotoWord(this.value)">
+            ${wordsData.map((w, i) => `<option value="${i}" ${i === currentIdx ? 'selected' : ''}>${w.word}</option>`).join('')}
+           </select>`
+        : '';
+
+    const lettersHtml = remainingLetters.length
+        ? remainingLetters.map((l, i) => `<div class="preview-letter-tile" onclick="selectLetter(${i})">${l.toUpperCase()}</div>`).join('')
+        : '';
+
+    const answerHtml = currentAnswer.length
+        ? currentAnswer.map((l, i) => `<div class="preview-answer-tile" onclick="removeLetter(${i})" title="Убрать">${l.toUpperCase()}</div>`).join('')
+        : '<span class="preview-empty-hint">Нажмите на буквы, чтобы составить слово</span>';
+
+    const hintHtml = current.hint
+        ? `<div class="preview-hint-box">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            Подсказка: ${current.hint}
+           </div>`
+        : '';
+
+    document.getElementById('previewScramble').innerHTML = `
+        ${selectHtml}
+        <div class="preview-counter">${currentIdx + 1} / ${wordsData.length}</div>
+        ${hintHtml}
+        <div class="preview-letters-zone">${lettersHtml}</div>
+        <div class="preview-answer-zone">${answerHtml}</div>
+        <button type="button" class="preview-check-btn" onclick="checkAnswer()">Проверить</button>
+        <button type="button" class="preview-reset-btn" onclick="resetGame()">↺ Сбросить</button>
+        <div id="pvResult"></div>
+    `;
+}
+
+function gotoWord(idx) { currentIdx = parseInt(idx); resetGame(); }
+function selectLetter(idx) { currentAnswer.push(remainingLetters[idx]); remainingLetters.splice(idx, 1); renderGame(); }
+function removeLetter(idx) { remainingLetters.push(currentAnswer[idx]); currentAnswer.splice(idx, 1); renderGame(); }
+
+function checkAnswer() {
+    const current = wordsData[currentIdx];
+    const answer = currentAnswer.join('');
+    const correct = answer === current.word;
+    const result = document.getElementById('pvResult');
+    result.className = `preview-result ${correct ? 'correct' : 'incorrect'}`;
+    result.innerHTML = correct
+        ? 'Правильно! Отлично!'
+        : `Неправильно. Правильный ответ: <strong>${current.word}</strong>`;
+    if (correct && currentIdx < wordsData.length - 1) {
+        setTimeout(() => { currentIdx++; resetGame(); }, 1200);
+    }
+}
+
+function wordTemplate(num) {
+    return `
+    <div class="word-item">
+        <span class="word-number">${num}</span>
+        <input type="text" name="word[]" oninput="updatePreview()" class="input-inline" placeholder="elephant">
+        <input type="text" name="hint[]" oninput="updatePreview()" class="input-inline" placeholder="Подсказка (слон)">
+        <button type="button" onclick="removeWord(this)" class="btn-remove" title="Удалить">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+        </button>
+    </div>`;
+}
+
+function addWord() {
+    const container = document.getElementById('wordsContainer');
+    const num = container.querySelectorAll('.word-item').length + 1;
+    container.insertAdjacentHTML('beforeend', wordTemplate(num));
+    updatePreview();
+}
+
+function removeWord(btn) {
+    const container = document.getElementById('wordsContainer');
+    if (container.querySelectorAll('.word-item').length > 1) {
+        btn.closest('.word-item').remove();
+        container.querySelectorAll('.word-item').forEach((el, i) => { el.querySelector('.word-number').textContent = i + 1; });
+    } else {
+        btn.closest('.word-item').querySelectorAll('input').forEach(inp => inp.value = '');
+    }
+    updatePreview();
+}
+
+document.addEventListener('DOMContentLoaded', updatePreview);
+</script>
+{% endblock %}

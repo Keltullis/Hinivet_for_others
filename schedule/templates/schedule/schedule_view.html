@@ -1,0 +1,350 @@
+{% extends 'students/sidebar_student.html' %}
+
+{% block title %}Расписание — Hinivet{% endblock %}
+
+{% block extra_css %}
+<style>
+    .sch-wrap { max-width: 1180px; margin: 0 auto; }
+
+    
+    .sch-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 20px; }
+    .sch-title { display: flex; align-items: center; gap: 12px; }
+    .sch-title-icon {
+        width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0;
+        display: flex; align-items: center; justify-content: center;
+        background: linear-gradient(135deg, #7c6aff, #9384ff); color: #fff;
+    }
+    .sch-title h1 { font-size: 20px; font-weight: 800; color: var(--text-main); margin: 0; }
+    .sch-title p { font-size: 12.5px; color: var(--text-muted); margin: 2px 0 0; }
+
+    
+    .sch-search { position: relative; width: 100%; max-width: 420px; }
+    .sch-search-input {
+        width: 100%; padding: 11px 14px 11px 40px;
+        border: 1.5px solid var(--border); border-radius: 12px;
+        background: var(--surface); color: var(--text-main);
+        font-size: 13.5px; font-weight: 600; font-family: inherit;
+        transition: border-color .15s;
+    }
+    .sch-search-input:focus { outline: none; border-color: var(--accent, #7c6aff); }
+    .sch-search-input::placeholder { color: var(--text-faint); font-weight: 500; }
+    .sch-search-icon {
+        position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+        color: var(--text-faint); pointer-events: none; display: flex;
+    }
+    .sch-dropdown {
+        position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 50;
+        background: var(--surface); border: 1px solid var(--border);
+        border-radius: 12px; box-shadow: 0 14px 34px rgba(0,0,0,.16);
+        overflow: hidden; display: none; max-height: 320px; overflow-y: auto;
+    }
+    .sch-dropdown.open { display: block; }
+    .sch-dd-item {
+        display: flex; align-items: center; gap: 10px; width: 100%;
+        padding: 11px 14px; border: none; background: none; cursor: pointer;
+        font-family: inherit; text-align: left; color: var(--text-main);
+    }
+    .sch-dd-item:hover, .sch-dd-item.active { background: color-mix(in srgb, var(--accent, #7c6aff) 8%, transparent); }
+    .sch-dd-ava {
+        width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+        display: flex; align-items: center; justify-content: center;
+        background: linear-gradient(135deg, #7c6aff, #9384ff);
+        color: #fff; font-size: 13px; font-weight: 800;
+    }
+    .sch-dd-name { font-size: 13.5px; font-weight: 700; }
+    .sch-dd-username { font-size: 11.5px; color: var(--text-muted); }
+    .sch-dd-empty { padding: 16px 14px; font-size: 12.5px; color: var(--text-muted); text-align: center; }
+
+   
+    .sch-toolbar {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+        gap: 12px; margin-bottom: 18px; padding: 14px 16px;
+        background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    }
+    .sch-teacher { display: flex; align-items: center; gap: 11px; }
+    .sch-teacher-ava {
+        width: 40px; height: 40px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        background: linear-gradient(135deg, #7c6aff, #9384ff);
+        color: #fff; font-size: 15px; font-weight: 800;
+    }
+    .sch-teacher-name { font-size: 15px; font-weight: 800; color: var(--text-main); }
+    .sch-teacher-sub { font-size: 11.5px; color: var(--text-muted); }
+    .sch-week-nav { display: flex; align-items: center; gap: 8px; }
+    .sch-week-label { font-size: 13px; font-weight: 700; color: var(--text-main); min-width: 150px; text-align: center; }
+    .sch-nav-btn {
+        width: 34px; height: 34px; border-radius: 10px; cursor: pointer;
+        border: 1.5px solid var(--border); background: var(--surface);
+        color: var(--text-main); display: flex; align-items: center; justify-content: center;
+        transition: border-color .15s, background .15s; text-decoration: none;
+    }
+    .sch-nav-btn:hover { border-color: var(--accent, #7c6aff); }
+    .sch-today-btn {
+        padding: 8px 14px; border-radius: 10px; font-size: 12.5px; font-weight: 700;
+        border: 1.5px solid var(--border); background: var(--surface);
+        color: var(--text-main); cursor: pointer; text-decoration: none;
+        transition: border-color .15s;
+    }
+    .sch-today-btn:hover { border-color: var(--accent, #7c6aff); }
+
+    
+    .sch-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+    .sch-day {
+        background: var(--surface); border: 1px solid var(--border);
+        border-radius: 14px; padding: 12px; min-height: 180px;
+        display: flex; flex-direction: column; gap: 8px;
+    }
+    .sch-day.today { border-color: var(--accent, #7c6aff); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #7c6aff) 14%, transparent); }
+    .sch-day-head { display: flex; align-items: baseline; justify-content: space-between; padding: 2px 4px 8px; border-bottom: 1px solid var(--border); }
+    .sch-day-name { font-size: 12.5px; font-weight: 800; color: var(--text-main); }
+    .sch-day.today .sch-day-name { color: var(--accent, #7c6aff); }
+    .sch-day-date { font-size: 11.5px; font-weight: 700; color: var(--text-muted); }
+    .sch-day-empty { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 11.5px; color: var(--text-faint); text-align: center; padding: 12px 4px; }
+
+   
+    .sch-entry {
+        border-radius: 11px; padding: 9px 11px;
+        border: 1px solid var(--border);
+        border-left: 4px solid var(--entry-color, var(--accent, #7c6aff));
+        background: color-mix(in srgb, var(--entry-color, var(--accent, #7c6aff)) 6%, var(--surface));
+        display: flex; flex-direction: column; gap: 4px;
+    }
+    .sch-entry-time { font-size: 11px; font-weight: 800; color: var(--entry-color, var(--accent, #7c6aff)); letter-spacing: .02em; }
+    .sch-entry-title { font-size: 12.5px; font-weight: 700; color: var(--text-main); line-height: 1.35; }
+    .sch-entry-desc { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
+    .sch-entry-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
+    .sch-badge {
+        display: inline-flex; align-items: center; gap: 4px;
+        font-size: 10px; font-weight: 800; padding: 2.5px 7px; border-radius: 999px;
+        background: color-mix(in srgb, var(--entry-color, var(--accent, #7c6aff)) 14%, transparent);
+        color: var(--entry-color, var(--accent, #7c6aff));
+    }
+    .sch-entry-link {
+        display: inline-flex; align-items: center; gap: 5px; margin-top: 3px;
+        font-size: 11px; font-weight: 800; color: var(--accent, #7c6aff); text-decoration: none;
+    }
+    .sch-entry-link:hover { text-decoration: underline; }
+
+  
+    .sch-entry[data-type="lesson"]        { --entry-color: var(--accent, #7c6aff); }
+    .sch-entry[data-type="consultation"]  { --entry-color: #2ec971; }
+    .sch-entry[data-type="exam"]          { --entry-color: #ff4b4b; }
+    .sch-entry[data-type="speaking"]      { --entry-color: #ff9600; }
+    .sch-entry[data-type="event"]         { --entry-color: #1c7dbf; }
+    .sch-entry[data-type="other"]         { --entry-color: #7a8699; }
+
+    
+    .sch-empty {
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 14px; padding: 70px 20px; text-align: center;
+        background: var(--surface); border: 1.5px dashed var(--border); border-radius: 18px;
+    }
+    .sch-empty-icon {
+        width: 64px; height: 64px; border-radius: 18px;
+        display: flex; align-items: center; justify-content: center;
+        background: color-mix(in srgb, var(--accent, #7c6aff) 10%, transparent); color: var(--accent, #7c6aff);
+    }
+    .sch-empty h2 { font-size: 17px; font-weight: 800; color: var(--text-main); margin: 0; }
+    .sch-empty p { font-size: 13px; color: var(--text-muted); margin: 0; max-width: 380px; line-height: 1.5; }
+
+    
+    @media (max-width: 1024px) { .sch-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 720px)  {
+        .sch-grid { grid-template-columns: repeat(2, 1fr); }
+        .sch-toolbar { flex-direction: column; align-items: stretch; }
+        .sch-week-nav { justify-content: center; }
+    }
+    @media (max-width: 480px)  { .sch-grid { grid-template-columns: 1fr; } .sch-day { min-height: auto; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="sch-wrap">
+
+    <div class="sch-head">
+        <div class="sch-title">
+            <div class="sch-title-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
+            </div>
+            <div>
+                <h1>Расписание</h1>
+                <p>Выберите преподавателя, чтобы увидеть его занятия</p>
+            </div>
+        </div>
+
+        <div class="sch-search">
+            <span class="sch-search-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            </span>
+            <input type="text" id="teacherSearch" class="sch-search-input"
+                   placeholder="Найти преподавателя..." autocomplete="off"
+                   value="{% if teacher %}{{ teacher.get_full_name|default:teacher.username }}{% endif %}">
+            <div id="teacherDropdown" class="sch-dropdown" role="listbox"></div>
+        </div>
+    </div>
+
+    {% if teacher %}
+    <div class="sch-toolbar">
+        <div class="sch-teacher">
+            <div class="sch-teacher-ava">{{ teacher.get_full_name|default:teacher.username|first|upper }}</div>
+            <div>
+                <div class="sch-teacher-name">{{ teacher.get_full_name|default:teacher.username }}</div>
+                <div class="sch-teacher-sub">{% if total_entries %}{{ total_entries }} занятий на этой неделе{% else %}Нет занятий на этой неделе{% endif %}</div>
+            </div>
+        </div>
+        <div class="sch-week-nav">
+            <a class="sch-nav-btn" href="?teacher={{ teacher.pk }}&week={{ week_offset|add:'-1' }}" aria-label="Предыдущая неделя">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            </a>
+            <span class="sch-week-label">{{ week_start|date:"j E" }} — {{ week_end|date:"j E" }}</span>
+            <a class="sch-nav-btn" href="?teacher={{ teacher.pk }}&week={{ week_offset|add:'1' }}" aria-label="Следующая неделя">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </a>
+            {% if week_offset != 0 %}
+            <a class="sch-today-btn" href="?teacher={{ teacher.pk }}">Сегодня</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="sch-grid">
+        {% for day in week %}
+        <div class="sch-day {% if day.is_today %}today{% endif %}">
+            <div class="sch-day-head">
+                <span class="sch-day-name">{{ day.name }}</span>
+                <span class="sch-day-date">{{ day.date|date:"j E" }}</span>
+            </div>
+            {% for entry in day.entries %}
+            <div class="sch-entry" data-type="{{ entry.entry_type }}">
+                <span class="sch-entry-time">{{ entry.start_time|time:"H:i" }} – {{ entry.end_time|time:"H:i" }}</span>
+                <span class="sch-entry-title">{{ entry.title }}</span>
+                {% if entry.description %}<span class="sch-entry-desc">{{ entry.description }}</span>{% endif %}
+                <div class="sch-entry-badges">
+                    <span class="sch-badge">{{ entry.get_entry_type_display }}</span>
+                    {% if entry.is_online %}<span class="sch-badge">Онлайн</span>{% endif %}
+                </div>
+                {% if entry.link %}
+                <a class="sch-entry-link" href="{{ entry.link }}" target="_blank" rel="noopener noreferrer">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+                    Перейти к занятию
+                </a>
+                {% endif %}
+            </div>
+            {% empty %}
+            <div class="sch-day-empty">Занятий нет</div>
+            {% endfor %}
+        </div>
+        {% endfor %}
+    </div>
+
+    {% else %}
+    <div class="sch-empty">
+        <div class="sch-empty-icon">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/></svg>
+        </div>
+        <h2>Чьё расписание показать?</h2>
+        <p>Начните вводить имя преподавателя в поле поиска выше — например, введите «Е», и мы покажем всех подходящих преподавателей.</p>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const input = document.getElementById('teacherSearch');
+    const dropdown = document.getElementById('teacherDropdown');
+    if (!input || !dropdown) return;
+
+    let debounceTimer = null;
+    let activeIndex = -1;
+    let items = [];
+
+    function escapeHtml(s) {
+        const div = document.createElement('div');
+        div.textContent = s;
+        return div.innerHTML;
+    }
+
+    function render(results) {
+        items = results;
+        activeIndex = -1;
+        if (!results.length) {
+            dropdown.innerHTML = '<div class="sch-dd-empty">Никого не нашли</div>';
+        } else {
+            dropdown.innerHTML = results.map(function (t, i) {
+                const name = escapeHtml(t.name);
+                return '<button type="button" class="sch-dd-item" data-index="' + i + '" role="option">' +
+                    '<span class="sch-dd-ava">' + escapeHtml(name.charAt(0).toUpperCase()) + '</span>' +
+                    '<span><span class="sch-dd-name">' + name + '</span><br>' +
+                    '<span class="sch-dd-username">@' + escapeHtml(t.username) + '</span></span>' +
+                    '</button>';
+            }).join('');
+        }
+        dropdown.classList.add('open');
+    }
+
+    function select(index) {
+        const t = items[index];
+        if (!t) return;
+        try { localStorage.setItem('sch_last_teacher', String(t.id)); } catch (e) {}
+        window.location.href = '?teacher=' + encodeURIComponent(t.id);
+    }
+
+    function search(q) {
+        fetch('{% url "schedule:api_teacher_search" %}?q=' + encodeURIComponent(q), {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (data) { render(data.results || []); })
+        .catch(function () {});
+    }
+
+    input.addEventListener('input', function () {
+        clearTimeout(debounceTimer);
+        const q = input.value.trim();
+        debounceTimer = setTimeout(function () { search(q); }, 220);
+    });
+
+    input.addEventListener('focus', function () {
+        search(input.value.trim());
+    });
+
+    input.addEventListener('keydown', function (e) {
+        const buttons = dropdown.querySelectorAll('.sch-dd-item');
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            if (!buttons.length) return;
+            activeIndex = e.key === 'ArrowDown'
+                ? (activeIndex + 1) % buttons.length
+                : (activeIndex - 1 + buttons.length) % buttons.length;
+            buttons.forEach(function (b, i) { b.classList.toggle('active', i === activeIndex); });
+            buttons[activeIndex].scrollIntoView({ block: 'nearest' });
+        } else if (e.key === 'Enter') {
+            if (activeIndex >= 0) { e.preventDefault(); select(activeIndex); }
+        } else if (e.key === 'Escape') {
+            dropdown.classList.remove('open');
+        }
+    });
+
+    dropdown.addEventListener('click', function (e) {
+        const btn = e.target.closest('.sch-dd-item');
+        if (btn) select(parseInt(btn.dataset.index, 10));
+    });
+
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest('.sch-search')) dropdown.classList.remove('open');
+    });
+
+
+    {% if not teacher %}
+    try {
+        const last = localStorage.getItem('sch_last_teacher');
+        if (last && !window.location.search.includes('teacher=')) {
+            window.location.replace('?teacher=' + encodeURIComponent(last));
+        }
+    } catch (e) {}
+    {% endif %}
+})();
+</script>
+{% endblock %}

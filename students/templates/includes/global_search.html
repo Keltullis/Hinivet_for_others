@@ -1,0 +1,231 @@
+
+
+<style>
+    .gs-wrap { position: relative; }
+
+    .gs-input-box {
+        display: flex; align-items: center; gap: 8px;
+        width: 300px; max-width: 38vw;
+        padding: 8px 12px;
+        background: var(--surface-2, #f5f5f7);
+        border: 1.5px solid var(--border, #e8edf2);
+        border-radius: 12px;
+        transition: border-color .15s, box-shadow .15s, background .15s;
+    }
+    .gs-input-box:focus-within {
+        border-color: var(--accent, #7c6aff);
+        box-shadow: 0 0 0 3px var(--accent-soft, rgba(124,106,255,.15));
+        background: var(--surface, #fff);
+    }
+    .gs-input {
+        flex: 1; min-width: 0;
+        border: none; outline: none; background: transparent;
+        font-size: 13px; font-weight: 600;
+        color: var(--text-main, #1a1a2e);
+        font-family: inherit;
+    }
+    .gs-input::placeholder { color: var(--text-faint, #b0bec8); }
+    .gs-kbd {
+        flex-shrink: 0;
+        font-size: 10px; font-weight: 800;
+        color: var(--text-faint, #b0bec8);
+        border: 1px solid var(--border, #e8edf2);
+        border-radius: 6px; padding: 1px 6px;
+    }
+
+    .gs-dropdown {
+        position: absolute; top: calc(100% + 8px); left: 0;
+        width: 360px; max-width: 90vw;
+        max-height: 420px; overflow-y: auto;
+        background: var(--surface, #fff);
+        border: 1px solid var(--border, #e8edf2);
+        border-radius: 14px;
+        box-shadow: 0 16px 40px rgba(0,0,0,.16);
+        z-index: 200;
+        display: none;
+    }
+    .gs-dropdown.open { display: block; }
+
+    .gs-item {
+        display: flex; align-items: center; gap: 11px;
+        padding: 11px 14px;
+        text-decoration: none;
+        border-bottom: 1px solid var(--border, #e8edf2);
+        transition: background .12s;
+    }
+    .gs-item:last-child { border-bottom: none; }
+    .gs-item:hover, .gs-item.hl { background: var(--accent-softer, #f7f5ff); }
+    .gs-item__icon {
+        flex-shrink: 0; width: 32px; height: 32px; border-radius: 9px;
+        display: flex; align-items: center; justify-content: center;
+    }
+    .gs-item__title { font-size: 13px; font-weight: 800; color: var(--text-main, #1a1a2e); line-height: 1.25; }
+    .gs-item__sub { font-size: 11px; font-weight: 600; color: var(--text-muted, #8a9bb0); }
+    .gs-empty {
+        padding: 20px 16px; text-align: center;
+        font-size: 12.5px; font-weight: 700; color: var(--text-muted, #8a9bb0);
+    }
+
+  
+    .gs-mobile-btn {
+        display: none;
+        width: 38px; height: 38px; border-radius: 10px;
+        align-items: center; justify-content: center;
+        border: 1px solid var(--border, #e8edf2);
+        background: transparent; cursor: pointer;
+        color: var(--text-muted, #8a9bb0);
+    }
+    .gs-overlay {
+        position: fixed; inset: 0; z-index: 500;
+        background: var(--app-bg, #f5f5f5);
+        display: none; flex-direction: column;
+        padding: 14px;
+    }
+    .gs-overlay.open { display: flex; }
+    .gs-overlay .gs-input-box { width: 100%; max-width: none; }
+    .gs-overlay-results { flex: 1; overflow-y: auto; margin-top: 12px; }
+    .gs-overlay-results .gs-item {
+        border: 1px solid var(--border, #e8edf2);
+        border-radius: 12px; margin-bottom: 8px;
+        background: var(--surface, #fff);
+    }
+
+    @media (max-width: 767px) {
+        .gs-wrap .gs-input-box, .gs-wrap .gs-dropdown { display: none !important; }
+        .gs-mobile-btn { display: flex; }
+    }
+</style>
+
+<div class="gs-wrap" id="gsWrap">
+  
+    <div class="gs-input-box">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="color:var(--text-faint,#b0bec8);flex-shrink:0"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="text" id="gsInput" class="gs-input" placeholder="Поиск по платформе..." autocomplete="off">
+        <span class="gs-kbd">/</span>
+    </div>
+    <div class="gs-dropdown" id="gsDropdown"></div>
+
+   
+    <button type="button" class="gs-mobile-btn" id="gsMobileBtn" aria-label="Поиск">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    </button>
+</div>
+
+<div class="gs-overlay" id="gsOverlay">
+    <div style="display:flex;align-items:center;gap:10px">
+        <div class="gs-input-box" style="flex:1">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="color:var(--text-faint,#b0bec8);flex-shrink:0"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="text" id="gsInputMobile" class="gs-input" placeholder="Поиск по платформе..." autocomplete="off">
+        </div>
+        <button type="button" id="gsOverlayClose" style="flex-shrink:0;width:40px;height:40px;border-radius:10px;border:1px solid var(--border,#e8edf2);background:var(--surface,#fff);color:var(--text-muted,#8a9bb0);cursor:pointer;font-size:16px;font-weight:800">✕</button>
+    </div>
+    <div class="gs-overlay-results" id="gsOverlayResults"></div>
+</div>
+
+<script>
+(function () {
+    var SEARCH_URL = '{% url "sitesearch:global" %}';
+    var ICONS = {
+        page:     { bg: '#f0edff', svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#7c6aff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M3 9h6"/></svg>' },
+        course:   { bg: '#e6f4fd', svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1c7dbf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>' },
+        event:    { bg: '#fff3d6', svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#b8860b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>' },
+        material: { bg: '#eaf8e6', svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#3a8c00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>' },
+    };
+    var timer = null;
+
+    function esc(s) {
+        var d = document.createElement('div');
+        d.textContent = s == null ? '' : String(s);
+        return d.innerHTML;
+    }
+
+    function renderResults(results, container) {
+        if (!results.length) {
+            container.innerHTML = '<div class="gs-empty">Ничего не найдено. Попробуйте другой запрос.</div>';
+            return;
+        }
+        container.innerHTML = results.map(function (r) {
+            var ic = ICONS[r.type] || ICONS.page;
+            return '<a class="gs-item" href="' + esc(r.url) + '">'
+                + '<span class="gs-item__icon" style="background:' + ic.bg + '">' + ic.svg + '</span>'
+                + '<span style="min-width:0"><span class="gs-item__title" style="display:block">' + esc(r.title) + '</span>'
+                + '<span class="gs-item__sub">' + esc(r.sub) + '</span></span>'
+                + '</a>';
+        }).join('');
+    }
+
+    function doSearch(q, container, dropdown) {
+        if (q.length < 2) {
+            if (dropdown) dropdown.classList.remove('open');
+            if (container) container.innerHTML = '';
+            return;
+        }
+        fetch(SEARCH_URL + '?q=' + encodeURIComponent(q))
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                renderResults(d.results || [], container);
+                if (dropdown) dropdown.classList.add('open');
+            })
+            .catch(function () {});
+    }
+
+  
+    var input = document.getElementById('gsInput');
+    var dropdown = document.getElementById('gsDropdown');
+    if (input) {
+        input.addEventListener('input', function () {
+            clearTimeout(timer);
+            var q = input.value.trim();
+            timer = setTimeout(function () { doSearch(q, dropdown, dropdown); }, 220);
+        });
+        input.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') { dropdown.classList.remove('open'); input.blur(); }
+            if (e.key === 'Enter') {
+                var first = dropdown.querySelector('.gs-item');
+                if (first) window.location.href = first.getAttribute('href');
+            }
+        });
+        document.addEventListener('click', function (e) {
+            if (!document.getElementById('gsWrap').contains(e.target)) dropdown.classList.remove('open');
+        });
+       
+        document.addEventListener('keydown', function (e) {
+            if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)
+                && !document.activeElement.isContentEditable) {
+                e.preventDefault();
+                input.focus();
+            }
+        });
+    }
+
+   
+    var mBtn = document.getElementById('gsMobileBtn');
+    var overlay = document.getElementById('gsOverlay');
+    var mInput = document.getElementById('gsInputMobile');
+    var mResults = document.getElementById('gsOverlayResults');
+    
+    if (overlay && overlay.parentElement !== document.body) {
+        document.body.appendChild(overlay);
+    }
+    function gsOpen() {
+        overlay.classList.add('open');
+        document.body.style.overflow = 'hidden';
+        setTimeout(function () { mInput.focus(); }, 50);
+    }
+    window.gsOpenSearch = gsOpen; 
+    if (mBtn) {
+        mBtn.addEventListener('click', gsOpen);
+        document.getElementById('gsOverlayClose').addEventListener('click', function () {
+            overlay.classList.remove('open');
+            document.body.style.overflow = '';
+            mInput.value = '';
+            mResults.innerHTML = '';
+        });
+        mInput.addEventListener('input', function () {
+            clearTimeout(timer);
+            var q = mInput.value.trim();
+            timer = setTimeout(function () { doSearch(q, mResults, null); }, 220);
+        });
+    }
+})();
+</script>

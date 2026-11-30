@@ -1,0 +1,529 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+{% load static %}
+
+{% block title %}{{ exercise.id|yesno:"Редактирование,Создание" }} упражнения: Аудирование{% endblock %}
+
+{% block extra_css %}
+<style>
+    .card { background: var(--surface); border-radius: 16px; border: 1px solid var(--border); box-shadow: 0 1px 4px rgba(0,0,0,.05); }
+    .btn-primary { background: var(--accent); color: white; border: none; border-radius: 12px; padding: 10px 20px; font-weight: 700; font-size: 13px; cursor: pointer; transition: background .15s, transform .1s; display: inline-flex; align-items: center; gap: 6px; font-family: 'Nunito', sans-serif; }
+    .btn-primary:hover { background: color-mix(in srgb, var(--accent) 85%, black); }
+    .btn-primary:active { transform: scale(.98); }
+    .btn-secondary { background: var(--track); color: var(--text-secondary); border: 1px solid var(--border); border-radius: 12px; padding: 10px 20px; font-weight: 700; font-size: 13px; cursor: pointer; transition: background .15s; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font-family: 'Nunito', sans-serif; }
+    .btn-secondary:hover { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+    .form-input { width: 100%; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--text-main); background: var(--surface-2); outline: none; transition: border-color .15s, background .15s; box-sizing: border-box; font-family: 'Nunito', sans-serif; }
+    .form-input:focus { border-color: var(--accent); background: var(--surface); }
+    .form-input::placeholder { color: var(--text-faint); font-weight: 600; }
+    textarea.form-input { resize: none; }
+    select.form-input { cursor: pointer; }
+    .section-title { font-size: 14px; font-weight: 800; color: var(--text-main); margin-bottom: 16px; }
+    .label { font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 6px; display: block; }
+    .question-item { background: var(--surface-2); border: 1.5px solid var(--border); border-radius: 14px; padding: 16px; transition: border-color .15s; }
+    .question-item:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+    .question-number { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; }
+    .question-input { width: 100%; padding: 9px 12px; border: 1.5px solid var(--border); border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--text-main); background: var(--surface); outline: none; transition: border-color .15s; font-family: 'Nunito', sans-serif; box-sizing: border-box; }
+    .question-input:focus { border-color: var(--accent); }
+    .question-input::placeholder { color: var(--text-faint); }
+    select.question-input { cursor: pointer; }
+    .answer-item { display: flex; align-items: center; gap: 8px; }
+    .answer-item input[type="radio"], .answer-item input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; flex-shrink: 0; cursor: pointer; }
+    .answer-input { flex: 1; padding: 8px 12px; border: 1.5px solid var(--border); border-radius: 9px; font-size: 12px; font-weight: 600; color: var(--text-main); background: var(--surface); outline: none; transition: border-color .15s; font-family: 'Nunito', sans-serif; }
+    .answer-input:focus { border-color: var(--accent); }
+    .answer-input::placeholder { color: var(--text-faint); }
+    .btn-danger { background: none; border: none; cursor: pointer; color: var(--text-faint); transition: color .15s; padding: 4px; flex-shrink: 0; font-size: 14px; }
+    .btn-danger:hover { color: var(--danger-text); }
+    .btn-add-answer { background: none; border: none; cursor: pointer; color: var(--accent); font-size: 12px; font-weight: 700; padding: 4px 0; font-family: 'Nunito', sans-serif; transition: color .15s; }
+    .btn-add-answer:hover { color: color-mix(in srgb, var(--accent) 85%, black); }
+    .audio-upload-area { background: linear-gradient(135deg, var(--accent-soft), color-mix(in srgb, var(--accent) 15%, var(--surface))); border: 2px dashed color-mix(in srgb, var(--accent) 35%, var(--border)); border-radius: 14px; padding: 24px; text-align: center; transition: all .2s; cursor: pointer; }
+    .audio-upload-area:hover { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 15%, var(--surface)), color-mix(in srgb, var(--accent) 20%, var(--surface))); border-color: var(--accent); }
+    .audio-upload-area.drag-over { background: color-mix(in srgb, var(--accent) 20%, var(--surface)); border-color: var(--accent); }
+    .audio-player-preview { background: var(--track); border-radius: 12px; padding: 16px; margin-top: 12px; }
+    .audio-player-preview audio { width: 100%; }
+    .remove-audio-btn { background: none; border: none; color: var(--danger-text); cursor: pointer; font-size: 12px; font-weight: 600; margin-top: 8px; }
+    .preview-question-block { background: var(--surface-2); border: 1.5px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+    .preview-question-text { font-size: 13px; font-weight: 700; color: var(--text-main); margin-bottom: 10px; }
+    .preview-option { display: flex; align-items: center; gap: 10px; padding: 9px 12px; margin: 6px 0; background: var(--surface); border: 1.5px solid var(--border); border-radius: 10px; cursor: pointer; transition: all .18s; font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+    .preview-option:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+    .preview-option input { accent-color: var(--accent); }
+    .preview-submit-btn { width: 100%; padding: 12px; background: var(--accent); border: none; border-radius: 12px; color: white; font-weight: 800; font-size: 14px; cursor: pointer; margin-top: 12px; font-family: 'Nunito', sans-serif; transition: background .15s; }
+    .preview-submit-btn:hover { background: color-mix(in srgb, var(--accent) 85%, black); }
+    .preview-empty { text-align: center; color: var(--text-faint); font-size: 12px; font-weight: 600; padding: 16px 0; }
+    .badge-count { background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 20px; }
+    .stat-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--text-muted); font-weight: 600; }
+    .back-link { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--text-muted); text-decoration: none; transition: color .15s; margin-bottom: 20px; }
+    .back-link:hover { color: var(--accent); }
+    .page-title { font-size: 22px; font-weight: 900; color: var(--text-main); }
+    .page-subtitle { font-size: 13px; font-weight: 600; color: var(--text-muted); margin-top: 4px; }
+    .empty-state { text-align: center; padding: 32px 16px; color: var(--text-faint); }
+    .empty-state svg { margin: 0 auto 10px; display: block; opacity: .5; }
+    .empty-state p { font-size: 13px; font-weight: 600; }
+    .tf-label { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+    .transcript-area { margin-top: 16px; }
+    .transcript-area textarea { font-family: monospace; font-size: 13px; line-height: 1.5; }
+    .review-checkbox-wrap { margin: 16px 0; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border)); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); border-radius: 12px; }
+    .review-checkbox-wrap label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+    .review-checkbox-wrap input[type="checkbox"] { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--accent); flex-shrink: 0; }
+    .review-checkbox-wrap .review-title { display: block; font-size: 14px; font-weight: 800; color: var(--text-main); }
+    .review-checkbox-wrap .review-title i { color: var(--accent); }
+    .review-checkbox-wrap .review-desc { display: block; font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+
+    {% if module %}
+        <a href="{% url 'teachers:course_builder' module.course.pk %}" class="back-link">← Назад к курсу</a>
+    {% else %}
+        <a href="{% url 'teachers:library' %}?tab=exercises" class="back-link">← К моей библиотеке</a>
+    {% endif %}
+
+    <div class="flex items-start justify-between mb-6 flex-wrap gap-4">
+        <div>
+            <div class="page-title">Аудирование</div>
+            <div class="page-subtitle">Студенты слушают аудио и отвечают на вопросы</div>
+        </div>
+        <button type="submit" form="exerciseForm" class="btn-primary">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            Сохранить
+        </button>
+    </div>
+
+    <form id="exerciseForm" method="post" enctype="multipart/form-data" class="space-y-6">
+        {% csrf_token %}
+        <input type="hidden" name="exercise_type" value="listening">
+        <input type="hidden" name="content_json" id="contentJson">
+        <input type="hidden" name="audio_file_id" id="audioFileId" value="{{ existing_data.audio_file_id|default:'' }}">
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 space-y-6">
+
+                <div class="card p-6">
+                    <div class="section-title">Основная информация</div>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="label">Название упражнения *</label>
+                            <input type="text" name="title" value="{{ exercise.title|default:sample_data.title }}" required
+                                   class="form-input" placeholder="Например: Диалог в магазине">
+                        </div>
+                        <div>
+                            <label class="label">Описание</label>
+                            <textarea name="description" rows="2" class="form-input" placeholder="Краткое описание задания">{{ exercise.description|default:sample_data.description }}</textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card p-6">
+                    <div class="section-title">Аудиофайл</div>
+
+                    <div id="audioUploadArea" class="audio-upload-area" onclick="document.getElementById('audioFile').click()">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.5" style="margin:0 auto 8px">
+                            <path d="M3 18v-6a9 9 0 0118 0v6"/>
+                            <path d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z"/>
+                        </svg>
+                        <div style="font-weight:700;color:var(--accent);margin-bottom:4px">Нажмите или перетащите файл</div>
+                        <div style="font-size:12px;color:var(--text-muted)">MP3, WAV, OGG, M4A (макс. 50 МБ)</div>
+                        <input type="file" id="audioFile" name="audio_file" accept="audio/*" style="display:none" onchange="uploadAudio(this)">
+                    </div>
+
+                    <div id="audioPreview" class="audio-player-preview" style="display: none;">
+                        <audio id="audioPlayer" controls controlsList="nodownload">
+                            <source id="audioSource" src="">
+                        </audio>
+                        <button type="button" class="remove-audio-btn" onclick="removeAudio()">✕ Удалить аудио</button>
+                    </div>
+
+                    <div class="transcript-area">
+                        <label class="label">Транскрипция (текст аудио)</label>
+                        <textarea name="transcript" rows="4" class="form-input"
+                                  placeholder="Введите текст аудиозаписи. Это поможет студентам проверить себя после выполнения.">{{ existing_data.transcript|default:sample_data.transcript|default:'' }}</textarea>
+                    </div>
+                </div>
+
+                <div class="card p-6">
+                    <div class="flex items-center justify-between mb-5">
+                        <div class="section-title" style="margin-bottom:0">Вопросы по аудио</div>
+                        <button type="button" onclick="addQuestion()" class="btn-primary" style="padding:8px 14px;font-size:12px">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                            Добавить вопрос
+                        </button>
+                    </div>
+
+                    <div id="questionsList" class="space-y-4">
+                        {% if existing_data.questions %}
+                            {% for q in existing_data.questions %}
+                            <div class="question-item">
+                                <div class="flex justify-between items-center mb-3">
+                                    <span class="question-number">Вопрос {{ forloop.counter }}</span>
+                                    <button type="button" onclick="removeQuestion(this)" class="btn-danger">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+                                    </button>
+                                </div>
+                                <div class="space-y-3">
+                                    <input type="text" class="question-input question-text" placeholder="Текст вопроса" value="{{ q.text }}" oninput="collectQuestions()">
+                                    <select class="question-input question-type" onchange="updateQuestionType(this); collectQuestions()">
+                                        <option value="single" {% if q.type == 'single' %}selected{% endif %}>Один правильный ответ</option>
+                                        <option value="multiple" {% if q.type == 'multiple' %}selected{% endif %}>Несколько правильных</option>
+                                        <option value="true_false" {% if q.type == 'true_false' %}selected{% endif %}>Правда / Ложь</option>
+                                    </select>
+                                    <div class="answers-container space-y-2">
+                                        {% for answer in q.answers %}
+                                        <div class="answer-item">
+                                            <input type="radio" name="q{{ forloop.parentloop.counter }}_preview" class="answer-correct" {% if answer.correct %}checked{% endif %}>
+                                            <input type="text" class="answer-input answer-text" value="{{ answer.text }}" placeholder="Вариант ответа" oninput="collectQuestions()">
+                                            <button type="button" onclick="removeAnswer(this)" class="btn-danger">✕</button>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                    <button type="button" onclick="addAnswer(this)" class="btn-add-answer">+ Добавить вариант</button>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% elif sample_data.questions %}
+                            {% for q in sample_data.questions %}
+                            <div class="question-item">
+                                <div class="flex justify-between items-center mb-3">
+                                    <span class="question-number">Вопрос {{ forloop.counter }}</span>
+                                    <button type="button" onclick="removeQuestion(this)" class="btn-danger">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+                                    </button>
+                                </div>
+                                <div class="space-y-3">
+                                    <input type="text" class="question-input question-text" placeholder="Текст вопроса" value="{{ q.text }}" oninput="collectQuestions()">
+                                    <select class="question-input question-type" onchange="updateQuestionType(this); collectQuestions()">
+                                        <option value="single" {% if q.type == 'single' %}selected{% endif %}>Один правильный ответ</option>
+                                        <option value="multiple" {% if q.type == 'multiple' %}selected{% endif %}>Несколько правильных</option>
+                                        <option value="true_false" {% if q.type == 'true_false' %}selected{% endif %}>Правда / Ложь</option>
+                                    </select>
+                                    <div class="answers-container space-y-2">
+                                        {% for answer in q.answers %}
+                                        <div class="answer-item">
+                                            <input type="radio" name="q{{ forloop.parentloop.counter }}_s_preview" class="answer-correct">
+                                            <input type="text" class="answer-input answer-text" value="{{ answer.text }}" placeholder="Вариант ответа" oninput="collectQuestions()">
+                                            <button type="button" onclick="removeAnswer(this)" class="btn-danger">✕</button>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                    <button type="button" onclick="addAnswer(this)" class="btn-add-answer">+ Добавить вариант</button>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% endif %}
+                    </div>
+
+                    <div id="emptyQuestions" class="empty-state {% if existing_data.questions or sample_data.questions %}hidden{% endif %}">
+                        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--text-faint)" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                        <p>Добавьте вопросы по содержанию аудио</p>
+                    </div>
+                </div>
+
+                <div class="review-checkbox-wrap">
+                    <label>
+                        <input type="checkbox" name="requires_review" value="on" {% if requires_review %}checked{% endif %}>
+                        <span>
+                            <span class="review-title"><i class="fas fa-user-check"></i> Дополнительная проверка преподавателем</span>
+                            <span class="review-desc">Работает только в закрытых курсах (с кодом доступа). Решение студента не засчитается автоматически — вы проверите его вручную и поставите «Зачтено».</span>
+                        </span>
+                    </label>
+                </div>
+
+            </div>
+
+            <div class="space-y-5">
+                <div class="card p-5 sticky top-4">
+                    <div class="flex items-center gap-2 mb-4">
+                        <div style="width:28px;height:28px;border-radius:8px;background:rgba(176,48,154,.12);display:flex;align-items:center;justify-content:center;color:#b0309a">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 18v-6a9 9 0 0118 0v6"/><path d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z"/></svg>
+                        </div>
+                        <div class="section-title" style="margin-bottom:0">Предпросмотр</div>
+                    </div>
+
+                    <div id="previewAudioArea" class="audio-placeholder" style="background: linear-gradient(135deg, var(--accent-soft), color-mix(in srgb, var(--accent) 15%, var(--surface))); border: 2px dashed color-mix(in srgb, var(--accent) 35%, var(--border)); border-radius: 14px; padding: 20px; text-align: center; margin-bottom: 16px;">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.5" style="margin:0 auto 8px;display:block"><path d="M3 18v-6a9 9 0 0118 0v6"/><path d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z"/></svg>
+                        <div id="previewAudioText" style="font-size:12px;font-weight:700;color:var(--accent)">Нет аудио</div>
+                    </div>
+
+                    <div id="previewQuestions">
+                        <div class="preview-empty">Добавьте вопросы для предпросмотра</div>
+                    </div>
+
+                    <button type="button" class="preview-submit-btn" onclick="alert('В реальном режиме здесь будет проверка ответов')">✓ Проверить ответы</button>
+                </div>
+
+                <div class="card p-5">
+                    <div class="section-title">Информация</div>
+                    <div class="stat-row">
+                        <span>Вопросов:</span>
+                        <span class="badge-count" id="questionsCount">0</span>
+                    </div>
+                    <div class="stat-row mt-2">
+                        <span>Аудио:</span>
+                        <span class="badge-count" id="audioStatus">Не загружено</span>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <button type="submit" class="btn-primary" style="width:100%;justify-content:center;padding:13px">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                        {% if exercise.id %}Сохранить изменения{% else %}Создать упражнение{% endif %}
+                    </button>
+                    <a href="{% if module %}{% url 'teachers:course_builder' module.course.pk %}{% else %}{% url 'teachers:library' %}?tab=exercises{% endif %}" class="btn-secondary" style="width:100%;justify-content:center;box-sizing:border-box">
+                        Отмена
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        {% include 'vocabulary/_word_widget.html' with attached_words=attached_words %}
+    </form>
+</div>
+
+<script>
+    let questions = [];
+    let currentAudioUrl = '{{ existing_data.audio_url|default:"" }}';
+    let currentAudioFileId = '{{ existing_data.audio_file_id|default:"" }}';
+
+    if (currentAudioUrl) {
+        document.getElementById('audioPreview').style.display = 'block';
+        document.getElementById('audioSource').src = currentAudioUrl;
+        document.getElementById('audioPlayer').load();
+        document.getElementById('previewAudioText').innerHTML = 'Аудио загружено ✓';
+        document.getElementById('audioStatus').innerHTML = 'Загружено';
+        document.getElementById('previewAudioText').style.color = '#3a8c00';
+    }
+
+    function updatePreviewQuestions() {
+        const container = document.getElementById('previewQuestions');
+        document.getElementById('questionsCount').textContent = questions.length;
+
+        if (!questions.length) {
+            container.innerHTML = '<div class="preview-empty">Добавьте вопросы для предпросмотра</div>';
+            return;
+        }
+
+        let html = '';
+        questions.forEach((q, idx) => {
+            html += `<div class="preview-question-block">
+                <div class="preview-question-text">${idx + 1}. ${q.text || 'Вопрос'}</div>
+                <div>`;
+            if (q.type === 'true_false') {
+                html += `
+                    <label class="preview-option"><input type="radio" name="pq${idx}"> Правда</label>
+                    <label class="preview-option"><input type="radio" name="pq${idx}"> Ложь</label>`;
+            } else {
+                (q.answers || []).forEach((a, ai) => {
+                    const t = q.type === 'multiple' ? 'checkbox' : 'radio';
+                    html += `<label class="preview-option">
+                        <input type="${t}" name="pq${idx}${t === 'checkbox' ? `_${ai}` : ''}">
+                        <span>${a.text || '—'}</span>
+                    </label>`;
+                });
+            }
+            html += `</div></div>`;
+        });
+        container.innerHTML = html;
+    }
+
+    function collectQuestions() {
+        questions = [];
+        document.querySelectorAll('#questionsList .question-item').forEach(item => {
+            const text = item.querySelector('.question-text')?.value || '';
+            const type = item.querySelector('.question-type')?.value || 'single';
+            const answers = [];
+            item.querySelectorAll('.answer-item').forEach(ai => {
+                const t = ai.querySelector('.answer-text')?.value || '';
+                const correct = ai.querySelector('.answer-correct')?.checked || false;
+                if (t) answers.push({ text: t, correct });
+            });
+            if (text) questions.push({ text, type, answers });
+        });
+        updatePreviewQuestions();
+    }
+
+    function addQuestion() {
+        const container = document.getElementById('questionsList');
+        const count = container.querySelectorAll('.question-item').length + 1;
+        const uid = Date.now();
+        const html = `
+            <div class="question-item">
+                <div class="flex justify-between items-center mb-3">
+                    <span class="question-number">Вопрос ${count}</span>
+                    <button type="button" onclick="removeQuestion(this)" class="btn-danger">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+                    </button>
+                </div>
+                <div class="space-y-3">
+                    <input type="text" class="question-input question-text" placeholder="Текст вопроса" oninput="collectQuestions()">
+                    <select class="question-input question-type" onchange="updateQuestionType(this); collectQuestions()">
+                        <option value="single">Один правильный ответ</option>
+                        <option value="multiple">Несколько правильных</option>
+                        <option value="true_false">Правда / Ложь</option>
+                    </select>
+                    <div class="answers-container space-y-2">
+                        <div class="answer-item">
+                            <input type="radio" name="q${uid}_preview" class="answer-correct">
+                            <input type="text" class="answer-input answer-text" placeholder="Вариант ответа" oninput="collectQuestions()">
+                            <button type="button" onclick="removeAnswer(this)" class="btn-danger">✕</button>
+                        </div>
+                        <div class="answer-item">
+                            <input type="radio" name="q${uid}_preview" class="answer-correct">
+                            <input type="text" class="answer-input answer-text" placeholder="Вариант ответа" oninput="collectQuestions()">
+                            <button type="button" onclick="removeAnswer(this)" class="btn-danger">✕</button>
+                        </div>
+                    </div>
+                    <button type="button" onclick="addAnswer(this)" class="btn-add-answer">+ Добавить вариант</button>
+                </div>
+            </div>`;
+        container.insertAdjacentHTML('beforeend', html);
+        document.getElementById('emptyQuestions').classList.add('hidden');
+        collectQuestions();
+    }
+
+    function removeQuestion(btn) {
+        const container = document.getElementById('questionsList');
+        const items = container.querySelectorAll('.question-item');
+        if (items.length > 1) { btn.closest('.question-item').remove(); }
+        else { btn.closest('.question-item').querySelectorAll('input[type=text]').forEach(i => i.value = ''); }
+        container.querySelectorAll('.question-item').forEach((item, i) => { item.querySelector('.question-number').textContent = `Вопрос ${i + 1}`; });
+        if (!container.querySelectorAll('.question-item').length) document.getElementById('emptyQuestions').classList.remove('hidden');
+        collectQuestions();
+    }
+
+    function addAnswer(btn) {
+        const qItem = btn.closest('.question-item');
+        const answersContainer = qItem.querySelector('.answers-container');
+        const type = qItem.querySelector('.question-type')?.value || 'single';
+        const inputType = type === 'multiple' ? 'checkbox' : 'radio';
+        const uid = Date.now();
+        const html = `
+            <div class="answer-item">
+                <input type="${inputType}" name="q${uid}_preview" class="answer-correct">
+                <input type="text" class="answer-input answer-text" placeholder="Вариант ответа" oninput="collectQuestions()">
+                <button type="button" onclick="removeAnswer(this)" class="btn-danger">✕</button>
+            </div>`;
+        answersContainer.insertAdjacentHTML('beforeend', html);
+        collectQuestions();
+    }
+
+    function removeAnswer(btn) {
+        const answersContainer = btn.closest('.question-item').querySelector('.answers-container');
+        if (answersContainer.querySelectorAll('.answer-item').length > 1) {
+            btn.closest('.answer-item').remove();
+            collectQuestions();
+        }
+    }
+
+    function updateQuestionType(select) {
+        const qItem = select.closest('.question-item');
+        const answersContainer = qItem.querySelector('.answers-container');
+        const type = select.value;
+        const uid = Date.now();
+        if (type === 'true_false') {
+            answersContainer.innerHTML = `
+                <div class="answer-item">
+                    <input type="radio" name="q${uid}_tf" class="answer-correct" value="true">
+                    <span class="tf-label">Правда</span>
+                </div>
+                <div class="answer-item">
+                    <input type="radio" name="q${uid}_tf" class="answer-correct" value="false">
+                    <span class="tf-label">Ложь</span>
+                </div>`;
+        } else {
+            const inputType = type === 'multiple' ? 'checkbox' : 'radio';
+            answersContainer.innerHTML = `
+                <div class="answer-item">
+                    <input type="${inputType}" name="q${uid}_preview" class="answer-correct">
+                    <input type="text" class="answer-input answer-text" placeholder="Вариант ответа" oninput="collectQuestions()">
+                    <button type="button" onclick="removeAnswer(this)" class="btn-danger">✕</button>
+                </div>
+                <div class="answer-item">
+                    <input type="${inputType}" name="q${uid}_preview" class="answer-correct">
+                    <input type="text" class="answer-input answer-text" placeholder="Вариант ответа" oninput="collectQuestions()">
+                    <button type="button" onclick="removeAnswer(this)" class="btn-danger">✕</button>
+                </div>`;
+        }
+        collectQuestions();
+    }
+
+    function uploadAudio(input) {
+        const file = input.files[0];
+        if (!file) return;
+        const allowedExtensions = ['mp3', 'wav', 'ogg', 'm4a', 'mp4'];
+        const fileExt = file.name.split('.').pop().toLowerCase();
+        if (!allowedExtensions.includes(fileExt)) { alert('Пожалуйста, загрузите аудиофайл (MP3, WAV, OGG, M4A)'); return; }
+        if (file.size > 50 * 1024 * 1024) { alert('Файл слишком большой. Максимальный размер: 50 МБ'); return; }
+
+        const formData = new FormData();
+        formData.append('audio_file', file);
+
+        fetch("{% url 'teachers:exercise_upload_audio' %}", { method: 'POST', headers: { 'X-CSRFToken': '{{ csrf_token }}' }, body: formData })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                currentAudioUrl = data.audio_url;
+                currentAudioFileId = data.file_id;
+                document.getElementById('audioFileId').value = currentAudioFileId;
+                document.getElementById('audioPreview').style.display = 'block';
+                document.getElementById('audioSource').src = currentAudioUrl;
+                document.getElementById('audioPlayer').load();
+                document.getElementById('previewAudioText').innerHTML = 'Аудио загружено ✓';
+                document.getElementById('audioStatus').innerHTML = 'Загружено';
+                document.getElementById('previewAudioText').style.color = '#3a8c00';
+            } else {
+                alert('Ошибка загрузки: ' + (data.error || 'Неизвестная ошибка'));
+            }
+        })
+        .catch(() => alert('Ошибка при загрузке файла'));
+    }
+
+    function removeAudio() {
+        if (confirm('Удалить аудиофайл?')) {
+            fetch("{% url 'teachers:exercise_delete_audio' %}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+                body: JSON.stringify({ file_id: currentAudioFileId })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    currentAudioUrl = '';
+                    currentAudioFileId = '';
+                    document.getElementById('audioFileId').value = '';
+                    document.getElementById('audioPreview').style.display = 'none';
+                    document.getElementById('audioSource').src = '';
+                    document.getElementById('previewAudioText').innerHTML = 'Нет аудио';
+                    document.getElementById('audioStatus').innerHTML = 'Не загружено';
+                    document.getElementById('previewAudioText').style.color = 'var(--accent)';
+                    document.getElementById('audioFile').value = '';
+                } else { alert('Ошибка при удалении: ' + (data.error || 'Неизвестная ошибка')); }
+            })
+            .catch(() => alert('Ошибка при удалении файла'));
+        }
+    }
+
+    const dropArea = document.getElementById('audioUploadArea');
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => { dropArea.addEventListener(eventName, preventDefaults, false); });
+    function preventDefaults(e) { e.preventDefault(); e.stopPropagation(); }
+    ['dragenter', 'dragover'].forEach(eventName => dropArea.addEventListener(eventName, () => dropArea.classList.add('drag-over'), false));
+    ['dragleave', 'drop'].forEach(eventName => dropArea.addEventListener(eventName, () => dropArea.classList.remove('drag-over'), false));
+    dropArea.addEventListener('drop', function(e) {
+        const dt = e.dataTransfer;
+        const audioInput = document.getElementById('audioFile');
+        audioInput.files = dt.files;
+        uploadAudio(audioInput);
+    }, false);
+
+    document.addEventListener('DOMContentLoaded', function () {
+        collectQuestions();
+        document.getElementById('exerciseForm').addEventListener('submit', function () {
+            const transcriptText = document.querySelector('textarea[name="transcript"]')?.value || '';
+            document.getElementById('contentJson').value = JSON.stringify({
+                questions: questions,
+                audio_url: currentAudioUrl,
+                audio_file_id: currentAudioFileId,
+                transcript: transcriptText
+            });
+        });
+    });
+</script>
+{% endblock %}

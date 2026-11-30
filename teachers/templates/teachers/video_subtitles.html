@@ -1,0 +1,285 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+{% load static %}
+
+{% block title %}Субтитры — {{ video.title }}{% endblock %}
+
+{% block content %}
+<style>
+.subs-page, .subs-page * { box-sizing: border-box; }
+.subs-page {
+    --green: #16a34a; --green-soft: #e9f7ec;
+    --red: #dc2626; --red-soft: #fdecec;
+    --amber: #b45309; --amber-soft: #fbf1e0;
+    max-width: 1200px; margin: 0 auto;
+}
+html.dark .subs-page {
+    --green: #4ade80; --green-soft: rgba(34,197,94,.16);
+    --red: #f87171; --red-soft: rgba(239,68,68,.16);
+    --amber: #fbbf24; --amber-soft: rgba(245,158,11,.16);
+}
+
+.subs-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+.subs-title { font-size: 22px; font-weight: 800; color: var(--text-main); margin: 0; }
+.subs-subtitle { font-size: 13px; color: var(--text-muted); margin: 4px 0 0; }
+
+.subs-status {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 800; padding: 5px 12px; border-radius: 999px;
+}
+.subs-status.ready { background: var(--green-soft); color: var(--green); }
+.subs-status.processing { background: var(--amber-soft); color: var(--amber); }
+.subs-status.error { background: var(--red-soft); color: var(--red); }
+
+.subs-layout { display: grid; grid-template-columns: 420px 1fr; gap: 20px; align-items: start; }
+@media (max-width: 900px) { .subs-layout { grid-template-columns: 1fr; } }
+
+.subs-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; overflow: hidden;
+}
+.subs-video-wrap { position: sticky; top: 16px; }
+.subs-video-wrap video { width: 100%; display: block; background: #000; }
+.subs-video-help { padding: 12px 16px; font-size: 12px; color: var(--text-muted); line-height: 1.5; border-top: 1px solid var(--border); }
+
+.seg-list { display: flex; flex-direction: column; }
+.seg-row {
+    display: flex; gap: 10px; padding: 14px 16px;
+    border-bottom: 1px solid var(--border); align-items: flex-start;
+}
+.seg-row:last-child { border-bottom: none; }
+.seg-row.playing { background: var(--accent-softer, rgba(124,106,255,.07)); }
+
+.seg-times { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+.seg-time-input {
+    width: 86px; padding: 7px 8px; border-radius: 8px;
+    border: 1.5px solid var(--border); background: var(--surface);
+    color: var(--text-main); font-size: 12px; font-weight: 700;
+    font-variant-numeric: tabular-nums; text-align: center; outline: none;
+}
+.seg-time-input:focus { border-color: var(--accent); }
+.seg-time-label { font-size: 10px; color: var(--text-faint); text-align: center; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+
+.seg-text {
+    flex: 1; min-height: 60px; padding: 10px 12px; border-radius: 10px;
+    border: 1.5px solid var(--border); background: var(--surface);
+    color: var(--text-main); font-size: 14px; line-height: 1.5;
+    resize: vertical; outline: none; font-family: inherit;
+}
+.seg-text:focus { border-color: var(--accent); }
+
+.seg-actions { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+.seg-btn {
+    width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
+    border-radius: 9px; border: 1.5px solid var(--border); background: var(--surface);
+    color: var(--text-muted); cursor: pointer; transition: all .15s; font-size: 13px;
+}
+.seg-btn:hover { border-color: var(--accent); color: var(--accent); }
+.seg-btn.danger:hover { border-color: var(--red); color: var(--red); background: var(--red-soft); }
+
+.subs-toolbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    flex-wrap: wrap; padding: 14px 16px; border-bottom: 1px solid var(--border);
+    background: var(--surface);
+}
+.subs-toolbar-hint { font-size: 12px; color: var(--text-muted); }
+
+.subs-btn {
+    display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px;
+    border-radius: 10px; font-size: 13px; font-weight: 800; cursor: pointer;
+    border: 1.5px solid var(--border); background: var(--surface); color: var(--text-main);
+    transition: all .15s; text-decoration: none;
+}
+.subs-btn:hover { border-color: var(--accent); color: var(--accent); }
+.subs-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.subs-btn.primary:hover { opacity: .9; color: #fff; }
+
+.subs-footer { display: flex; gap: 10px; flex-wrap: wrap; padding: 16px; border-top: 1px solid var(--border); }
+
+.subs-empty { padding: 48px 20px; text-align: center; color: var(--text-muted); font-size: 14px; }
+.subs-empty .subs-empty-title { font-weight: 800; color: var(--text-main); font-size: 16px; margin-bottom: 6px; }
+</style>
+
+<div class="subs-page">
+    <div class="subs-header">
+        <div>
+            <h1 class="subs-title">Субтитры видео</h1>
+            <p class="subs-subtitle">{{ video.title }}</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            {% if video.subtitle_status == 'ready' %}
+                <span class="subs-status ready"><i class="fas fa-check-circle"></i> Субтитры готовы</span>
+            {% elif video.subtitle_status == 'processing' or video.subtitle_status == 'pending' %}
+                <span class="subs-status processing"><i class="fas fa-spinner fa-spin"></i> Идёт генерация...</span>
+            {% elif video.subtitle_status == 'error' %}
+                <span class="subs-status error"><i class="fas fa-exclamation-circle"></i> Ошибка генерации</span>
+            {% endif %}
+            <a href="{% url 'teachers:library' %}?tab=videos" class="subs-btn"><i class="fas fa-arrow-left"></i> К библиотеке</a>
+        </div>
+    </div>
+
+    {% if video.subtitle_status == 'error' and video.subtitle_error %}
+    <div style="background:var(--red-soft);border:1px solid var(--red);border-radius:12px;padding:12px 16px;margin-bottom:16px;font-size:13px;color:var(--red);font-weight:600">
+        <i class="fas fa-exclamation-triangle"></i> {{ video.subtitle_error }}
+    </div>
+    {% endif %}
+
+    <div class="subs-layout">
+        <div class="subs-video-wrap">
+            <div class="subs-card">
+                <video id="subsVideo" controls preload="metadata">
+                    {% if video.compressed_video %}
+                        <source src="{{ video.compressed_video.url }}" type="video/mp4">
+                    {% elif video.video_file %}
+                        <source src="{{ video.video_file.url }}" type="video/mp4">
+                    {% endif %}
+                </video>
+                <div class="subs-video-help">
+                    <strong>Как редактировать:</strong> нажмите <i class="fas fa-play" style="font-size:11px"></i> рядом с фразой — видео перемотается к ней. Исправьте текст или время начала/конца и нажмите &laquo;Сохранить&raquo;. Время указывается в секундах.
+                </div>
+            </div>
+        </div>
+
+        <div class="subs-card">
+            <div class="subs-toolbar">
+                <span class="subs-toolbar-hint" id="segCounter"></span>
+                <button type="button" class="subs-btn" id="addSegBtn"><i class="fas fa-plus"></i> Добавить фразу</button>
+            </div>
+
+            <form method="post" id="subsForm">
+                {% csrf_token %}
+                <input type="hidden" name="segments_json" id="segmentsJson">
+                <div class="seg-list" id="segList"></div>
+                <div class="subs-empty" id="emptyState" style="display:none">
+                    <div class="subs-empty-title">Субтитров пока нет</div>
+                    Добавьте фразы вручную кнопкой &laquo;Добавить фразу&raquo; или запустите автоматическую генерацию.
+                </div>
+                <div class="subs-footer">
+                    <button type="submit" class="subs-btn primary"><i class="fas fa-save"></i> Сохранить субтитры</button>
+                </div>
+            </form>
+
+            <form method="post" action="{% url 'teachers:video_subtitles_regenerate' video.pk %}"
+                  onsubmit="return confirm('Текущие субтитры будут заменены новыми, сгенерированными автоматически. Продолжить?')"
+                  style="padding:0 16px 16px">
+                {% csrf_token %}
+                <button type="submit" class="subs-btn"><i class="fas fa-sync-alt"></i> Сгенерировать заново автоматически</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    const transcript = {{ transcript_json|safe }};
+    const segList = document.getElementById('segList');
+    const emptyState = document.getElementById('emptyState');
+    const segCounter = document.getElementById('segCounter');
+    const video = document.getElementById('subsVideo');
+    const form = document.getElementById('subsForm');
+    const segmentsJson = document.getElementById('segmentsJson');
+
+    let segments = (Array.isArray(transcript) ? transcript : []).map(function(s) {
+        return {
+            start: s.start || 0,
+            end: s.end || 0,
+            text: s.text || '',
+            original_words: s.words || []
+        };
+    });
+
+    function fmt(n) { return Math.round(n * 10) / 10; }
+
+    function updateCounter() {
+        segCounter.textContent = segments.length
+            ? 'Фраз: ' + segments.length
+            : '';
+        emptyState.style.display = segments.length ? 'none' : 'block';
+    }
+
+    function render() {
+        segList.innerHTML = '';
+        segments.forEach(function(seg, i) {
+            const row = document.createElement('div');
+            row.className = 'seg-row';
+            row.dataset.index = i;
+
+            const times = document.createElement('div');
+            times.className = 'seg-times';
+            times.innerHTML =
+                '<span class="seg-time-label">Начало</span>' +
+                '<input type="number" class="seg-time-input" step="0.1" min="0" value="' + fmt(seg.start) + '" data-field="start">' +
+                '<span class="seg-time-label">Конец</span>' +
+                '<input type="number" class="seg-time-input" step="0.1" min="0" value="' + fmt(seg.end) + '" data-field="end">';
+
+            const text = document.createElement('textarea');
+            text.className = 'seg-text';
+            text.value = seg.text;
+            text.rows = 2;
+            text.placeholder = 'Текст фразы...';
+
+            const actions = document.createElement('div');
+            actions.className = 'seg-actions';
+
+            const playBtn = document.createElement('button');
+            playBtn.type = 'button';
+            playBtn.className = 'seg-btn';
+            playBtn.title = 'Проиграть с этого места';
+            playBtn.innerHTML = '<i class="fas fa-play"></i>';
+            playBtn.addEventListener('click', function() {
+                video.currentTime = parseFloat(segments[i].start) || 0;
+                video.play();
+                document.querySelectorAll('.seg-row.playing').forEach(function(r) { r.classList.remove('playing'); });
+                row.classList.add('playing');
+            });
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'seg-btn danger';
+            delBtn.title = 'Удалить фразу';
+            delBtn.innerHTML = '<i class="fas fa-trash-alt"></i>';
+            delBtn.addEventListener('click', function() {
+                if (!confirm('Удалить эту фразу?')) return;
+                segments.splice(i, 1);
+                render();
+            });
+
+            actions.appendChild(playBtn);
+            actions.appendChild(delBtn);
+
+            times.querySelectorAll('input').forEach(function(inp) {
+                inp.addEventListener('input', function() {
+                    segments[i][inp.dataset.field] = parseFloat(inp.value) || 0;
+                });
+            });
+            text.addEventListener('input', function() {
+                segments[i].text = text.value;
+            });
+
+            row.appendChild(times);
+            row.appendChild(text);
+            row.appendChild(actions);
+            segList.appendChild(row);
+        });
+        updateCounter();
+    }
+
+    document.getElementById('addSegBtn').addEventListener('click', function() {
+        const t = video.currentTime || 0;
+        segments.push({ start: fmt(t), end: fmt(t + 3), text: '', original_words: [] });
+        render();
+        const rows = segList.querySelectorAll('.seg-row');
+        const last = rows[rows.length - 1];
+        if (last) {
+            last.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            last.querySelector('.seg-text').focus();
+        }
+    });
+
+    form.addEventListener('submit', function() {
+        segmentsJson.value = JSON.stringify(segments);
+    });
+
+    render();
+})();
+</script>
+{% endblock %}

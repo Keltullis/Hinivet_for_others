@@ -1,0 +1,513 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+{% load static %}
+
+{% block title %}Настройки профиля{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
+
+<style>
+.sp-page { max-width:900px; margin:0 auto; display:flex; flex-direction:column; gap:20px; }
+
+.sp-title { font-size:26px; font-weight:900; color:var(--text-main); margin:0 0 4px; letter-spacing:-.01em; }
+.sp-sub { font-size:14px; color:var(--text-muted); font-weight:600; }
+
+.sp-card {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:24px;
+    box-shadow:0 1px 3px rgba(25,25,39,.04);
+}
+html.dark .sp-card { box-shadow:0 1px 3px rgba(0,0,0,.25); }
+
+.sp-card__title {
+    font-size:15px; font-weight:900; color:var(--text-main);
+    margin:0 0 18px;
+    display:flex; align-items:center; gap:8px;
+}
+.sp-card__icon {
+    width:28px; height:28px; border-radius:8px;
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0;
+}
+.sp-card__icon svg { stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+
+.sp-label {
+    display:block;
+    font-size:12px; font-weight:800;
+    color:var(--text-muted);
+    margin-bottom:6px;
+    text-transform:uppercase; letter-spacing:.05em;
+}
+
+.sp-input {
+    width:100%;
+    padding:10px 14px;
+    background:var(--surface-2);
+    border:1.5px solid var(--border);
+    border-radius:10px;
+    font-size:13.5px; font-weight:600;
+    color:var(--text-main);
+    outline:none;
+    transition:border-color .15s, box-shadow .15s, background .15s;
+    font-family:inherit;
+    box-sizing:border-box;
+}
+.sp-input:focus {
+    border-color:var(--accent);
+    box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
+    background:var(--surface);
+}
+.sp-input::placeholder { color:var(--text-faint); }
+textarea.sp-input { resize:none; }
+
+.sp-grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+@media (max-width:640px) { .sp-grid-2 { grid-template-columns:1fr; } }
+
+.sp-actions { display:flex; justify-content:flex-end; gap:10px; }
+
+.sp-btn-save {
+    display:inline-flex; align-items:center; gap:8px;
+    background:var(--accent); color:#fff;
+    font-weight:800; font-size:13.5px;
+    padding:11px 26px; border-radius:12px;
+    border:none; cursor:pointer;
+    transition:filter .15s, transform .1s;
+    font-family:inherit;
+}
+.sp-btn-save:hover { filter:brightness(1.08); transform:translateY(-1px); }
+.sp-btn-save svg { stroke:currentColor; fill:none; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+
+.sp-btn-cancel {
+    display:inline-flex; align-items:center;
+    background:var(--surface-2); color:var(--text-secondary);
+    font-weight:800; font-size:13.5px;
+    padding:11px 24px; border-radius:12px;
+    border:1.5px solid var(--border);
+    text-decoration:none;
+    transition:background .15s, color .15s, border-color .15s;
+}
+.sp-btn-cancel:hover { background:var(--accent-softer); color:var(--accent); border-color:var(--accent); }
+
+.sp-avatar-wrap {
+    width:96px; height:96px; border-radius:50%;
+    background:linear-gradient(135deg, var(--accent-soft) 0%, var(--accent-softer) 100%);
+    display:flex; align-items:center; justify-content:center;
+    overflow:hidden; position:relative; flex-shrink:0;
+    border:2px solid var(--border);
+}
+.sp-avatar-wrap img { width:100%; height:100%; object-fit:cover; display:block; }
+.sp-avatar-edit {
+    position:absolute; bottom:0; right:0;
+    width:28px; height:28px; border-radius:50%;
+    background:var(--accent); border:2px solid var(--surface);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; transition:filter .15s;
+}
+.sp-avatar-edit:hover { filter:brightness(1.1); }
+.sp-avatar-edit svg { stroke:#fff; fill:none; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; }
+
+.sp-avatar-help { font-size:13px; color:var(--text-secondary); font-weight:600; margin:0 0 4px; }
+.sp-avatar-help--muted { color:var(--text-muted); }
+
+.sp-delete-avatar {
+    color:var(--danger-text);
+    font-size:13px; font-weight:800;
+    background:none; border:none; cursor:pointer;
+    padding:8px 0;
+    display:inline-flex; align-items:center; gap:6px;
+    transition:opacity .15s;
+    margin-top:8px;
+    font-family:inherit;
+}
+.sp-delete-avatar:hover { opacity:.75; }
+
+.sp-social-prefix {
+    position:absolute; left:14px; top:50%; transform:translateY(-50%);
+    font-size:13px; font-weight:800; color:var(--text-faint);
+    pointer-events:none;
+}
+.sp-input-prefixed { padding-left:28px; }
+
+.sp-social-label {
+    display:inline-flex; align-items:center; gap:6px;
+}
+.sp-social-label svg { flex-shrink:0; }
+
+#cropperDialog {
+    border: none;
+    padding: 0;
+    background: transparent;
+    max-width: min(600px, 92vw);
+    width: 100%;
+    border-radius: 20px;
+    overflow: visible;
+    color: inherit;
+}
+#cropperDialog::backdrop {
+    background: rgba(11, 7, 18, 0.82);
+}
+.cropper-dialog__inner {
+    background: #ffffff;
+    border: 1px solid #e5e5ee;
+    border-radius: 20px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    max-height: 90vh;
+    box-shadow: 0 24px 60px rgba(0,0,0,.5);
+}
+html.dark .cropper-dialog__inner {
+    background: #1b1c26;
+    border-color: #2c2d3a;
+}
+.cropper-dialog__head {
+    padding: 18px 22px 14px;
+    border-bottom: 1px solid rgba(0,0,0,.08);
+}
+html.dark .cropper-dialog__head {
+    border-bottom-color: rgba(255,255,255,.08);
+}
+.cropper-dialog__head h3 {
+    margin: 0 0 4px;
+    font-size: 16px;
+    font-weight: 900;
+    color: #1a1a2e;
+}
+html.dark .cropper-dialog__head h3 { color: #edeef4; }
+.cropper-dialog__head p {
+    margin: 0;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #8a9bb0;
+}
+.cropper-dialog__body {
+    padding: 16px;
+    background: #0b0712;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+.cropper-dialog__body img {
+    max-width: 100%;
+    max-height: 60vh;
+    display: block;
+}
+.cropper-dialog__foot {
+    padding: 14px 22px;
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    border-top: 1px solid rgba(0,0,0,.08);
+}
+html.dark .cropper-dialog__foot {
+    border-top-color: rgba(255,255,255,.08);
+}
+.cropper-dialog__btn {
+    padding: 10px 22px;
+    border-radius: 11px;
+    font-size: 13px;
+    font-weight: 800;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    transition: filter .15s, transform .1s;
+}
+.cropper-dialog__btn--ghost {
+    background: #f2f2f7;
+    color: #4a5568;
+    border: 1.5px solid #e5e5ee;
+}
+html.dark .cropper-dialog__btn--ghost {
+    background: #232430;
+    color: #aeb4c6;
+    border-color: #2c2d3a;
+}
+.cropper-dialog__btn--ghost:hover { filter: brightness(.96); }
+.cropper-dialog__btn--primary {
+    background: #7c6aff;
+    color: #fff;
+}
+.cropper-dialog__btn--primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+#cropperDialog .cropper-view-box,
+#cropperDialog .cropper-face { border-radius: 50%; }
+</style>
+
+<div class="sp-page">
+
+    <div>
+        <h1 class="sp-title">Настройки профиля</h1>
+        <p class="sp-sub">Управляйте личной информацией и аккаунтом</p>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:20px" id="profileForm">
+        {% csrf_token %}
+        <input type="hidden" name="profile_submit" value="1">
+
+        <div class="sp-card">
+            <div class="sp-card__title">
+                <div class="sp-card__icon" style="background:var(--accent-soft);color:var(--accent)">
+                    <svg width="15" height="15" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                </div>
+                Фотография профиля
+            </div>
+            <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap">
+                <div style="position:relative">
+                    <div class="sp-avatar-wrap" id="avatarPreview">
+                        {% if user.avatar %}
+                        <img src="{{ user.avatar.url }}" alt="Avatar">
+                        {% else %}
+                        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                        {% endif %}
+                    </div>
+                    <label class="sp-avatar-edit">
+                        <svg width="13" height="13" viewBox="0 0 24 24"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                        <input type="file" name="avatar" accept="image/*" style="display:none" onchange="openCropper(this)">
+                    </label>
+                </div>
+                <div>
+                    <p class="sp-avatar-help">Рекомендуемый размер: 512×512px</p>
+                    <p class="sp-avatar-help sp-avatar-help--muted">Поддерживаемые форматы: JPEG, PNG, GIF, WebP</p>
+                    {% if user.avatar %}
+                    <label style="display:inline-flex;align-items:center;gap:6px;margin-top:8px">
+                        <input type="checkbox" name="remove_avatar" value="1" style="display:none" id="removeAvatarCheck">
+                        <button type="button" class="sp-delete-avatar"
+                                onclick="document.getElementById('removeAvatarCheck').checked=true; this.outerHTML='<span style=\'color:var(--text-muted);font-size:13px;font-weight:700\'>Аватар будет удалён при сохранении</span>'">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
+                            Удалить аватар
+                        </button>
+                    </label>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="sp-card">
+            <div class="sp-card__title">
+                <div class="sp-card__icon" style="background:var(--accent-soft);color:var(--accent)">
+                    <svg width="15" height="15" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 8h.01M7 12h.01M11 8h6M11 12h6"/></svg>
+                </div>
+                Личная информация
+            </div>
+            <div class="sp-grid-2">
+                <div>
+                    <label class="sp-label">Имя</label>
+                    <input type="text" name="first_name" value="{{ user.first_name|default:'' }}" class="sp-input" placeholder="Введите имя">
+                </div>
+                <div>
+                    <label class="sp-label">Фамилия</label>
+                    <input type="text" name="last_name" value="{{ user.last_name|default:'' }}" class="sp-input" placeholder="Введите фамилию">
+                </div>
+                <div>
+                    <label class="sp-label">Имя пользователя</label>
+                    <input type="text" name="username" value="{{ user.username }}" class="sp-input">
+                </div>
+                <div>
+                    <label class="sp-label">Email</label>
+                    <input type="email" name="email" value="{{ user.email }}" class="sp-input" placeholder="email@example.com">
+                </div>
+                <div>
+                    <label class="sp-label">Телефон</label>
+                    <input type="tel" name="phone" value="{{ user.phone|default:'' }}" class="sp-input" placeholder="+7 (999) 123-45-67">
+                </div>
+                <div>
+                    <label class="sp-label">Специализация</label>
+                    <input type="text" name="specialization" value="{{ user.specialization|default:'' }}" class="sp-input" placeholder="Например: Английский язык">
+                </div>
+                <div style="grid-column:1/-1">
+                    <label class="sp-label">О себе</label>
+                    <textarea name="bio" rows="3" class="sp-input" placeholder="Расскажите о себе, вашем опыте преподавания...">{{ user.bio|default:'' }}</textarea>
+                </div>
+            </div>
+        </div>
+
+        <div class="sp-card">
+            <div class="sp-card__title">
+                <div class="sp-card__icon" style="background:var(--ok-soft, #eaf8e6); color:var(--ok-text, #3a8c00)">
+                    <svg width="15" height="15" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                </div>
+                Социальные сети
+            </div>
+            <div class="sp-grid-2">
+                <div>
+                    <label class="sp-label">
+                        <span class="sp-social-label">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="#1c7dbf"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.562 8.248l-1.97 9.28c-.145.658-.537.818-1.084.508l-3-2.21-1.447 1.394c-.16.16-.295.295-.605.295l.213-3.053 5.56-5.023c.242-.213-.054-.333-.373-.12L7.24 14.46l-2.95-.924c-.64-.203-.654-.64.136-.954l11.5-4.432c.535-.194 1.003.131.636.098z"/></svg>
+                            Telegram
+                        </span>
+                    </label>
+                    <div style="position:relative">
+                        <span class="sp-social-prefix">@</span>
+                        <input type="text" name="telegram" value="{{ user.telegram|default:'' }}" class="sp-input sp-input-prefixed" placeholder="username">
+                    </div>
+                </div>
+                <div>
+                    <label class="sp-label">ВКонтакте</label>
+                    <input type="url" name="vk" value="{{ user.vk|default:'' }}" class="sp-input" placeholder="https://vk.com/username">
+                </div>
+                <div>
+                    <label class="sp-label">Instagram</label>
+                    <div style="position:relative">
+                        <span class="sp-social-prefix">@</span>
+                        <input type="text" name="instagram" value="{{ user.instagram|default:'' }}" class="sp-input sp-input-prefixed" placeholder="username">
+                    </div>
+                </div>
+                <div>
+                    <label class="sp-label">YouTube</label>
+                    <input type="url" name="youtube" value="{{ user.youtube|default:'' }}" class="sp-input" placeholder="https://youtube.com/c/username">
+                </div>
+            </div>
+        </div>
+
+        <div class="sp-actions">
+            <a href="{% url 'teachers:dashboard' %}" class="sp-btn-cancel">Отмена</a>
+            <button type="submit" class="sp-btn-save">
+                <svg width="14" height="14" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                Сохранить изменения
+            </button>
+        </div>
+    </form>
+</div>
+
+<dialog id="cropperDialog">
+    <div class="cropper-dialog__inner">
+        <div class="cropper-dialog__head">
+            <h3>Кадрирование аватара</h3>
+            <p>Двигайте и масштабируйте изображение, выберите область 1:1 — она станет аватаром.</p>
+        </div>
+        <div class="cropper-dialog__body">
+            <img id="cropperImage" alt="Кадрирование">
+        </div>
+        <div class="cropper-dialog__foot">
+            <button type="button" class="cropper-dialog__btn cropper-dialog__btn--ghost" onclick="cancelCrop()">Отмена</button>
+            <button type="button" class="cropper-dialog__btn cropper-dialog__btn--primary" onclick="applyCrop()">Применить</button>
+        </div>
+    </div>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+<script>
+(function () {
+    var cropper = null;
+    var currentInput = null;
+
+    window.openCropper = function (input) {
+        var file = input.files && input.files[0];
+        if (!file) return;
+
+        if (!file.type || file.type.indexOf('image/') !== 0) {
+            alert('Пожалуйста, выберите изображение');
+            input.value = '';
+            return;
+        }
+        if (file.size > 15 * 1024 * 1024) {
+            alert('Файл слишком большой. Максимум 15 МБ.');
+            input.value = '';
+            return;
+        }
+
+        currentInput = input;
+        var reader = new FileReader();
+        reader.onload = function (e) {
+            var dialog = document.getElementById('cropperDialog');
+            var img = document.getElementById('cropperImage');
+            if (cropper) { cropper.destroy(); cropper = null; }
+            img.onload = function () {
+                if (!dialog.open) {
+                    dialog.showModal();
+                }
+                setTimeout(function () {
+                    cropper = new Cropper(img, {
+                        aspectRatio: 1,
+                        viewMode: 1,
+                        dragMode: 'move',
+                        autoCropArea: 0.9,
+                        background: false,
+                        guides: true,
+                        center: true,
+                        highlight: false,
+                        cropBoxMovable: true,
+                        cropBoxResizable: true,
+                        toggleDragModeOnDblclick: false,
+                        responsive: true,
+                        checkOrientation: true
+                    });
+                }, 30);
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    };
+
+    window.cancelCrop = function () {
+        var dialog = document.getElementById('cropperDialog');
+        if (cropper) { cropper.destroy(); cropper = null; }
+        if (currentInput) { currentInput.value = ''; }
+        currentInput = null;
+        if (dialog.open) dialog.close();
+    };
+
+    window.applyCrop = function () {
+        if (!cropper || !currentInput) return;
+
+        var canvas = cropper.getCroppedCanvas({
+            width: 512,
+            height: 512,
+            imageSmoothingEnabled: true,
+            imageSmoothingQuality: 'high'
+        });
+
+        canvas.toBlob(function (blob) {
+            if (!blob) { alert('Не удалось обработать изображение'); return; }
+            var file = new File([blob], 'avatar.jpg', { type: 'image/jpeg', lastModified: Date.now() });
+
+            try {
+                var dt = new DataTransfer();
+                dt.items.add(file);
+                currentInput.files = dt.files;
+            } catch (e) {
+                var oldName = currentInput.name;
+                var newInput = document.createElement('input');
+                newInput.type = 'file';
+                newInput.name = oldName;
+                newInput.style.display = 'none';
+                try {
+                    newInput.files = (function () { var d = new DataTransfer(); d.items.add(file); return d.files; })();
+                } catch (err) {}
+                currentInput.parentNode.replaceChild(newInput, currentInput);
+                currentInput = newInput;
+            }
+
+            var wrap = document.getElementById('avatarPreview');
+            if (wrap) {
+                var url = URL.createObjectURL(blob);
+                wrap.innerHTML = '<img src="' + url + '" alt="Avatar">';
+            }
+
+            var dialog = document.getElementById('cropperDialog');
+            if (cropper) { cropper.destroy(); cropper = null; }
+            currentInput = null;
+            if (dialog.open) dialog.close();
+        }, 'image/jpeg', 0.92);
+    };
+
+    var dialogEl = document.getElementById('cropperDialog');
+    if (dialogEl) {
+        dialogEl.addEventListener('cancel', function (e) {
+            e.preventDefault();
+            window.cancelCrop();
+        });
+        dialogEl.addEventListener('click', function (e) {
+            if (e.target === dialogEl) {
+                window.cancelCrop();
+            }
+        });
+    }
+})();
+</script>
+{% endblock %}

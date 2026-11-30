@@ -1,0 +1,266 @@
+{% extends 'students/sidebar_student.html' %}
+{% load static %}
+
+{% block title %}{{ material.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+  .mdl-wrap {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 1.5rem 0;
+  }
+
+
+  .mdl-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted, #8a9bb0);
+    text-decoration: none;
+    margin-bottom: 1.25rem;
+    transition: color .15s;
+  }
+  .mdl-back:hover { color: var(--accent, #7c6aff); }
+
+ 
+  .mdl-card {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--border, #e8edf2);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(20, 24, 40, 0.04);
+  }
+
+  .mdl-hero {
+    background: var(--accent, #7c6aff);
+    padding: 2rem 1.5rem;
+    text-align: center;
+  }
+  .mdl-hero-icon {
+    width: 72px;
+    height: 72px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 16px;
+  }
+  .mdl-hero-title {
+    font-size: 20px;
+    font-weight: 800;
+    color: #ffffff;
+    margin: 0 0 8px;
+    text-wrap: balance;
+  }
+  .mdl-hero-desc {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.75);
+    margin: 0;
+    line-height: 1.5;
+  }
+
+  .mdl-body { padding: 1.5rem; }
+
+ 
+  .mdl-meta {
+    background: var(--surface-alt, #f9f9f9);
+    border: 1px solid var(--border, #e8edf2);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+  .mdl-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    margin-bottom: 12px;
+  }
+  .mdl-meta-item { text-align: center; }
+  .mdl-meta-label {
+    font-size: 11px;
+    color: var(--text-muted, #8a9bb0);
+    margin: 0 0 3px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .mdl-meta-value {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--text-main, #1a1a2e);
+    margin: 0;
+  }
+  .mdl-meta-divider {
+    width: 1px;
+    height: 32px;
+    background: var(--border, #e8edf2);
+  }
+  .mdl-meta-note {
+    font-size: 12px;
+    color: var(--text-muted, #8a9bb0);
+    text-align: center;
+    margin: 0;
+    line-height: 1.5;
+  }
+
+  
+  .mdl-btn {
+    width: 100%;
+    padding: 13px 18px;
+    background: var(--accent, #7c6aff);
+    color: #ffffff;
+    border: none;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: background .15s, transform .1s;
+  }
+  .mdl-btn:hover:not(:disabled) { background: var(--accent-dark, #6a58e8); }
+  .mdl-btn:active:not(:disabled) { transform: scale(0.985); }
+  .mdl-btn:disabled { background: var(--accent-dark, #6a58e8); cursor: default; }
+
+  .mdl-hint {
+    font-size: 11px;
+    color: var(--text-faint, #b0bec8);
+    text-align: center;
+    margin: 12px 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    line-height: 1.5;
+  }
+
+  .mdl-skip {
+    margin-top: 1rem;
+    text-align: right;
+  }
+  .mdl-skip a {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted, #8a9bb0);
+    text-decoration: none;
+    transition: color .15s;
+  }
+  .mdl-skip a:hover { color: var(--accent, #7c6aff); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="mdl-wrap">
+
+  <a href="{% url 'students:course_learn' item.module.course.pk %}" class="mdl-back">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+    Назад к курсу
+  </a>
+
+  <div class="mdl-card">
+
+    <div class="mdl-hero">
+      <div class="file-icon-hero mdl-hero-icon" data-type="{{ material.file_type|lower }}" aria-hidden="true"></div>
+      <h1 class="mdl-hero-title">{{ material.title }}</h1>
+      <p class="mdl-hero-desc">{{ material.description|default:"Вам необходимо изучить данный материал" }}</p>
+    </div>
+
+    <div class="mdl-body">
+
+      <div class="mdl-meta">
+        <div class="mdl-meta-row">
+          <div class="mdl-meta-item">
+            <p class="mdl-meta-label">Формат файла</p>
+            <p class="mdl-meta-value">{{ material.file_type|upper }}</p>
+          </div>
+          <div class="mdl-meta-divider" aria-hidden="true"></div>
+          <div class="mdl-meta-item">
+            <p class="mdl-meta-label">Размер</p>
+            <p class="mdl-meta-value">{{ material.get_file_size_display }}</p>
+          </div>
+        </div>
+        <p class="mdl-meta-note">После скачивания задание будет автоматически отмечено как выполненное.</p>
+      </div>
+
+      <form id="downloadForm" method="post" action="{% url 'students:material_download_and_complete' item.pk %}" target="downloadFrame">
+        {% csrf_token %}
+        <button type="submit" id="downloadBtn" class="mdl-btn">
+          <svg id="downloadIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span id="downloadBtnText">Скачать материал</span>
+        </button>
+      </form>
+
+      <p class="mdl-hint">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        Файл будет загружен автоматически, а задание отмечено как выполненное.
+      </p>
+    </div>
+  </div>
+
+  <div class="mdl-skip">
+    <a href="{% url 'students:course_learn' item.module.course.pk %}">
+      Вернуться к курсу без скачивания
+    </a>
+  </div>
+
+</div>
+
+<iframe name="downloadFrame" style="display:none;" title="Загрузка файла" aria-hidden="true"></iframe>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const SVGS_HERO = {
+  pdf:   `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/></svg>`,
+  word:  `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>`,
+  excel: `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="12" x2="16" y2="18"/><line x1="16" y1="12" x2="8" y2="18"/></svg>`,
+  ppt:   `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><circle cx="10" cy="14" r="2"/><path d="M12 14h4"/></svg>`,
+  image: `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>`,
+  video: `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>`,
+  audio: `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
+  zip:   `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="12" x2="12" y2="18"/><line x1="9" y1="15" x2="15" y2="15"/></svg>`,
+  file:  `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`,
+};
+
+function getTypeKey(ext) {
+  if (!ext) return 'file';
+  ext = ext.toLowerCase();
+  if (ext === 'pdf') return 'pdf';
+  if (['doc','docx'].includes(ext)) return 'word';
+  if (['xls','xlsx'].includes(ext)) return 'excel';
+  if (['ppt','pptx'].includes(ext)) return 'ppt';
+  if (['jpg','jpeg','png','gif','webp','svg'].includes(ext)) return 'image';
+  if (['mp4','avi','mov','mkv','webm'].includes(ext)) return 'video';
+  if (['mp3','wav','ogg','flac'].includes(ext)) return 'audio';
+  if (['zip','rar','7z','tar','gz'].includes(ext)) return 'zip';
+  return 'file';
+}
+
+const hero = document.querySelector('.file-icon-hero');
+if (hero) {
+  const key = getTypeKey(hero.dataset.type);
+  hero.innerHTML = SVGS_HERO[key].replace('<svg ', '<svg stroke="rgba(255,255,255,0.9)" ');
+}
+
+document.getElementById('downloadForm').addEventListener('submit', function() {
+  const btn = document.getElementById('downloadBtn');
+  const icon = document.getElementById('downloadIcon');
+  const text = document.getElementById('downloadBtnText');
+  btn.disabled = true;
+  icon.outerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"><animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="1s" repeatCount="indefinite"/></path></svg>`;
+  text.textContent = 'Скачивание...';
+  setTimeout(function() {
+    window.location.href = "{% url 'students:course_learn' item.module.course.pk %}";
+  }, 2000);
+});
+</script>
+{% endblock %}

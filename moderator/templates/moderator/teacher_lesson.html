@@ -1,0 +1,149 @@
+{% extends 'moderator/base.html' %}
+
+{% block title %}{{ lesson.title }} — разбор урока{% endblock %}
+
+{% block content %}
+<a href="{% url 'moderator:teacher_detail' person.pk %}" class="muted" style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;margin-bottom:14px;">
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+  К досье преподавателя
+</a>
+
+<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:6px;">
+  <h1 class="mod-page-title" style="margin-bottom:0;">{{ lesson.title }}</h1>
+  {% if lesson.status == 'finished' %}<span class="badge badge-green">Проведён</span>
+  {% elif lesson.status == 'live' %}<span class="badge badge-red">В эфире</span>
+  {% elif lesson.status == 'cancelled' %}<span class="badge badge-gray">Отменён</span>
+  {% else %}<span class="badge badge-blue">Запланирован</span>{% endif %}
+  <a href="{% url 'moderator:teacher_lesson_export' person.pk lesson.pk %}" class="mod-btn mod-btn-outline" style="padding:6px 12px;font-size:12px;margin-left:auto;">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    Скачать CSV
+  </a>
+</div>
+<p class="mod-page-sub">
+  Преподаватель: <a href="{% url 'moderator:teacher_detail' person.pk %}" style="color:var(--accent);">{{ person.get_full_name|default:person.username }}</a>
+  · Курс «{{ lesson.course.title }}»
+</p>
+
+
+<div class="mod-grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:18px;">
+  <div class="mod-card">
+    <div class="stat-value" style="font-size:16px;"><span class="mod-ts" data-ts="{{ lesson.scheduled_at|date:'U' }}">{{ lesson.scheduled_at|date:"d.m.Y H:i" }}</span></div>
+    <div class="stat-label">По расписанию</div>
+  </div>
+  <div class="mod-card">
+    <div class="stat-value" style="font-size:16px;">
+      {% if lesson.started_at %}<span class="mod-ts" data-ts="{{ lesson.started_at|date:'U' }}">{{ lesson.started_at|date:"d.m.Y H:i" }}</span>{% else %}—{% endif %}
+    </div>
+    <div class="stat-label">Фактически начал</div>
+  </div>
+  <div class="mod-card">
+    <div class="stat-value" style="font-size:16px;">
+      {% if lesson.ended_at %}<span class="mod-ts" data-ts="{{ lesson.ended_at|date:'U' }}">{{ lesson.ended_at|date:"d.m.Y H:i" }}</span>{% else %}—{% endif %}
+    </div>
+    <div class="stat-label">Фактически закончил</div>
+  </div>
+  <div class="mod-card">
+    <div class="stat-value">{{ lesson.duration_minutes }} / {% if fact_minutes is not None %}{{ fact_minutes }}{% else %}—{% endif %}</div>
+    <div class="stat-label">Минут: план / факт</div>
+  </div>
+  <div class="mod-card">
+    <div class="stat-value">{{ part_rows|length }}</div>
+    <div class="stat-label">Студентов подключалось</div>
+  </div>
+  <div class="mod-card">
+    <div class="stat-value">{% if avg_rating %}{{ avg_rating|floatformat:1 }} ★{% else %}—{% endif %}</div>
+    <div class="stat-label">Средняя оценка</div>
+  </div>
+</div>
+
+
+<div class="mod-card" style="margin-bottom:18px;">
+  <h3>Все подключавшиеся студенты ({{ part_rows|length }})</h3>
+  <div style="overflow-x:auto;">
+    <table class="mod-table">
+      <thead>
+        <tr>
+          <th>Имя и фамилия</th>
+          <th>Логин</th>
+          <th>Почта</th>
+          <th>Вошёл</th>
+          <th>Вышел</th>
+          <th>Минут на уроке</th>
+          <th>Статус</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in part_rows %}
+        <tr>
+          <td style="font-weight:700;">
+            <a href="{% url 'moderator:user_detail' row.student.pk %}" style="color:var(--accent);">{{ row.student.get_full_name|default:"—" }}</a>
+          </td>
+          <td class="muted">@{{ row.student.username }}</td>
+          <td>{{ row.student.email|default:"—" }}</td>
+          <td><span class="mod-ts" data-ts="{{ row.joined_at|date:'U' }}">{{ row.joined_at|date:"d.m.Y H:i" }}</span></td>
+          <td>
+            {% if row.left_at %}<span class="mod-ts" data-ts="{{ row.left_at|date:'U' }}">{{ row.left_at|date:"d.m.Y H:i" }}</span>
+            {% else %}<span class="muted">—</span>{% endif %}
+          </td>
+          <td><strong>{{ row.minutes }}</strong></td>
+          <td>{% if row.is_online %}<span class="badge badge-green">Онлайн</span>{% else %}<span class="badge badge-gray">Вышел</span>{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="muted" style="text-align:center;padding:22px;">Никто из студентов не подключался к уроку.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="mod-grid" style="grid-template-columns:1fr 1fr;align-items:start;">
+ 
+  <div class="mod-card">
+    <h3>{% if quiz %}Викторина: {{ quiz.title }}{% else %}Викторина{% endif %}</h3>
+    {% if quiz and quiz_rows %}
+    <table class="mod-table">
+      <thead><tr><th>Место</th><th>Студент</th><th>Верных</th><th>Баллы</th></tr></thead>
+      <tbody>
+        {% for p in quiz_rows %}
+        <tr>
+          <td>{{ forloop.counter }}</td>
+          <td style="font-weight:700;">{{ p.display_name }}</td>
+          <td>{{ p.correct_count }} из {{ quiz_question_count }}</td>
+          <td><strong>{{ p.score }}</strong></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% elif quiz %}
+    <p class="muted" style="padding:14px 0;">Викторина была запущена, но никто не участвовал.</p>
+    {% else %}
+    <p class="muted" style="padding:14px 0;">Викторина на этом уроке не проводилась.</p>
+    {% endif %}
+  </div>
+
+ 
+  <div class="mod-card">
+    <h3>Отзывы студентов ({{ reviews|length }})</h3>
+    {% for r in reviews %}
+    <div style="padding:10px 0;border-bottom:1px solid var(--border);">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <strong>{{ r.student.get_full_name|default:r.student.username }}</strong>
+        <span class="badge badge-yellow">{{ r.rating }} ★</span>
+        <span class="muted" style="font-size:11.5px;margin-left:auto;"><span class="mod-ts" data-ts="{{ r.created_at|date:'U' }}">{{ r.created_at|date:"d.m.Y H:i" }}</span></span>
+      </div>
+      {% if r.comment %}<p class="muted" style="font-size:12.5px;margin-top:4px;">{{ r.comment }}</p>{% endif %}
+    </div>
+    {% empty %}
+    <p class="muted" style="padding:14px 0;">Отзывов нет.</p>
+    {% endfor %}
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll('.mod-ts[data-ts]').forEach(function (el) {
+    var ts = parseInt(el.dataset.ts, 10);
+    if (!isNaN(ts)) el.textContent = new Date(ts * 1000).toLocaleString('ru-RU',
+      { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  });
+</script>
+{% endblock %}

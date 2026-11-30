@@ -1,0 +1,901 @@
+{% extends 'students/sidebar_student.html' %}
+{% load static %}
+
+{% block title %}Мой профиль - Hinivet{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
+<style>
+    .profile-hero {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        overflow: hidden;
+    }
+    .profile-hero__cover {
+        height: 120px;
+        background:
+            radial-gradient(circle at 85% 20%, rgba(255,255,255,.22), transparent 45%),
+            radial-gradient(circle at 15% 90%, rgba(255,200,0,.18), transparent 40%),
+            linear-gradient(120deg, #7c6aff 0%, #9c8dff 55%, #b3a6ff 100%);
+        position: relative;
+    }
+    .profile-hero__cover::after {
+        content: '';
+        position: absolute; inset: 0;
+        background-image: radial-gradient(rgba(255,255,255,.14) 1.5px, transparent 1.5px);
+        background-size: 22px 22px;
+        opacity: .5;
+    }
+    .profile-hero__body {
+        padding: 0 24px 22px;
+        display: flex;
+        align-items: flex-end;
+        gap: 20px;
+        flex-wrap: wrap;
+    }
+
+    .hero-avatar-ring {
+        margin-top: -48px;
+        padding: 4px;
+        border-radius: 50%;
+        background: conic-gradient(#7c6aff, #ffc800, #7c6aff);
+        flex-shrink: 0;
+        position: relative;
+        z-index: 1;
+    }
+    .avatar-wrap {
+        width: 104px; height: 104px; border-radius: 50%;
+        background: linear-gradient(135deg, var(--accent-softer) 0%, var(--surface-2) 100%);
+        display: flex; align-items: center; justify-content: center;
+        overflow: hidden; position: relative; flex-shrink: 0;
+        border: 4px solid var(--surface);
+    }
+    .avatar-edit-btn {
+        position: absolute; bottom: 4px; right: 4px;
+        width: 32px; height: 32px; border-radius: 50%;
+        background: var(--accent); border: 3px solid var(--surface);
+        display: flex; align-items: center; justify-content: center;
+        cursor: pointer; transition: background .15s, transform .15s;
+        box-shadow: 0 3px 8px rgba(124,106,255,.35);
+        z-index: 2;
+    }
+    .avatar-edit-btn:hover { background: #6657e8; transform: scale(1.08); }
+
+    .hero-name {
+        font-size: 24px; font-weight: 900; color: var(--text-main);
+        line-height: 1.2;
+        display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .hero-level-chip {
+        display: inline-flex; align-items: center; gap: 5px;
+        background: #ffc800; color: #7a4800;
+        font-size: 11px; font-weight: 900;
+        padding: 3px 10px; border-radius: 20px;
+        box-shadow: 0 2px 6px rgba(255,200,0,.35);
+    }
+    .hero-username { font-size: 13px; color: var(--text-muted); font-weight: 700; }
+
+    .hero-xp {
+        min-width: 220px; flex: 1; max-width: 320px;
+        margin-left: auto;
+    }
+    .hero-xp__head {
+        display: flex; justify-content: space-between; align-items: center;
+        font-size: 11px; font-weight: 800; margin-bottom: 6px;
+    }
+    .hero-xp__label { color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; }
+    .hero-xp__value { color: var(--accent); }
+    .hero-xp__track {
+        height: 10px; background: var(--track);
+        border-radius: 10px; overflow: hidden;
+    }
+    .hero-xp__fill {
+        height: 100%; border-radius: 10px;
+        background: linear-gradient(90deg, #7c6aff, #9c8dff);
+        position: relative; overflow: hidden;
+        transition: width .6s cubic-bezier(.4,0,.2,1);
+    }
+    .hero-xp__fill::after {
+        content: ''; position: absolute; top: 0; left: -100%;
+        width: 100%; height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,.5), transparent);
+        animation: heroShine 2.5s infinite;
+    }
+    @keyframes heroShine { 100% { left: 100%; } }
+
+    .delete-avatar-btn {
+        color: #e05151;
+        font-size: 12px;
+        font-weight: 800;
+        background: none;
+        border: none;
+        cursor: pointer;
+        padding: 4px 0 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        transition: opacity .15s;
+    }
+    .delete-avatar-btn:hover { opacity: .75; text-decoration: underline; }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+    }
+    @media (min-width: 768px) { .stats-grid { grid-template-columns: repeat(4, 1fr); } }
+
+    .stat-box {
+        display: flex; align-items: center; gap: 12px;
+        padding: 16px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        transition: transform .18s cubic-bezier(.4,0,.2,1), box-shadow .18s ease, border-color .18s ease;
+        position: relative;
+        overflow: hidden;
+    }
+    .stat-box::before {
+        content: '';
+        position: absolute; top: 0; left: 0; right: 0;
+        height: 3px; border-radius: 3px 3px 0 0;
+        background: var(--stat-accent, var(--accent));
+        opacity: 0;
+        transition: opacity .18s ease;
+    }
+    .stat-box:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 24px rgba(0,0,0,.08);
+        border-color: transparent;
+    }
+    .stat-box:hover::before { opacity: 1; }
+    .stat-icon {
+        width: 42px; height: 42px; border-radius: 12px;
+        display: flex; align-items: center; justify-content: center;
+        flex-shrink: 0;
+    }
+    html.dark .stat-icon { filter: brightness(.86) saturate(1.15); }
+    .stat-value { font-size: 20px; font-weight: 900; color: var(--text-main); line-height: 1.1; }
+    .stat-label { font-size: 11px; color: var(--text-muted); font-weight: 700; margin-top: 1px; }
+
+    .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 24px;
+    }
+    .card-title {
+        font-size: 15px;
+        font-weight: 900;
+        color: var(--text-main);
+        margin-bottom: 4px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .card-sub {
+        font-size: 12px; color: var(--text-muted); font-weight: 600;
+        margin: 0 0 18px 38px;
+    }
+    .card-icon {
+        width: 28px; height: 28px; border-radius: 9px;
+        display: flex; align-items: center; justify-content: center;
+        flex-shrink: 0;
+    }
+    html.dark .card-icon { filter: brightness(.86) saturate(1.15); }
+
+    .form-label {
+        display: block;
+        font-size: 11px;
+        font-weight: 800;
+        color: var(--text-muted);
+        margin-bottom: 6px;
+        text-transform: uppercase;
+        letter-spacing: .05em;
+    }
+    .form-input {
+        width: 100%;
+        padding: 11px 14px;
+        background: var(--surface-2);
+        border: 1.5px solid var(--border);
+        border-radius: 12px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-main);
+        outline: none;
+        transition: border-color .15s, box-shadow .15s, background .15s;
+        font-family: 'Nunito', sans-serif;
+        box-sizing: border-box;
+    }
+    .form-input::placeholder { color: var(--text-faint); }
+    .form-input:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px var(--accent-soft);
+        background: var(--surface);
+    }
+    textarea.form-input { resize: none; }
+
+    .select-wrap { position: relative; }
+    .form-select {
+        appearance: none;
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        padding-right: 38px;
+        cursor: pointer;
+    }
+    .select-arrow {
+        position: absolute;
+        right: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        pointer-events: none;
+    }
+
+    .actions-bar {
+        position: sticky;
+        bottom: 16px;
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        padding: 12px 16px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        box-shadow: 0 8px 24px rgba(0,0,0,.10);
+        z-index: 5;
+    }
+    .btn-save {
+        display: inline-flex; align-items: center; gap: 7px;
+        background: var(--accent);
+        color: #fff;
+        font-weight: 800;
+        font-size: 13px;
+        padding: 11px 26px;
+        border-radius: 12px;
+        border: none;
+        cursor: pointer;
+        transition: background .15s, transform .1s, box-shadow .15s;
+        box-shadow: 0 4px 12px rgba(124,106,255,.30);
+    }
+    .btn-save:hover { background: #6657e8; transform: translateY(-1px); box-shadow: 0 6px 16px rgba(124,106,255,.38); }
+    .btn-save:active { transform: translateY(0); }
+
+    .btn-cancel {
+        display: inline-flex; align-items: center;
+        background: var(--surface);
+        color: var(--text-secondary);
+        font-weight: 800;
+        font-size: 13px;
+        padding: 11px 22px;
+        border-radius: 12px;
+        border: 1.5px solid var(--border);
+        text-decoration: none;
+        transition: background .15s, color .15s;
+    }
+    .btn-cancel:hover { background: var(--track); color: var(--text-main); }
+
+    .modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.5);
+        backdrop-filter: blur(3px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity .2s, visibility .2s;
+    }
+    .modal-overlay.show { opacity: 1; visibility: visible; }
+    .modal-container {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        width: 90%;
+        max-width: 400px;
+        transform: scale(0.95) translateY(8px);
+        transition: transform .2s;
+        box-shadow: 0 20px 35px -8px rgba(0,0,0,0.25);
+    }
+    .modal-overlay.show .modal-container { transform: scale(1) translateY(0); }
+    .modal-header { padding: 20px 24px 0 24px; }
+    .modal-body { padding: 16px 24px; }
+    .modal-footer {
+        padding: 16px 24px 24px 24px;
+        display: flex;
+        gap: 12px;
+        justify-content: flex-end;
+    }
+    .modal-btn {
+        padding: 10px 20px;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 800;
+        cursor: pointer;
+        border: none;
+        transition: all .15s;
+    }
+    .modal-btn-cancel { background: var(--track); color: var(--text-secondary); }
+    .modal-btn-cancel:hover { background: var(--border); }
+    .modal-btn-confirm { background: #e05151; color: #fff; }
+    .modal-btn-confirm:hover { background: #c43c3c; transform: translateY(-1px); }
+
+    #cropperDialog {
+        border: none;
+        padding: 0;
+        background: transparent;
+        max-width: min(600px, 92vw);
+        width: 100%;
+        border-radius: 20px;
+        overflow: visible;
+        color: inherit;
+    }
+    #cropperDialog::backdrop {
+        background: rgba(11, 7, 18, 0.82);
+    }
+    .cropper-dialog__inner {
+        background: #ffffff;
+        border: 1px solid #e5e5ee;
+        border-radius: 20px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        max-height: 90vh;
+        box-shadow: 0 24px 60px rgba(0,0,0,.5);
+    }
+    html.dark .cropper-dialog__inner {
+        background: #1b1c26;
+        border-color: #2c2d3a;
+    }
+    .cropper-dialog__head {
+        padding: 18px 22px 14px;
+        border-bottom: 1px solid rgba(0,0,0,.08);
+    }
+    html.dark .cropper-dialog__head {
+        border-bottom-color: rgba(255,255,255,.08);
+    }
+    .cropper-dialog__head h3 {
+        margin: 0 0 4px;
+        font-size: 16px;
+        font-weight: 900;
+        color: #1a1a2e;
+    }
+    html.dark .cropper-dialog__head h3 { color: #edeef4; }
+    .cropper-dialog__head p {
+        margin: 0;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #8a9bb0;
+    }
+    .cropper-dialog__body {
+        padding: 16px;
+        background: #0b0712;
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+    .cropper-dialog__body img {
+        max-width: 100%;
+        max-height: 60vh;
+        display: block;
+    }
+    .cropper-dialog__foot {
+        padding: 14px 22px;
+        display: flex;
+        gap: 10px;
+        justify-content: flex-end;
+        border-top: 1px solid rgba(0,0,0,.08);
+    }
+    html.dark .cropper-dialog__foot {
+        border-top-color: rgba(255,255,255,.08);
+    }
+    .cropper-dialog__btn {
+        padding: 10px 22px;
+        border-radius: 11px;
+        font-size: 13px;
+        font-weight: 800;
+        border: none;
+        cursor: pointer;
+        font-family: inherit;
+        transition: filter .15s, transform .1s;
+    }
+    .cropper-dialog__btn--ghost {
+        background: #f2f2f7;
+        color: #4a5568;
+        border: 1.5px solid #e5e5ee;
+    }
+    html.dark .cropper-dialog__btn--ghost {
+        background: #232430;
+        color: #aeb4c6;
+        border-color: #2c2d3a;
+    }
+    .cropper-dialog__btn--ghost:hover { filter: brightness(.96); }
+    .cropper-dialog__btn--primary {
+        background: #7c6aff;
+        color: #fff;
+    }
+    .cropper-dialog__btn--primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+    #cropperDialog .cropper-view-box,
+    #cropperDialog .cropper-face { border-radius: 50%; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto" style="display:flex;flex-direction:column;gap:20px">
+
+    <form method="post" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:20px" id="profileForm">
+        {% csrf_token %}
+
+        <div class="profile-hero">
+            <div class="profile-hero__cover" id="heroCover" {% if active_banner_css %}style="background: {{ active_banner_css }}"{% endif %}></div>
+            <div class="profile-hero__body">
+                <div style="position:relative">
+                    <div class="hero-avatar-ring" id="heroAvatarRing" {% if active_frame_css %}style="background: {{ active_frame_css }}"{% endif %}>
+                        <div class="avatar-wrap" id="avatarPreview">
+                            {% if user.avatar %}
+                            <img src="{{ user.avatar.url }}" alt="Avatar" style="width:100%;height:100%;object-fit:cover">
+                            {% else %}
+                            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#c5bdff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <label class="avatar-edit-btn" title="Загрузить фото">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                        <input type="file" name="avatar" accept="image/*" style="display:none" onchange="openCropper(this)">
+                    </label>
+                </div>
+
+                <div style="padding-top:14px;min-width:0">
+                    <div class="hero-name">
+                        {% if user.first_name or user.last_name %}{{ user.first_name }} {{ user.last_name }}{% else %}{{ user.username }}{% endif %}
+                        <span class="hero-level-chip">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="#7a4800"><path d="M12 2l2.5 7h7l-5.7 4.1 2.2 6.9L12 16l-6 4 2.2-6.9L2.5 9H10z"/></svg>
+                            Уровень {{ stats.level|default:"1" }}
+                        </span>
+                    </div>
+                    <div class="hero-username">@{{ user.username }}</div>
+                    {% if user.avatar %}
+                    <button type="button" class="delete-avatar-btn" onclick="showDeleteModal()">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+                        Удалить аватар
+                    </button>
+                    {% endif %}
+                </div>
+
+                <div class="hero-xp">
+                    <div class="hero-xp__head">
+                        <span class="hero-xp__label">Прогресс уровня</span>
+                        <span class="hero-xp__value">{{ stats.xp_points|default:"0" }} XP</span>
+                    </div>
+                    <div class="hero-xp__track">
+                        <div class="hero-xp__fill" style="width: {{ stats.level_progress|default:'35' }}%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-box" style="--stat-accent:#ffc800">
+                <div class="stat-icon" style="background:#fffbe6">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="#ffc800"><path d="M13 2L4.5 13.5H11L10 22L19.5 10H13L13 2Z"/></svg>
+                </div>
+                <div>
+                    <div class="stat-value">{{ stats.xp_points|default:"0" }}</div>
+                    <div class="stat-label">Всего XP</div>
+                </div>
+            </div>
+            <div class="stat-box" style="--stat-accent:#ff9600">
+                <div class="stat-icon" style="background:#fff3e0">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="#ff9600" stroke="#ff9600" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+                </div>
+                <div>
+                    <div class="stat-value">{{ stats.streak_days|default:"0" }}</div>
+                    <div class="stat-label">Дней подряд</div>
+                </div>
+            </div>
+            <div class="stat-box" style="--stat-accent:#ce82ff">
+                <div class="stat-icon" style="background:#f5ecff">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="#ce82ff"><path d="M12 2l2.5 7h7l-5.7 4.1 2.2 6.9L12 16l-6 4 2.2-6.9L2.5 9H10z"/></svg>
+                </div>
+                <div>
+                    <div class="stat-value">{{ stats.level|default:"1" }}</div>
+                    <div class="stat-label">Уровень</div>
+                </div>
+            </div>
+            <div class="stat-box" style="--stat-accent:#ce82ff">
+                <div class="stat-icon" style="background:#f0edff">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="#ce82ff"><path d="M12 2l2.5 7h7l-5.7 4.1 2.2 6.9L12 16l-6 4 2.2-6.9L2.5 9H10z"/></svg>
+                </div>
+                <div>
+                    <div class="stat-value">{{ stats.achievements_count|default:"0" }}</div>
+                    <div class="stat-label">Достижений</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">
+                <div class="card-icon" style="background:#e6f4fd">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1c7dbf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 8h.01M7 12h.01M11 8h6M11 12h6"/></svg>
+                </div>
+                Личная информация
+            </div>
+            <p class="card-sub">Эти данные видны в вашем публичном профиле</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="form-label">Имя</label>
+                    <input type="text" name="first_name" value="{{ user.first_name|default:'' }}" class="form-input" placeholder="Введите имя">
+                </div>
+                <div>
+                    <label class="form-label">Фамилия</label>
+                    <input type="text" name="last_name" value="{{ user.last_name|default:'' }}" class="form-input" placeholder="Введите фамилию">
+                </div>
+                <div>
+                    <label class="form-label">Имя пользователя</label>
+                    <input type="text" name="username" value="{{ user.username }}" class="form-input">
+                </div>
+                <div>
+                    <label class="form-label">Email</label>
+                    <input type="email" name="email" value="{{ user.email }}" class="form-input" placeholder="email@example.com">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="form-label">О себе</label>
+                    <textarea name="bio" rows="3" class="form-input" placeholder="Расскажите о себе...">{{ profile.bio|default:'' }}</textarea>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">
+                <div class="card-icon" style="background:#f0edff">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#7c6aff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h12M9 3v2M3 5c0 5 3 8 6 9M11 5c0 2-1 4-3 5.5M13 19l4-9 4 9M14.5 16h5"/></svg>
+                </div>
+                Информация об обучении
+            </div>
+            <p class="card-sub">Помогает подобрать подходящие курсы и материалы</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="form-label">Кем вы являетесь</label>
+                    <div class="select-wrap">
+                        <select name="occupation" class="form-input form-select">
+                            <option value="">Не выбрано</option>
+                            {% for value, label in occupation_choices %}
+                            <option value="{{ value }}" {% if user.occupation == value %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                        <svg class="select-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8a9bb0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                    </div>
+                </div>
+                <div>
+                    <label class="form-label">Изучаемый язык</label>
+                    <div class="select-wrap">
+                        <select name="learning_languages" class="form-input form-select">
+                            <option value="">Не выбрано</option>
+                            {% for value, label in language_choices %}
+                            <option value="{{ value }}" {% if user.learning_languages == value %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                        <svg class="select-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8a9bb0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">
+                <div class="card-icon" style="background:#fff3d6">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#b8860b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+                </div>
+                Оформление профиля
+            </div>
+            <p class="card-sub">Награды за топ-10 в ивентах: рамки аватара и баннеры профиля</p>
+
+            <div id="cosmeticsEmpty" style="display:none;padding:22px;text-align:center;border:1.5px dashed var(--border);border-radius:14px">
+                <div style="font-size:13px;font-weight:800;color:var(--text-main);margin-bottom:4px">Пока нет наград</div>
+                <div style="font-size:12px;color:var(--text-muted);font-weight:600">Попадите в топ-10 любого ивента, чтобы открыть рамки и баннеры</div>
+                <a href="{% url 'events:list' %}" style="display:inline-flex;margin-top:12px;padding:8px 18px;border-radius:10px;background:#f2a91e;color:#3a2800;font-size:12px;font-weight:900;text-decoration:none">К ивентам</a>
+            </div>
+
+            <div id="framesBlock" style="display:none;margin-bottom:18px">
+                <div class="form-label" style="margin-bottom:10px">Рамка аватара</div>
+                <div id="framesList" style="display:flex;flex-wrap:wrap;gap:10px"></div>
+            </div>
+            <div id="bannersBlock" style="display:none">
+                <div class="form-label" style="margin-bottom:10px">Баннер профиля</div>
+                <div id="bannersList" style="display:flex;flex-wrap:wrap;gap:10px"></div>
+            </div>
+        </div>
+
+        <div class="actions-bar">
+            <a href="{% url 'students:dashboard' %}" class="btn-cancel">Отмена</a>
+            <button type="submit" class="btn-save">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                Сохранить изменения
+            </button>
+        </div>
+    </form>
+</div>
+
+<div id="deleteModal" class="modal-overlay">
+    <div class="modal-container">
+        <div class="modal-header">
+            <div style="display:flex;align-items:center;gap:12px">
+                <div style="width:40px;height:40px;border-radius:50%;background:#fee2e2;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e05151" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                </div>
+                <div>
+                    <div style="font-size:18px;font-weight:900;color:var(--text-main)">Удалить аватар?</div>
+                    <div style="font-size:13px;color:var(--text-muted);margin-top:4px">Это действие нельзя отменить</div>
+                </div>
+            </div>
+        </div>
+        <div class="modal-body">
+            <p style="font-size:13px;color:var(--text-secondary)">Ваш аватар будет удален навсегда. Вы сможете загрузить новый позже.</p>
+        </div>
+        <div class="modal-footer">
+            <button class="modal-btn modal-btn-cancel" onclick="hideDeleteModal()">Отмена</button>
+            <button class="modal-btn modal-btn-confirm" onclick="deleteAvatar()">Удалить</button>
+        </div>
+    </div>
+</div>
+
+<dialog id="cropperDialog">
+    <div class="cropper-dialog__inner">
+        <div class="cropper-dialog__head">
+            <h3>Кадрирование аватара</h3>
+            <p>Двигайте и масштабируйте изображение, выберите область 1:1 — она станет аватаром.</p>
+        </div>
+        <div class="cropper-dialog__body">
+            <img id="cropperImage" alt="Кадрирование">
+        </div>
+        <div class="cropper-dialog__foot">
+            <button type="button" class="cropper-dialog__btn cropper-dialog__btn--ghost" onclick="cancelCrop()">Отмена</button>
+            <button type="button" class="cropper-dialog__btn cropper-dialog__btn--primary" onclick="applyCrop()">Применить</button>
+        </div>
+    </div>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+<script>
+function showDeleteModal() {
+    document.getElementById('deleteModal').classList.add('show');
+    document.body.style.overflow = 'hidden';
+}
+
+function hideDeleteModal() {
+    document.getElementById('deleteModal').classList.remove('show');
+    document.body.style.overflow = '';
+}
+
+function deleteAvatar() {
+    fetch('{% url "students:delete_avatar" %}', {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}',
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            const wrap = document.getElementById('avatarPreview');
+            wrap.innerHTML = `<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#c5bdff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
+            const deleteBtn = document.querySelector('.delete-avatar-btn');
+            if (deleteBtn) deleteBtn.remove();
+            hideDeleteModal();
+        } else {
+            alert('Ошибка при удалении аватара');
+            hideDeleteModal();
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Ошибка при удалении аватара');
+        hideDeleteModal();
+    });
+}
+
+document.getElementById('deleteModal').addEventListener('click', function(e) {
+    if (e.target === this) {
+        hideDeleteModal();
+    }
+});
+
+(function () {
+    var cropper = null;
+    var currentInput = null;
+
+    window.openCropper = function (input) {
+        var file = input.files && input.files[0];
+        if (!file) return;
+
+        if (!file.type || file.type.indexOf('image/') !== 0) {
+            alert('Пожалуйста, выберите изображение');
+            input.value = '';
+            return;
+        }
+        if (file.size > 15 * 1024 * 1024) {
+            alert('Файл слишком большой. Максимум 15 МБ.');
+            input.value = '';
+            return;
+        }
+
+        currentInput = input;
+        var reader = new FileReader();
+        reader.onload = function (e) {
+            var dialog = document.getElementById('cropperDialog');
+            var img = document.getElementById('cropperImage');
+            if (cropper) { cropper.destroy(); cropper = null; }
+            img.onload = function () {
+                if (!dialog.open) {
+                    dialog.showModal();
+                }
+                setTimeout(function () {
+                    cropper = new Cropper(img, {
+                        aspectRatio: 1,
+                        viewMode: 1,
+                        dragMode: 'move',
+                        autoCropArea: 0.9,
+                        background: false,
+                        guides: true,
+                        center: true,
+                        highlight: false,
+                        cropBoxMovable: true,
+                        cropBoxResizable: true,
+                        toggleDragModeOnDblclick: false,
+                        responsive: true,
+                        checkOrientation: true
+                    });
+                }, 30);
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    };
+
+    window.cancelCrop = function () {
+        var dialog = document.getElementById('cropperDialog');
+        if (cropper) { cropper.destroy(); cropper = null; }
+        if (currentInput) { currentInput.value = ''; }
+        currentInput = null;
+        if (dialog.open) dialog.close();
+    };
+
+    window.applyCrop = function () {
+        if (!cropper || !currentInput) return;
+
+        var canvas = cropper.getCroppedCanvas({
+            width: 512,
+            height: 512,
+            imageSmoothingEnabled: true,
+            imageSmoothingQuality: 'high'
+        });
+
+        canvas.toBlob(function (blob) {
+            if (!blob) { alert('Не удалось обработать изображение'); return; }
+            var file = new File([blob], 'avatar.jpg', { type: 'image/jpeg', lastModified: Date.now() });
+
+            try {
+                var dt = new DataTransfer();
+                dt.items.add(file);
+                currentInput.files = dt.files;
+            } catch (e) {
+                var oldName = currentInput.name;
+                var newInput = document.createElement('input');
+                newInput.type = 'file';
+                newInput.name = oldName;
+                newInput.style.display = 'none';
+                try {
+                    newInput.files = (function () { var d = new DataTransfer(); d.items.add(file); return d.files; })();
+                } catch (err) {}
+                currentInput.parentNode.replaceChild(newInput, currentInput);
+                currentInput = newInput;
+            }
+
+            var wrap = document.getElementById('avatarPreview');
+            if (wrap) {
+                var url = URL.createObjectURL(blob);
+                wrap.innerHTML = '<img src="' + url + '" alt="Avatar" style="width:100%;height:100%;object-fit:cover">';
+            }
+
+            var dialog = document.getElementById('cropperDialog');
+            if (cropper) { cropper.destroy(); cropper = null; }
+            currentInput = null;
+            if (dialog.open) dialog.close();
+        }, 'image/jpeg', 0.92);
+    };
+
+    var dialogEl = document.getElementById('cropperDialog');
+    if (dialogEl) {
+        dialogEl.addEventListener('cancel', function (e) {
+            e.preventDefault();
+            window.cancelCrop();
+        });
+        dialogEl.addEventListener('click', function (e) {
+            if (e.target === dialogEl) {
+                window.cancelCrop();
+            }
+        });
+    }
+
+    var DEFAULT_FRAME = 'conic-gradient(#7c6aff, #ffc800, #7c6aff)';
+    var state = { frames: [], banners: [] };
+
+    function cosmeticChip(item, kind) {
+        var el = document.createElement('button');
+        el.type = 'button';
+        el.style.cssText = 'display:flex;align-items:center;gap:10px;padding:9px 14px 9px 9px;border-radius:14px;cursor:pointer;'
+            + 'background:var(--surface-2);border:2px solid ' + (item.active ? 'var(--accent)' : 'var(--border)') + ';'
+            + 'transition:border-color .15s;font-family:inherit;text-align:left';
+        var preview = kind === 'frame'
+            ? '<span style="width:34px;height:34px;border-radius:50%;flex-shrink:0;background:' + item.css + ';display:flex;align-items:center;justify-content:center"><span style="width:24px;height:24px;border-radius:50%;background:var(--surface)"></span></span>'
+            : '<span style="width:52px;height:30px;border-radius:8px;flex-shrink:0;background:' + item.css + '"></span>';
+        el.innerHTML = preview
+            + '<span style="min-width:0"><span style="display:block;font-size:12px;font-weight:800;color:var(--text-main)">' + item.name + '</span>'
+            + '<span style="display:block;font-size:10.5px;font-weight:600;color:var(--text-muted)">' + item.desc + '</span></span>';
+        el.onclick = function () { toggle(kind, item); };
+        return el;
+    }
+
+    function offChip(kind, anyActive) {
+        var el = document.createElement('button');
+        el.type = 'button';
+        el.style.cssText = 'display:flex;align-items:center;padding:9px 16px;border-radius:14px;cursor:pointer;'
+            + 'background:var(--surface-2);border:2px solid ' + (anyActive ? 'var(--border)' : 'var(--accent)') + ';'
+            + 'font-size:12px;font-weight:800;color:var(--text-muted);font-family:inherit';
+        el.textContent = 'Без оформления';
+        el.onclick = function () { toggle(kind, null); };
+        return el;
+    }
+
+    function render() {
+        var frames = document.getElementById('framesList');
+        var banners = document.getElementById('bannersList');
+        frames.innerHTML = ''; banners.innerHTML = '';
+        var hasAny = state.frames.length || state.banners.length;
+        document.getElementById('cosmeticsEmpty').style.display = hasAny ? 'none' : 'block';
+        document.getElementById('framesBlock').style.display = state.frames.length ? 'block' : 'none';
+        document.getElementById('bannersBlock').style.display = state.banners.length ? 'block' : 'none';
+        if (state.frames.length) {
+            frames.appendChild(offChip('frame', state.frames.some(function (f) { return f.active; })));
+            state.frames.forEach(function (f) { frames.appendChild(cosmeticChip(f, 'frame')); });
+        }
+        if (state.banners.length) {
+            banners.appendChild(offChip('banner', state.banners.some(function (b) { return b.active; })));
+            state.banners.forEach(function (b) { banners.appendChild(cosmeticChip(b, 'banner')); });
+        }
+        var activeFrame = state.frames.find(function (f) { return f.active; });
+        var activeBanner = state.banners.find(function (b) { return b.active; });
+        var ring = document.getElementById('heroAvatarRing');
+        var cover = document.getElementById('heroCover');
+        if (ring) ring.style.background = activeFrame ? activeFrame.css : DEFAULT_FRAME;
+        if (cover) cover.style.background = activeBanner ? activeBanner.css : '';
+    }
+
+    function toggle(kind, item) {
+        var list = kind === 'frame' ? state.frames : state.banners;
+        var newCode = item && !item.active ? item.code : null;
+        fetch('{% url "events:set_cosmetic" %}', {
+            method: 'POST',
+            headers: { 'X-CSRFToken': '{{ csrf_token }}', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ kind: kind, code: newCode }),
+        }).then(function (r) { return r.json(); }).then(function (d) {
+            if (!d.ok) { alert(d.error || 'Ошибка'); return; }
+            list.forEach(function (i) { i.active = (newCode !== null && i.code === newCode); });
+            render();
+        });
+    }
+
+    fetch('{% url "events:my_cosmetics" %}')
+        .then(function (r) { return r.json(); })
+        .then(function (d) { state.frames = d.frames || []; state.banners = d.banners || []; render(); })
+        .catch(function () { document.getElementById('cosmeticsEmpty').style.display = 'block'; });
+})();
+</script>
+{% endblock %}

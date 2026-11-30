@@ -1,0 +1,247 @@
+{% extends 'students/sidebar_student.html' %}
+{% load static %}
+
+{% block title %}Занятие пройдено — {{ session.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.congrats-page {
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 28px 18px 60px;
+  text-align: center;
+}
+
+
+.cg-hero { position: relative; padding-top: 18px; }
+.cg-medal {
+  width: 96px;
+  height: 96px;
+  margin: 0 auto 18px;
+  border-radius: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #3a8c00, #58cc02);
+  color: #fff;
+  box-shadow: 0 12px 34px color-mix(in srgb, #58cc02 40%, transparent);
+  animation: cg-pop .5s cubic-bezier(.34,1.56,.64,1) both;
+}
+@keyframes cg-pop {
+  from { transform: scale(.4) rotate(-12deg); opacity: 0; }
+  to   { transform: scale(1) rotate(0); opacity: 1; }
+}
+.cg-title {
+  font-size: 26px;
+  font-weight: 900;
+  color: var(--text-main);
+  text-wrap: balance;
+  animation: cg-rise .5s .1s ease both;
+}
+.cg-sub {
+  font-size: 14px;
+  color: var(--text-muted);
+  margin-top: 6px;
+  line-height: 1.5;
+  animation: cg-rise .5s .18s ease both;
+}
+@keyframes cg-rise {
+  from { transform: translateY(14px); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+
+
+.cg-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 26px 0;
+  animation: cg-rise .5s .26s ease both;
+}
+.cg-stat {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  padding: 14px 10px;
+}
+.cg-stat-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 8px;
+}
+.cg-stat--xp .cg-stat-icon   { background: color-mix(in srgb, #ffb020 16%, var(--surface-2)); color: #c78500; }
+.cg-stat--acc .cg-stat-icon  { background: color-mix(in srgb, #1cb0f6 14%, var(--surface-2)); color: #148fc7; }
+.cg-stat--time .cg-stat-icon { background: color-mix(in srgb, var(--accent, #7c6aff) 14%, var(--surface-2)); color: var(--accent, #7c6aff); }
+.cg-stat-value { font-size: 20px; font-weight: 900; color: var(--text-main); }
+.cg-stat-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text-faint); margin-top: 2px; }
+
+
+.cg-steps {
+  text-align: left;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 18px;
+  padding: 6px 0;
+  margin-bottom: 26px;
+  animation: cg-rise .5s .34s ease both;
+}
+.cg-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 18px;
+}
+.cg-step + .cg-step { border-top: 1px solid var(--border); }
+.cg-step-check {
+  width: 26px;
+  height: 26px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: color-mix(in srgb, #58cc02 16%, var(--surface-2));
+  color: #3a8c00;
+}
+.cg-step-body { flex: 1; min-width: 0; }
+.cg-step-title { font-size: 13.5px; font-weight: 700; color: var(--text-main); }
+.cg-step-type { font-size: 11.5px; color: var(--text-faint); margin-top: 1px; }
+.cg-step-xp { font-size: 12px; font-weight: 800; color: #c78500; flex-shrink: 0; }
+
+
+.cg-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  animation: cg-rise .5s .42s ease both;
+}
+.cg-btn {
+  font-size: 14px;
+  font-weight: 800;
+  padding: 13px 26px;
+  border-radius: 14px;
+  text-decoration: none;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.cg-btn--primary {
+  background: var(--accent, #7c6aff);
+  color: #fff;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent, #7c6aff) 30%, transparent);
+}
+.cg-btn--primary:hover { transform: translateY(-2px); box-shadow: 0 10px 24px color-mix(in srgb, var(--accent, #7c6aff) 38%, transparent); }
+.cg-btn--ghost {
+  background: var(--surface-2);
+  color: var(--text-muted);
+}
+.cg-btn--ghost:hover { transform: translateY(-2px); }
+
+
+.cg-confetti {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 40;
+}
+.cg-confetti i {
+  position: absolute;
+  top: -14px;
+  width: 9px;
+  height: 14px;
+  border-radius: 2px;
+  opacity: .9;
+  animation: cg-fall linear forwards;
+}
+@keyframes cg-fall {
+  to { transform: translateY(110vh) rotate(720deg); opacity: .4; }
+}
+
+@media (max-width: 480px) {
+  .cg-stats { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .cg-stat-value { font-size: 17px; }
+  .cg-actions { flex-direction: column; }
+  .cg-btn { text-align: center; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="cg-confetti" id="cgConfetti" aria-hidden="true"></div>
+
+<div class="congrats-page">
+  <div class="cg-hero">
+    <div class="cg-medal" aria-hidden="true">
+      <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+    </div>
+    <h1 class="cg-title">Поздравляем! Занятие пройдено!</h1>
+    <p class="cg-sub">Вы завершили все {{ total_count }} {% if total_count == 1 %}шаг{% elif total_count < 5 %}шага{% else %}шагов{% endif %} занятия «{{ session.title }}»</p>
+  </div>
+
+  <div class="cg-stats">
+    <div class="cg-stat cg-stat--xp">
+      <div class="cg-stat-icon">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>
+      </div>
+      <div class="cg-stat-value">+{{ total_xp }}</div>
+      <div class="cg-stat-label">XP</div>
+    </div>
+    <div class="cg-stat cg-stat--acc">
+      <div class="cg-stat-icon">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+      </div>
+      <div class="cg-stat-value">{{ avg_score }}%</div>
+      <div class="cg-stat-label">Точность</div>
+    </div>
+    <div class="cg-stat cg-stat--time">
+      <div class="cg-stat-icon">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      </div>
+      <div class="cg-stat-value">{% if total_time >= 60 %}{{ total_time|floatformat:0 }} мин{% else %}&lt;1 мин{% endif %}</div>
+      <div class="cg-stat-label">Время</div>
+    </div>
+  </div>
+
+  <div class="cg-steps">
+    {% for step in steps %}
+    <div class="cg-step">
+      <div class="cg-step-check" aria-hidden="true">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+      </div>
+      <div class="cg-step-body">
+        <div class="cg-step-title">{{ step.title }}</div>
+        <div class="cg-step-type">{{ step.type_display }}</div>
+      </div>
+      <span class="cg-step-xp">+{{ step.points }} XP</span>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="cg-actions">
+    <a href="{% url 'students:course_learn' course.pk %}" class="cg-btn cg-btn--primary">Вернуться к курсу</a>
+    <a href="{% url 'students:my_courses' %}" class="cg-btn cg-btn--ghost">Мои курсы</a>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var box = document.getElementById('cgConfetti');
+    if (!box) return;
+    var colors = ['#58cc02', '#1cb0f6', '#ffb020', '#7c6aff', '#ff6b6b'];
+    var count = window.matchMedia('(max-width: 480px)').matches ? 40 : 80;
+    for (var i = 0; i < count; i++) {
+      var piece = document.createElement('i');
+      piece.style.left = Math.random() * 100 + 'vw';
+      piece.style.background = colors[i % colors.length];
+      piece.style.animationDuration = (2.2 + Math.random() * 2.4) + 's';
+      piece.style.animationDelay = (Math.random() * 1.2) + 's';
+      piece.style.transform = 'rotate(' + Math.random() * 360 + 'deg)';
+      box.appendChild(piece);
+    }
+    setTimeout(function () { box.remove(); }, 6500);
+  })();
+</script>
+{% endblock %}

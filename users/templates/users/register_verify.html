@@ -1,0 +1,57 @@
+{% extends "main/base.html" %}
+{% load static %}
+
+{% block title %}Подтверждение почты — Hinivet{% endblock %}
+{% block nav_links %}{% endblock %}
+
+{% block extra_styles %}{% include "users/_auth_style.html" %}{% endblock %}
+
+{% block content %}
+<section class="auth">
+  <div class="auth-aurora a1" aria-hidden="true"></div>
+  <div class="auth-aurora a2" aria-hidden="true"></div>
+  <div class="auth-grid" aria-hidden="true"></div>
+
+  <div class="auth-card">
+    <div class="auth-steps" aria-hidden="true">
+      <i class="done">✓</i><s></s><i class="on">2</i>
+    </div>
+
+    <div class="auth-head">
+      <div class="auth-badge icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+      </div>
+      <h1>Подтвердите почту</h1>
+      <p class="sub">Мы отправили 6-значный код на <b>{{ email }}</b></p>
+    </div>
+
+    {% if form.errors %}
+    <div class="form-errors" role="alert">
+      {% for field in form %}{% for error in field.errors %}<span>{{ error }}</span>{% endfor %}{% endfor %}
+      {% for error in form.non_field_errors %}<span>{{ error }}</span>{% endfor %}
+    </div>
+    {% endif %}
+
+    <form method="post" class="auth-form">
+      {% csrf_token %}
+
+      <div class="field">
+        <label for="code">Код из письма</label>
+        <div class="control no-ic code-control">
+          <input type="text" name="code" id="code" required maxlength="6"
+                 inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" autofocus
+                 placeholder="000000" />
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary"><span class="btn-label">Подтвердить и создать аккаунт</span></button>
+    </form>
+
+    <p class="auth-meta">Код действует <b>10 минут</b></p>
+
+    <div class="auth-alt">
+      <span>Не пришло письмо? Проверьте «Спам» или <a href="{% url 'users:register' %}">начните заново</a></span>
+    </div>
+  </div>
+</section>
+{% endblock %}

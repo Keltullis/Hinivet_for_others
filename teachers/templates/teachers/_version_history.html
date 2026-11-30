@@ -1,0 +1,161 @@
+
+
+<div id="vhOverlay" class="vh-overlay" style="display:none" role="dialog" aria-modal="true" aria-labelledby="vhTitle">
+    <div class="vh-modal">
+        <div class="vh-modal__head">
+            <div>
+                <h3 id="vhTitle" class="vh-modal__title">История изменений</h3>
+                <p class="vh-modal__sub">Выберите версию, чтобы откатиться к ней. Текущее состояние сохранится как новая версия.</p>
+            </div>
+            <button type="button" class="vh-close" onclick="closeVersionHistory()" aria-label="Закрыть">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+        <div id="vhList" class="vh-list">
+            <div class="vh-empty">Загрузка…</div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .vh-overlay {
+        position: fixed; inset: 0; z-index: 200;
+        background: rgba(15, 12, 40, .55);
+        display: flex; align-items: center; justify-content: center;
+        padding: 20px;
+        backdrop-filter: blur(2px);
+    }
+    .vh-modal {
+        background: var(--surface, #fff);
+        border: 1px solid var(--border, #e8e6f4);
+        border-radius: 18px;
+        width: 100%; max-width: 520px;
+        max-height: 80vh;
+        display: flex; flex-direction: column;
+        box-shadow: 0 24px 60px rgba(20, 15, 60, .25);
+    }
+    .vh-modal__head {
+        display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+        padding: 18px 20px 14px;
+        border-bottom: 1px solid var(--border, #e8e6f4);
+    }
+    .vh-modal__title { font-size: 16px; font-weight: 900; color: var(--text-main, #201b4d); margin: 0 0 4px; }
+    .vh-modal__sub { font-size: 12px; font-weight: 600; color: var(--text-muted, #7a76a3); margin: 0; line-height: 1.45; }
+    .vh-close {
+        flex-shrink: 0; border: none; background: var(--surface-2, #f4f2fc); color: var(--text-muted, #7a76a3);
+        width: 32px; height: 32px; border-radius: 10px; cursor: pointer;
+        display: flex; align-items: center; justify-content: center;
+    }
+    .vh-close:hover { color: var(--text-main, #201b4d); }
+    .vh-list { overflow-y: auto; padding: 8px; }
+    .vh-empty { padding: 32px 16px; text-align: center; font-size: 13px; font-weight: 700; color: var(--text-muted, #7a76a3); }
+    .vh-item {
+        display: flex; align-items: center; gap: 12px;
+        padding: 12px 14px; border-radius: 12px;
+    }
+    .vh-item:hover { background: var(--surface-2, #f4f2fc); }
+    .vh-item__dot {
+        flex-shrink: 0; width: 34px; height: 34px; border-radius: 11px;
+        background: var(--accent-softer, #efecff); color: var(--accent, #7c6aff);
+        display: flex; align-items: center; justify-content: center;
+    }
+    .vh-item__meta { flex: 1; min-width: 0; }
+    .vh-item__comment { font-size: 13px; font-weight: 800; color: var(--text-main, #201b4d); margin: 0 0 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .vh-item__info { font-size: 11.5px; font-weight: 600; color: var(--text-muted, #7a76a3); margin: 0; }
+    .vh-item__restore {
+        flex-shrink: 0; border: 1px solid var(--border, #e8e6f4); background: var(--surface, #fff);
+        color: var(--accent, #7c6aff); font-size: 12px; font-weight: 800;
+        padding: 7px 13px; border-radius: 10px; cursor: pointer; white-space: nowrap;
+    }
+    .vh-item__restore:hover { background: var(--accent-softer, #efecff); border-color: var(--accent, #7c6aff); }
+    .vh-item__restore:disabled { opacity: .5; cursor: default; }
+</style>
+
+<script>
+(function () {
+    const overlay = document.getElementById('vhOverlay');
+    const listEl = document.getElementById('vhList');
+
+   
+    const VH_URLS = {
+        list:    "{% url 'teachers:api_versions_list' 'xtype' 0 %}",   
+        restore: "{% url 'teachers:api_version_restore' 0 %}"         
+    };
+
+    function vhGetCookie(name) {
+        const m = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+        return m ? decodeURIComponent(m.pop()) : '';
+    }
+
+    function vhEscape(s) {
+        const d = document.createElement('div');
+        d.textContent = s || '';
+        return d.innerHTML;
+    }
+
+    window.openVersionHistory = function (contentType, objectId) {
+        overlay.style.display = 'flex';
+        listEl.innerHTML = '<div class="vh-empty">Загрузка…</div>';
+        fetch(VH_URLS.list.replace('xtype', contentType).replace('/0/', '/' + objectId + '/'), {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (!data.success) {
+                listEl.innerHTML = '<div class="vh-empty">' + vhEscape(data.error || 'Ошибка загрузки') + '</div>';
+                return;
+            }
+            if (!data.versions.length) {
+                listEl.innerHTML = '<div class="vh-empty">Версий пока нет.<br>Они создаются автоматически при каждом сохранении.</div>';
+                return;
+            }
+            listEl.innerHTML = '';
+            data.versions.forEach(v => {
+                const item = document.createElement('div');
+                item.className = 'vh-item';
+                item.innerHTML =
+                    '<div class="vh-item__dot"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 106 5.3L3 8"/><path d="M12 7v5l4 2"/></svg></div>' +
+                    '<div class="vh-item__meta">' +
+                        '<p class="vh-item__comment">' + vhEscape(v.comment) + '</p>' +
+                        '<p class="vh-item__info">' + v.created_at + ' · ' + vhEscape(v.created_by) + '</p>' +
+                    '</div>' +
+                    '<button type="button" class="vh-item__restore">Откатиться</button>';
+                item.querySelector('.vh-item__restore').addEventListener('click', function () {
+                    if (!confirm('Откатиться к версии от ' + v.created_at + '? Текущее состояние будет сохранено отдельной версией.')) return;
+                    this.disabled = true;
+                    this.textContent = 'Откат…';
+                    fetch(VH_URLS.restore.replace('/0/', '/' + v.id + '/'), {
+                        method: 'POST',
+                        headers: { 'X-CSRFToken': vhGetCookie('csrftoken'), 'X-Requested-With': 'XMLHttpRequest' }
+                    })
+                    .then(r => r.json())
+                    .then(res => {
+                        if (res.success) {
+                            window.location.reload();
+                        } else {
+                            alert(res.error || 'Не удалось выполнить откат');
+                            this.disabled = false;
+                            this.textContent = 'Откатиться';
+                        }
+                    });
+                });
+                listEl.appendChild(item);
+            });
+        })
+        .catch(() => {
+            listEl.innerHTML = '<div class="vh-empty">Не удалось загрузить историю</div>';
+        });
+    };
+
+    window.closeVersionHistory = function () {
+        overlay.style.display = 'none';
+    };
+
+    overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) closeVersionHistory();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && overlay.style.display === 'flex') closeVersionHistory();
+    });
+})();
+</script>

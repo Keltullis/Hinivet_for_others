@@ -1,0 +1,681 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+{% load static %}
+
+{% block title %}Проверка задания — {{ submission.student.get_full_name|default:submission.student.username }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.review-card {
+    background: var(--surface);
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    padding: 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(25,25,39,.04);
+}
+html.dark .review-card { box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+
+.review-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+.review-title { font-size: 18px; font-weight: 900; color: var(--text-main); letter-spacing: -.01em; }
+.review-meta { font-size: 13px; color: var(--text-muted); font-weight: 600; }
+.review-meta strong { color: var(--text-main); font-weight: 800; }
+.review-divider { height: 1px; background: var(--border); margin: 16px 0; }
+
+.review-student-info {
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px 16px; background: var(--accent-softer);
+    border-radius: 12px; margin-bottom: 16px;
+}
+.review-student-avatar {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: var(--accent); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 800; flex-shrink: 0;
+    overflow: hidden;
+}
+.review-student-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.review-student-name { font-size: 15px; font-weight: 800; color: var(--text-main); }
+.review-student-email { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+
+.review-status-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 14px; border-radius: 20px;
+    font-size: 12px; font-weight: 800;
+}
+.review-status-badge.pending  { background: var(--warn-soft); color: var(--warn-text); }
+.review-status-badge.approved { background: var(--ok-soft); color: var(--ok-text); }
+.review-status-badge.rejected { background: var(--danger-soft); color: var(--danger-text); }
+
+.section-label {
+    font-size: 12px; font-weight: 800; color: var(--text-muted);
+    margin-bottom: 8px; text-transform: uppercase; letter-spacing: .06em;
+}
+
+.answer-row {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+}
+.answer-q { font-size: 13px; font-weight: 700; color: var(--text-main); margin-bottom: 4px; }
+.answer-a { font-size: 14px; font-weight: 700; color: var(--text-secondary); }
+.answer-a.ok  { color: var(--ok-text); }
+.answer-a.bad { color: var(--danger-text); }
+.answer-correct { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+.answer-empty { color: var(--text-faint); font-style: italic; font-size: 14px; }
+
+.speaking-rec {
+    background: var(--accent-softer);
+    border: 1px solid var(--accent-soft);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+}
+.speaking-phrase {
+    font-size: 14px; font-weight: 800;
+    color: var(--text-main); margin-bottom: 8px;
+}
+
+.score-pill {
+    display: inline-flex; align-items: baseline; gap: 10px;
+    background: var(--accent-soft); border-radius: 12px;
+    padding: 14px 18px;
+}
+.score-pill .pct { font-size: 28px; font-weight: 900; color: var(--accent); }
+.score-pill .lbl { font-size: 13px; color: var(--text-muted); font-weight: 700; }
+
+
+.review-form .form-group { margin-bottom: 20px; }
+.review-form label {
+    display: block; font-size: 12px; font-weight: 800;
+    color: var(--text-muted); margin-bottom: 6px;
+    text-transform: uppercase; letter-spacing: .06em;
+}
+.review-form .form-group .label-hint {
+    font-size: 11px; font-weight: 600;
+    color: var(--text-faint); text-transform: none;
+    letter-spacing: 0; margin-left: 8px;
+}
+.review-form textarea,
+.review-form input[type="number"] {
+    width: 100%;
+    padding: 12px 16px;
+    background: var(--surface-2);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    font-size: 15px; font-weight: 600;
+    color: var(--text-main);
+    outline: none;
+    font-family: 'Nunito', sans-serif;
+    box-sizing: border-box;
+    transition: border-color .2s, box-shadow .2s, background .2s;
+}
+.review-form textarea {
+    resize: vertical; min-height: 120px; line-height: 1.6;
+}
+.review-form textarea:focus,
+.review-form input[type="number"]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 15%, transparent);
+    background: var(--surface);
+}
+.review-form textarea::placeholder,
+.review-form input[type="number"]::placeholder {
+    color: var(--text-faint); font-weight: 600;
+}
+.review-form input[type="number"] {
+    max-width: 140px;
+    -moz-appearance: textfield;
+}
+.review-form input[type="number"]::-webkit-outer-spin-button,
+.review-form input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none; margin: 0;
+}
+.review-form .score-wrap {
+    display: flex; align-items: center; gap: 12px;
+}
+.review-form .score-wrap .score-suffix {
+    font-size: 16px; font-weight: 800; color: var(--text-muted);
+}
+
+.btn-base {
+    border: none; border-radius: 10px;
+    padding: 10px 20px;
+    font-size: 13px; font-weight: 800;
+    cursor: pointer;
+    display: inline-flex; align-items: center; gap: 8px;
+    font-family: 'Nunito', sans-serif;
+    text-decoration: none;
+    transition: background .15s, transform .1s, filter .15s;
+}
+.btn-base svg { flex-shrink: 0; }
+.btn-success { background: var(--ok-text); color: #fff; }
+.btn-success:hover { filter: brightness(1.1); }
+.btn-danger { background: var(--danger-text); color: #fff; }
+.btn-danger:hover { filter: brightness(1.1); }
+.btn-warning { background: var(--warn-text); color: #fff; }
+.btn-warning:hover { filter: brightness(1.1); }
+.btn-secondary {
+    background: var(--surface-2); color: var(--text-secondary);
+    border: 1.5px solid var(--border);
+}
+.btn-secondary:hover {
+    background: var(--accent-softer); color: var(--accent); border-color: var(--accent);
+}
+
+.action-buttons {
+    display: flex; gap: 10px; flex-wrap: wrap;
+    margin-top: 16px; padding-top: 16px;
+    border-top: 2px solid var(--border);
+}
+.action-buttons .btn-base {
+    flex: 1; min-width: 140px; justify-content: center;
+}
+@media (max-width: 600px) {
+    .action-buttons .btn-base { flex: 1 1 100%; }
+}
+
+.back-link {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 13px; font-weight: 700;
+    color: var(--text-muted); text-decoration: none;
+    margin-bottom: 16px; transition: color .15s;
+}
+.back-link:hover { color: var(--accent); }
+.back-link svg { flex-shrink: 0; }
+
+.raw-answer-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13px; font-weight: 600;
+    color: var(--text-main);
+    white-space: pre-wrap; word-break: break-word;
+    max-height: 300px; overflow-y: auto;
+    font-family: 'Nunito', sans-serif;
+}
+
+
+.player-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 16px;
+}
+.player-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.player-icon {
+    width: 32px; height: 32px; border-radius: 10px;
+    background: var(--accent-soft);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+}
+.player-icon svg {
+    width: 18px; height: 18px;
+    stroke: var(--accent); fill: none; stroke-width: 2;
+    stroke-linecap: round; stroke-linejoin: round;
+}
+.player-meta { flex: 1; min-width: 0; }
+.player-meta .track-name {
+    font-size: 13px; font-weight: 800; color: var(--text-main);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.player-meta .track-sub {
+    font-size: 11px; color: var(--text-muted); font-weight: 600; margin-top: 2px;
+}
+
+.waveform-bar {
+    height: 40px; display: flex; align-items: center; gap: 2px;
+    margin-bottom: 10px; cursor: pointer;
+}
+.wf-seg {
+    flex: 1; border-radius: 2px; background: var(--track); min-height: 3px;
+    transition: background .1s;
+}
+.wf-seg.played { background: color-mix(in srgb, var(--accent) 55%, transparent); }
+.wf-seg.active { background: var(--accent); }
+
+.progress-row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.progress-track {
+    flex: 1; height: 4px; background: var(--track); border-radius: 4px;
+    position: relative; cursor: pointer;
+}
+.progress-fill {
+    height: 100%; background: var(--accent); border-radius: 4px;
+    transition: width .1s linear;
+}
+.progress-thumb {
+    position: absolute; top: 50%; transform: translate(-50%, -50%);
+    width: 14px; height: 14px; background: var(--accent);
+    border: 2px solid var(--surface); border-radius: 50%;
+    cursor: grab; box-shadow: 0 1px 4px rgba(124,106,255,.4);
+    transition: left .1s linear;
+}
+.progress-thumb:active { cursor: grabbing; }
+.time-label {
+    font-size: 12px; color: var(--text-muted); font-weight: 600;
+    font-variant-numeric: tabular-nums; min-width: 36px;
+}
+.time-label.right { text-align: right; }
+
+.controls { display: flex; align-items: center; gap: 8px; }
+.btn-play {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: var(--accent); border: none;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: filter .15s, transform .1s;
+}
+.btn-play:hover { filter: brightness(1.1); transform: scale(1.05); }
+.btn-play:active { transform: scale(.96); }
+.btn-play svg {
+    width: 18px; height: 18px;
+    stroke: #fff; fill: none; stroke-width: 2.5;
+    stroke-linecap: round; stroke-linejoin: round;
+}
+.btn-icon {
+    width: 32px; height: 32px;
+    border: none; background: transparent;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 8px;
+    color: var(--text-muted);
+    transition: background .15s, color .15s;
+}
+.btn-icon:hover { background: var(--surface); color: var(--text-main); }
+.btn-icon svg {
+    width: 18px; height: 18px;
+    stroke: currentColor; fill: none; stroke-width: 2;
+    stroke-linecap: round; stroke-linejoin: round;
+}
+.btn-speed {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 12px; font-weight: 800;
+    cursor: pointer; color: var(--text-secondary);
+    transition: all .15s;
+    font-family: 'Nunito', sans-serif;
+}
+.btn-speed:hover { border-color: var(--accent); color: var(--accent); }
+.vol-wrap { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.vol-wrap svg {
+    width: 16px; height: 16px;
+    stroke: var(--text-muted); fill: none; stroke-width: 2;
+    stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0;
+}
+input[type=range].vol-slider {
+    -webkit-appearance: none;
+    width: 72px; height: 4px; border-radius: 4px;
+    background: var(--track); outline: none; cursor: pointer;
+}
+input[type=range].vol-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px; border-radius: 50%;
+    background: var(--accent); cursor: pointer;
+    box-shadow: 0 1px 3px rgba(0,0,0,.15);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+
+    <a href="{% url 'private_courses:review_dashboard' %}" class="back-link">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+        Назад к списку
+    </a>
+
+    <div class="review-card">
+        <div class="review-header">
+            <div>
+                <div class="review-title">{{ submission.module_item.title }}</div>
+                <div class="review-meta">
+                    Курс: <strong>{{ submission.module_item.module.course.title }}</strong>
+                    {% if is_speaking %}· <strong>Произношение</strong>{% endif %}
+                </div>
+            </div>
+            <div>
+                {% if submission.status == 'pending' %}
+                <span class="review-status-badge pending">На проверке</span>
+                {% elif submission.status == 'approved' %}
+                <span class="review-status-badge approved">Зачтено</span>
+                {% elif submission.status == 'rejected' %}
+                <span class="review-status-badge rejected">Не зачтено</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="review-divider"></div>
+
+        <div class="review-student-info">
+            <div class="review-student-avatar">
+                {% if submission.student.avatar %}
+                <img src="{{ submission.student.avatar.url }}" alt="">
+                {% else %}
+                {{ submission.student.get_full_name|default:submission.student.username|slice:":1"|upper }}
+                {% endif %}
+            </div>
+            <div>
+                <div class="review-student-name">{{ submission.student.get_full_name|default:submission.student.username }}</div>
+                <div class="review-student-email">{{ submission.student.email }}</div>
+            </div>
+        </div>
+
+        <div class="review-meta" style="margin-bottom:8px">
+            Отправлено: <strong>{{ submission.submitted_at|date:"d.m.Y H:i" }}</strong>
+            {% if not is_speaking %}· Автооценка: <strong>{{ submission.auto_score }}%</strong>{% endif %}
+        </div>
+
+        <div class="review-divider"></div>
+
+        <div class="section-label">Ответ студента:</div>
+
+        {% if is_speaking %}
+            {% if speaking_recordings %}
+                {% for rec in speaking_recordings %}
+                <div class="speaking-rec">
+                    <div class="speaking-phrase">
+                        {{ forloop.counter }}. {{ rec.phrase_text|default:"Запись" }}
+                    </div>
+                    {% if rec.audio %}
+                        {% with audio_url=rec.audio.url %}
+                        <div class="player-card">
+                            <audio id="audio-{{ forloop.counter0 }}" preload="metadata" style="display:none;">
+                                <source src="{{ audio_url }}" type="audio/mpeg">
+                            </audio>
+
+                            <div class="player-header">
+                                <div class="player-icon">
+                                    <svg viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0118 0v6"/><path d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z"/></svg>
+                                </div>
+                                <div class="player-meta">
+                                    <div class="track-name">Запись {{ forloop.counter }}</div>
+                                    <div class="track-sub" id="trackDurLabel-{{ forloop.counter0 }}">Загрузка...</div>
+                                </div>
+                            </div>
+
+                            <div class="waveform-bar" id="waveformBar-{{ forloop.counter0 }}" role="progressbar" tabindex="0"></div>
+
+                            <div class="progress-row">
+                                <span class="time-label" id="lblNow-{{ forloop.counter0 }}">0:00</span>
+                                <div class="progress-track" id="progressTrack-{{ forloop.counter0 }}">
+                                    <div class="progress-fill" id="progressFill-{{ forloop.counter0 }}" style="width:0%"></div>
+                                    <div class="progress-thumb" id="progressThumb-{{ forloop.counter0 }}" style="left:0%"></div>
+                                </div>
+                                <span class="time-label right" id="lblDur-{{ forloop.counter0 }}">0:00</span>
+                            </div>
+
+                            <div class="controls">
+                                <button class="btn-icon" id="btnBack-{{ forloop.counter0 }}" title="−10 сек">
+                                    <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/><text x="12" y="16" text-anchor="middle" font-size="7" stroke="none" fill="currentColor" font-weight="800">10</text></svg>
+                                </button>
+                                <button class="btn-play" id="btnPlay-{{ forloop.counter0 }}" aria-label="Воспроизвести">
+                                    <svg id="iconPlay-{{ forloop.counter0 }}" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                                </button>
+                                <button class="btn-icon" id="btnFwd-{{ forloop.counter0 }}" title="+10 сек">
+                                    <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/><text x="12" y="16" text-anchor="middle" font-size="7" stroke="none" fill="currentColor" font-weight="800">10</text></svg>
+                                </button>
+                                <button class="btn-speed" id="btnSpeed-{{ forloop.counter0 }}">1×</button>
+                                <div class="vol-wrap">
+                                    <svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 010 7.07"/><path d="M19.07 4.93a10 10 0 010 14.14"/></svg>
+                                    <input type="range" class="vol-slider" id="volSlider-{{ forloop.counter0 }}" min="0" max="100" value="80">
+                                </div>
+                            </div>
+                        </div>
+                        <script>
+                            (function() {
+                                const idx = {{ forloop.counter0 }};
+                                const audio = document.getElementById('audio-' + idx);
+                                if (!audio) return;
+
+                                const wfBar = document.getElementById('waveformBar-' + idx);
+                                const pFill = document.getElementById('progressFill-' + idx);
+                                const pThumb = document.getElementById('progressThumb-' + idx);
+                                const pTrack = document.getElementById('progressTrack-' + idx);
+                                const lblNow = document.getElementById('lblNow-' + idx);
+                                const lblDur = document.getElementById('lblDur-' + idx);
+                                const btnPlay = document.getElementById('btnPlay-' + idx);
+                                const iconPlay = document.getElementById('iconPlay-' + idx);
+                                const btnBack = document.getElementById('btnBack-' + idx);
+                                const btnFwd = document.getElementById('btnFwd-' + idx);
+                                const btnSpeed = document.getElementById('btnSpeed-' + idx);
+                                const volSlider = document.getElementById('volSlider-' + idx);
+                                const durLabel = document.getElementById('trackDurLabel-' + idx);
+
+                                const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
+                                let speedIdx = 1;
+                                let dragging = false;
+
+                                function fmt(s) {
+                                    if (!isFinite(s)) return '0:00';
+                                    const m = Math.floor(s/60);
+                                    return m + ':' + String(Math.floor(s%60)).padStart(2,'0');
+                                }
+
+                                function buildWF() {
+                                    if (!wfBar) return;
+                                    wfBar.innerHTML = '';
+                                    for (let i=0;i<60;i++) {
+                                        const h = 4 + Math.abs(Math.sin(i*.43+1)*16) + Math.abs(Math.sin(i*.19)*10) + Math.random()*5;
+                                        const seg = document.createElement('div');
+                                        seg.className = 'wf-seg';
+                                        seg.style.height = Math.round(h)+'px';
+                                        wfBar.appendChild(seg);
+                                    }
+                                }
+
+                                function updateWF(pct) {
+                                    if (!wfBar) return;
+                                    const segs = wfBar.children;
+                                    for (let i=0;i<segs.length;i++) {
+                                        const sp = i/segs.length;
+                                        segs[i].className = 'wf-seg' + (sp < pct-.01 ? ' played' : sp < pct+.015 ? ' active' : '');
+                                    }
+                                }
+
+                                function updateBar() {
+                                    const dur = audio.duration || 0;
+                                    const pct = dur ? (audio.currentTime/dur)*100 : 0;
+                                    if (pFill) pFill.style.width = pct+'%';
+                                    if (pThumb) pThumb.style.left = pct+'%';
+                                    if (lblNow) lblNow.textContent = fmt(audio.currentTime);
+                                    updateWF(pct/100);
+                                }
+
+                                function seekTo(clientX) {
+                                    if (!pTrack) return;
+                                    const rect = pTrack.getBoundingClientRect();
+                                    const ratio = Math.max(0, Math.min(1, (clientX-rect.left)/rect.width));
+                                    audio.currentTime = ratio * (audio.duration||0);
+                                    updateBar();
+                                }
+
+                                audio.addEventListener('loadedmetadata', () => {
+                                    if (lblDur) lblDur.textContent = fmt(audio.duration);
+                                    if (durLabel) durLabel.textContent = fmt(audio.duration);
+                                });
+                                audio.addEventListener('timeupdate', updateBar);
+                                audio.addEventListener('play', () => {
+                                    if (iconPlay) iconPlay.innerHTML = '<line x1="6" y1="4" x2="6" y2="20"/><line x1="18" y1="4" x2="18" y2="20"/>';
+                                });
+                                audio.addEventListener('pause', () => {
+                                    if (iconPlay) iconPlay.innerHTML = '<polygon points="5 3 19 12 5 21 5 3"/>';
+                                });
+
+                                if (btnPlay) {
+                                    btnPlay.addEventListener('click', () => { audio.paused ? audio.play() : audio.pause(); });
+                                }
+                                if (btnBack) {
+                                    btnBack.addEventListener('click', () => { audio.currentTime = Math.max(0, audio.currentTime-10); });
+                                }
+                                if (btnFwd) {
+                                    btnFwd.addEventListener('click', () => { audio.currentTime = Math.min(audio.duration||0, audio.currentTime+10); });
+                                }
+                                if (btnSpeed) {
+                                    btnSpeed.addEventListener('click', () => {
+                                        speedIdx = (speedIdx+1)%SPEEDS.length;
+                                        audio.playbackRate = SPEEDS[speedIdx];
+                                        btnSpeed.textContent = SPEEDS[speedIdx]+'×';
+                                    });
+                                }
+                                if (volSlider) {
+                                    volSlider.addEventListener('input', function() { audio.volume = this.value/100; });
+                                }
+                                audio.volume = volSlider ? volSlider.value/100 : 0.8;
+
+                                if (pTrack) {
+                                    pTrack.addEventListener('click', e => seekTo(e.clientX));
+                                }
+                                if (pThumb) {
+                                    pThumb.addEventListener('mousedown', e => { dragging=true; e.preventDefault(); });
+                                }
+                                document.addEventListener('mousemove', e => { if (dragging && pTrack) seekTo(e.clientX); });
+                                document.addEventListener('mouseup', () => { dragging=false; });
+
+                                if (wfBar) {
+                                    wfBar.addEventListener('click', e => {
+                                        const rect = wfBar.getBoundingClientRect();
+                                        const ratio = (e.clientX-rect.left)/rect.width;
+                                        audio.currentTime = Math.max(0,Math.min(1,ratio))*(audio.duration||0);
+                                        updateBar();
+                                    });
+                                }
+
+                                buildWF();
+                                updateBar();
+                            })();
+                        </script>
+                        {% endwith %}
+                    {% else %}
+                    <div class="answer-empty">Аудио отсутствует</div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="answer-empty">Студент не приложил аудиозаписей</div>
+            {% endif %}
+
+        {% elif display_answers %}
+            {% for ans in display_answers %}
+            <div class="answer-row">
+                <div class="answer-q">{{ ans.prompt }}</div>
+                <div class="answer-a {% if ans.status == 'correct' %}ok{% elif ans.status == 'incorrect' %}bad{% endif %}">
+                    {{ ans.answer }}
+                    {% if ans.status == 'correct' %} ✓{% elif ans.status == 'incorrect' %} ✗{% endif %}
+                </div>
+                {% if ans.status == 'incorrect' and ans.correct_answer %}
+                <div class="answer-correct">Правильный ответ: {{ ans.correct_answer }}</div>
+                {% elif ans.status == 'unknown' and ans.correct_answer %}
+                <div class="answer-correct">Ожидалось: {{ ans.correct_answer }}</div>
+                {% endif %}
+            </div>
+            {% endfor %}
+
+        {% elif raw_answers %}
+            <div class="raw-answer-box">
+                {{ raw_answers|default:"Студент не оставил отдельных ответов" }}
+            </div>
+        {% else %}
+            <div class="answer-empty">Студент не оставил отдельных ответов</div>
+        {% endif %}
+
+        {% if not is_speaking %}
+        <div style="margin-top:14px">
+            <div class="section-label">Результат:</div>
+            <div class="score-pill">
+                <span class="pct">{{ submission.auto_score }}%</span>
+                {% if exercise %}<span class="lbl">Баллов за упражнение: {{ exercise.points }}</span>{% endif %}
+                {% if submission.test_attempt %}
+                <span class="lbl">{% if submission.test_attempt.is_passed %}Тест пройден{% else %}Тест не пройден{% endif %}</span>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if submission.teacher_comment %}
+        <div style="margin-top:14px">
+            <div class="section-label">Ваш комментарий студенту:</div>
+            <div class="answer-row" style="background:var(--accent-softer);border-color:var(--accent-soft)">{{ submission.teacher_comment }}</div>
+        </div>
+        {% endif %}
+
+        <div class="review-divider"></div>
+
+        {% if submission.status == 'pending' %}
+        <form method="post" action="{% url 'private_courses:submission_action' submission.pk %}" class="review-form">
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label for="score">
+                    Оценка (%)
+                    <span class="label-hint">от 0 до 100</span>
+                </label>
+                <div class="score-wrap">
+                    <input type="number" name="score" id="score" min="0" max="100"
+                           value="{{ submission.auto_score|default:0 }}">
+                    <span class="score-suffix">%</span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="comment">
+                    Обратная связь для студента
+                    <span class="label-hint">подробный комментарий</span>
+                </label>
+                <textarea name="comment" id="comment" rows="4"
+                          placeholder="Напишите, что хорошо, а что нужно улучшить...">{{ submission.teacher_comment }}</textarea>
+            </div>
+
+            <div class="action-buttons">
+                <button type="submit" name="action" value="approve" class="btn-base btn-success">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    Зачтено
+                </button>
+                <button type="submit" name="action" value="reject" class="btn-base btn-danger">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    Не зачтено
+                </button>
+                <button type="submit" name="action" value="grant_attempt" class="btn-base btn-warning">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg>
+                    Выдать попытку
+                </button>
+                <button type="submit" name="action" value="save" class="btn-base btn-secondary">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                    Сохранить
+                </button>
+            </div>
+        </form>
+        {% else %}
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+            <div class="review-meta">
+                {% if submission.status == 'approved' %}
+                Итоговая оценка: <strong>{{ submission.final_score }}%</strong> ·
+                {% endif %}
+                Проверено: <strong>{{ submission.reviewed_at|date:"d.m.Y H:i" }}</strong>
+                {% if submission.retry_allowed %}· <strong>выдана повторная попытка</strong>{% endif %}
+            </div>
+            <form method="post" action="{% url 'private_courses:submission_action' submission.pk %}">
+                {% csrf_token %}
+                <button type="submit" name="action" value="grant_attempt" class="btn-base btn-warning">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg>
+                    Выдать ещё попытку
+                </button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

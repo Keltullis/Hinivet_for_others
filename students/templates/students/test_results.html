@@ -1,0 +1,560 @@
+{% extends 'students/sidebar_student.html' %}
+{% load static %}
+{% load students_extras %}
+
+{% block title %}Результаты теста - {{ attempt.test.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+  .tr-wrap { max-width: 760px; margin: 0 auto; }
+
+
+  .tr-hero {
+    position: relative;
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #e8edf2);
+    border-radius: 20px;
+    padding: 40px 32px 32px;
+    margin-bottom: 20px;
+    text-align: center;
+    overflow: hidden;
+    box-shadow: 0 2px 12px rgba(0,0,0,.04);
+  }
+  .tr-hero::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+  }
+  .tr-hero.pass::before {
+    background: linear-gradient(90deg, var(--success, #3a8c00), color-mix(in srgb, var(--success, #3a8c00) 60%, #fff));
+  }
+  .tr-hero.fail::before {
+    background: linear-gradient(90deg, var(--danger, #c0392b), color-mix(in srgb, var(--danger, #c0392b) 60%, #fff));
+  }
+
+ 
+  .tr-ring {
+    position: relative;
+    width: 148px; height: 148px;
+    margin: 0 auto 18px;
+  }
+  .tr-ring svg { transform: rotate(-90deg); }
+  .tr-ring-track {
+    fill: none;
+    stroke: var(--surface-2, #f0f3f7);
+    stroke-width: 10;
+  }
+  .tr-ring-fill {
+    fill: none;
+    stroke-width: 10;
+    stroke-linecap: round;
+    stroke-dasharray: 408.4;
+    stroke-dashoffset: 408.4;
+    transition: stroke-dashoffset 1s cubic-bezier(.4,0,.2,1);
+  }
+  .tr-hero.pass .tr-ring-fill { stroke: var(--success, #3a8c00); }
+  .tr-hero.fail .tr-ring-fill { stroke: var(--danger, #c0392b); }
+  .tr-ring-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+  .tr-ring-pct {
+    font-size: 34px;
+    font-weight: 900;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .tr-hero.pass .tr-ring-pct { color: var(--success, #3a8c00); }
+  .tr-hero.fail .tr-ring-pct { color: var(--danger, #c0392b); }
+  .tr-ring-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px; height: 26px;
+    border-radius: 50%;
+  }
+  .tr-hero.pass .tr-ring-icon {
+    background: color-mix(in srgb, var(--success, #3a8c00) 14%, transparent);
+    color: var(--success, #3a8c00);
+  }
+  .tr-hero.fail .tr-ring-icon {
+    background: color-mix(in srgb, var(--danger, #c0392b) 12%, transparent);
+    color: var(--danger, #c0392b);
+  }
+
+  .tr-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 16px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    margin-bottom: 14px;
+  }
+  .tr-hero.pass .tr-status-badge {
+    background: color-mix(in srgb, var(--success, #3a8c00) 12%, transparent);
+    color: var(--success, #3a8c00);
+  }
+  .tr-hero.fail .tr-status-badge {
+    background: color-mix(in srgb, var(--danger, #c0392b) 10%, transparent);
+    color: var(--danger, #c0392b);
+  }
+
+  .tr-hero h1 {
+    font-size: 22px;
+    font-weight: 900;
+    color: var(--text-main, #1a1a2e);
+    margin: 0 0 6px;
+    text-wrap: balance;
+  }
+  .tr-hero-sub {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-muted, #8a9bb0);
+    margin: 0 0 26px;
+    text-wrap: pretty;
+  }
+
+ 
+  .tr-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 26px;
+  }
+  .tr-stat {
+    background: var(--surface-2, #f9f9fb);
+    border: 1px solid var(--border, #e8edf2);
+    border-radius: 14px;
+    padding: 16px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .tr-stat-icon {
+    width: 34px; height: 34px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--accent, #7c6aff) 12%, transparent);
+    color: var(--accent, #7c6aff);
+  }
+  .tr-stat-label {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--text-muted, #8a9bb0);
+  }
+  .tr-stat-value {
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--text-main, #1a1a2e);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+ 
+  .tr-actions {
+    display: flex;
+    gap: 12px;
+  }
+  .tr-btn {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 13px 20px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 900;
+    text-decoration: none;
+    transition: transform .12s, box-shadow .15s, background .15s;
+  }
+  .tr-btn-primary {
+    background: linear-gradient(135deg, var(--accent, #7c6aff), var(--accent-2, #5a4acc));
+    color: #fff;
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--accent, #7c6aff) 30%, transparent);
+  }
+  .tr-btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px color-mix(in srgb, var(--accent, #7c6aff) 40%, transparent);
+    color: #fff;
+  }
+  .tr-btn-secondary {
+    background: var(--surface-2, #f0f3f7);
+    border: 1px solid var(--border, #e8edf2);
+    color: var(--text-main, #4a5568);
+  }
+  .tr-btn-secondary:hover {
+    background: color-mix(in srgb, var(--accent, #7c6aff) 8%, var(--surface-2, #f0f3f7));
+    border-color: var(--accent, #7c6aff);
+    color: var(--accent, #7c6aff);
+  }
+
+ 
+  .tr-card {
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #e8edf2);
+    border-radius: 20px;
+    padding: 28px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.04);
+  }
+  .tr-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .tr-card-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 16px;
+    font-weight: 900;
+    color: var(--text-main, #1a1a2e);
+    margin: 0;
+  }
+  .tr-card-title-icon {
+    width: 34px; height: 34px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--accent, #7c6aff) 12%, transparent);
+    color: var(--accent, #7c6aff);
+  }
+  .tr-legend {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted, #8a9bb0);
+  }
+  .tr-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .tr-legend i {
+    display: inline-block;
+    width: 9px; height: 9px;
+    border-radius: 50%;
+  }
+  .tr-legend .lg-ok i { background: var(--success, #3a8c00); }
+  .tr-legend .lg-bad i { background: var(--danger, #c0392b); }
+
+ 
+  .tr-answer {
+    position: relative;
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    background: var(--surface-2, #f9f9fb);
+    border: 1px solid var(--border, #e8edf2);
+    border-radius: 14px;
+    padding: 16px 18px 16px 22px;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .tr-answer::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; bottom: 0;
+    width: 4px;
+  }
+  .tr-answer.correct {
+    border-color: color-mix(in srgb, var(--success, #3a8c00) 30%, transparent);
+    background: color-mix(in srgb, var(--success, #3a8c00) 5%, var(--surface, #fff));
+  }
+  .tr-answer.correct::before { background: var(--success, #3a8c00); }
+  .tr-answer.wrong {
+    border-color: color-mix(in srgb, var(--danger, #c0392b) 25%, transparent);
+    background: color-mix(in srgb, var(--danger, #c0392b) 4%, var(--surface, #fff));
+  }
+  .tr-answer.wrong::before { background: var(--danger, #c0392b); }
+
+  .tr-answer-icon {
+    flex-shrink: 0;
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .tr-answer.correct .tr-answer-icon {
+    background: color-mix(in srgb, var(--success, #3a8c00) 15%, transparent);
+    color: var(--success, #3a8c00);
+  }
+  .tr-answer.wrong .tr-answer-icon {
+    background: color-mix(in srgb, var(--danger, #c0392b) 12%, transparent);
+    color: var(--danger, #c0392b);
+  }
+
+  .tr-answer-body { flex: 1; min-width: 0; }
+  .tr-q-text {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--text-main, #1a1a2e);
+    margin: 0 0 8px;
+    text-wrap: pretty;
+  }
+  .tr-answer-line {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font-size: 13px;
+    line-height: 1.5;
+    margin-top: 4px;
+  }
+  .tr-answer-line-label {
+    flex-shrink: 0;
+    font-weight: 800;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+  }
+  .tr-user-line { color: var(--text-muted, #5a6478); }
+  .tr-user-line .tr-answer-line-label { color: var(--text-muted, #8a9bb0); }
+  .tr-correct-line { color: var(--success, #3a8c00); font-weight: 700; }
+  .tr-correct-line .tr-answer-line-label { color: var(--success, #3a8c00); }
+
+  .tr-points {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 900;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .tr-answer.correct .tr-points {
+    background: color-mix(in srgb, var(--success, #3a8c00) 13%, transparent);
+    color: var(--success, #3a8c00);
+  }
+  .tr-answer.wrong .tr-points {
+    background: color-mix(in srgb, var(--danger, #c0392b) 10%, transparent);
+    color: var(--danger, #c0392b);
+  }
+
+ 
+  .tr-empty {
+    text-align: center;
+    padding: 48px 20px;
+  }
+  .tr-empty-icon {
+    width: 52px; height: 52px;
+    border-radius: 16px;
+    margin: 0 auto 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface-2, #f0f3f7);
+    color: var(--text-faint, #b0bec8);
+  }
+  .tr-empty p {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-muted, #8a9bb0);
+    margin: 0;
+  }
+
+  @media (max-width: 560px) {
+    .tr-stats { grid-template-columns: 1fr; }
+    .tr-actions { flex-direction: column; }
+    .tr-answer { flex-wrap: wrap; }
+    .tr-points { margin-left: 46px; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="tr-wrap">
+
+  
+  <div class="tr-hero {% if attempt.is_passed %}pass{% else %}fail{% endif %}">
+
+    <div class="tr-ring">
+      <svg width="148" height="148" viewBox="0 0 148 148" aria-hidden="true">
+        <circle class="tr-ring-track" cx="74" cy="74" r="65"></circle>
+        <circle class="tr-ring-fill" id="ringFill" cx="74" cy="74" r="65"></circle>
+      </svg>
+      <div class="tr-ring-center">
+        <span class="tr-ring-pct">{{ attempt.percentage|floatformat:0 }}%</span>
+        <span class="tr-ring-icon">
+          {% if attempt.is_passed %}
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          {% else %}
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          {% endif %}
+        </span>
+      </div>
+    </div>
+
+    <div class="tr-status-badge">
+      {% if attempt.is_passed %}
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+      Тест сдан
+      {% else %}
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+      Тест не сдан
+      {% endif %}
+    </div>
+
+    <h1>{{ attempt.test.title }}</h1>
+    <p class="tr-hero-sub">
+      {% if attempt.is_passed %}
+        Поздравляем! Вы успешно сдали тест!
+      {% else %}
+        К сожалению, вы не набрали проходной балл. Попробуйте ещё раз!
+      {% endif %}
+    </p>
+
+    <div class="tr-stats">
+      <div class="tr-stat">
+        <span class="tr-stat-icon">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        </span>
+        <span class="tr-stat-label">Баллы</span>
+        <span class="tr-stat-value">{{ attempt.score|floatformat:0 }} / {{ attempt.max_score|floatformat:0 }}</span>
+      </div>
+      <div class="tr-stat">
+        <span class="tr-stat-icon">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
+        </span>
+        <span class="tr-stat-label">Процент</span>
+        <span class="tr-stat-value">{{ attempt.percentage|floatformat:0 }}%</span>
+      </div>
+      <div class="tr-stat">
+        <span class="tr-stat-icon">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </span>
+        <span class="tr-stat-label">Время</span>
+        <span class="tr-stat-value">{{ attempt.time_spent|format_time }}</span>
+      </div>
+    </div>
+
+    <div class="tr-actions">
+      {% if attempt.enrollment and attempt.enrollment.course %}
+      <a href="{% url 'students:course_learn' attempt.enrollment.course.id %}" class="tr-btn tr-btn-primary">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        К курсу
+      </a>
+      {% endif %}
+      <a href="{% url 'students:course_catalog' %}" class="tr-btn tr-btn-secondary">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+        Каталог курсов
+      </a>
+    </div>
+  </div>
+
+
+  <div class="tr-card">
+    <div class="tr-card-head">
+      <h2 class="tr-card-title">
+        <span class="tr-card-title-icon">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        </span>
+        Детальный разбор
+      </h2>
+      <div class="tr-legend">
+        <span class="lg-ok"><i></i>Верно</span>
+        <span class="lg-bad"><i></i>Ошибка</span>
+      </div>
+    </div>
+
+    {% for answer in answers %}
+    <div class="tr-answer {% if answer.is_correct %}correct{% else %}wrong{% endif %}">
+      <div class="tr-answer-icon">
+        {% if answer.is_correct %}
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        {% else %}
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        {% endif %}
+      </div>
+
+      <div class="tr-answer-body">
+        <p class="tr-q-text">{{ forloop.counter }}. {{ answer.question.question_text }}</p>
+
+        <div class="tr-answer-line tr-user-line">
+          <span class="tr-answer-line-label">Ваш ответ:</span>
+          <span>
+            {% if answer.question.question_type == 'ordering' %}
+              {{ answer.user_answer|format_ordering_answer }}
+            {% elif answer.question.question_type == 'matching' %}
+              {{ answer.user_answer|format_matching_answer }}
+            {% elif answer.question.question_type == 'fill_blank' %}
+              {{ answer.user_answer|format_fill_blank_answer }}
+            {% else %}
+              {{ answer.user_answer|default:"(не указан)" }}
+            {% endif %}
+          </span>
+        </div>
+
+       
+        {% if show_correct and not answer.is_correct and answer.correct_answer != "Нет правильного ответа" %}
+        <div class="tr-answer-line tr-correct-line">
+          <span class="tr-answer-line-label">Правильный ответ:</span>
+          <span>
+            {% if answer.question.question_type == 'ordering' %}
+              {{ answer.correct_answer|format_ordering_answer }}
+            {% elif answer.question.question_type == 'matching' %}
+              {{ answer.correct_answer|format_matching_answer }}
+            {% elif answer.question.question_type == 'fill_blank' %}
+              {{ answer.correct_answer|format_fill_blank_answer }}
+            {% else %}
+              {{ answer.correct_answer }}
+            {% endif %}
+          </span>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="tr-points">
+        {{ answer.points_earned|default:0 }} / {{ answer.points_max|default:answer.question.points }} бал.
+      </div>
+    </div>
+    {% empty %}
+    <div class="tr-empty">
+      <div class="tr-empty-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </div>
+      <p>Нет данных об ответах</p>
+    </div>
+    {% endfor %}
+  </div>
+
+</div>
+
+<script>
+  (function() {
+   
+    var ring = document.getElementById('ringFill');
+    if (!ring) return;
+    var pct = {{ attempt.percentage|floatformat:0|default:0 }};
+    pct = Math.max(0, Math.min(100, pct));
+    var circumference = 2 * Math.PI * 65; // r = 65
+    requestAnimationFrame(function() {
+      setTimeout(function() {
+        ring.style.strokeDashoffset = (circumference * (1 - pct / 100)).toFixed(1);
+      }, 150);
+    });
+  })();
+</script>
+{% endblock %}

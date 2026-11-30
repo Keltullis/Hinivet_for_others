@@ -1,0 +1,366 @@
+<style>
+    .vw-wrap { margin-top: 1.5rem; }
+    .vw-label {
+        display: block;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text-muted);
+        margin-bottom: 6px;
+        text-transform: uppercase;
+        letter-spacing: .05em;
+    }
+    .vw-hint {
+        font-size: 12px;
+        color: var(--text-muted);
+        font-weight: 600;
+        margin-bottom: 12px;
+    }
+    .vw-search-wrap { position: relative; margin-bottom: 12px; }
+    .vw-input {
+        width: 100%;
+        padding: 10px 14px;
+        background: var(--surface-2);
+        border: 1.5px solid var(--border);
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-main);
+        outline: none;
+        font-family: 'Nunito', sans-serif;
+        transition: border-color .15s, box-shadow .15s;
+        box-sizing: border-box;
+    }
+    .vw-input:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .vw-input::placeholder { color: var(--text-faint); }
+    .vw-input-sm { padding: 8px 12px; font-size: 13px; }
+
+    .vw-dropdown {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0; right: 0;
+        z-index: 30;
+        margin-top: 4px;
+        background: var(--surface);
+        border: 1.5px solid var(--border);
+        border-radius: 10px;
+        max-height: 240px;
+        overflow-y: auto;
+        box-shadow: 0 8px 24px rgba(0,0,0,.18);
+    }
+    .vw-dropdown-item {
+        padding: 10px 14px;
+        cursor: pointer;
+        border-bottom: 1px solid var(--border);
+        font-size: 13px;
+        color: var(--text-main);
+        transition: background .1s;
+    }
+    .vw-dropdown-item:last-child { border-bottom: none; }
+    .vw-dropdown-item:hover { background: var(--accent-softer); }
+    .vw-dropdown-item .vw-dropdown-trans {
+        color: var(--text-muted);
+        font-size: 12px;
+        margin-left: 8px;
+    }
+
+    .vw-quick-add {
+        background: var(--surface-2);
+        border: 1.5px solid var(--border);
+        border-radius: 12px;
+        padding: 14px;
+        margin-bottom: 12px;
+    }
+    .vw-grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-bottom: 8px;
+    }
+    .vw-select {
+        width: 100%;
+        padding: 8px 12px;
+        background: var(--surface-2);
+        border: 1.5px solid var(--border);
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-main);
+        font-family: 'Nunito', sans-serif;
+        outline: none;
+        cursor: pointer;
+        box-sizing: border-box;
+    }
+    .vw-select:focus { border-color: var(--accent); }
+
+    .vw-btn-add {
+        width: 100%;
+        padding: 10px;
+        background: var(--accent);
+        border: none;
+        border-radius: 10px;
+        color: #fff;
+        font-weight: 800;
+        font-size: 13px;
+        cursor: pointer;
+        font-family: 'Nunito', sans-serif;
+        transition: background .15s, box-shadow .15s;
+    }
+    .vw-btn-add:hover {
+        background: color-mix(in srgb, var(--accent) 85%, black);
+        box-shadow: 0 4px 14px rgba(124,106,255,.3);
+    }
+    .vw-error {
+        color: var(--danger-text);
+        font-size: 12px;
+        font-weight: 600;
+        margin-top: 6px;
+        display: none;
+    }
+
+    .vw-word-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: var(--surface);
+        border: 1.5px solid var(--border);
+        border-radius: 10px;
+        padding: 10px 12px;
+        transition: border-color .15s, box-shadow .15s;
+    }
+    .vw-word-row:hover {
+        border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+        box-shadow: 0 2px 8px rgba(124,106,255,.07);
+    }
+    .vw-word-info { flex: 1; min-width: 0; }
+    .vw-word-main {
+        font-weight: 800;
+        font-size: 14px;
+        color: var(--text-main);
+    }
+    .vw-word-trans {
+        font-size: 12px;
+        color: var(--text-muted);
+        margin-top: 1px;
+        font-weight: 600;
+    }
+    .vw-word-transcr {
+        font-size: 12px;
+        color: var(--text-faint);
+        font-weight: 600;
+        margin-left: 6px;
+    }
+    .vw-btn-remove {
+        background: none;
+        border: none;
+        cursor: pointer;
+        color: var(--text-faint);
+        padding: 4px 6px;
+        border-radius: 6px;
+        font-size: 16px;
+        line-height: 1;
+        transition: color .15s, background .15s;
+        font-family: 'Nunito', sans-serif;
+    }
+    .vw-btn-remove:hover {
+        color: var(--danger-text);
+        background: var(--danger-soft);
+    }
+    .vw-empty {
+        color: var(--text-faint);
+        font-size: 13px;
+        font-weight: 600;
+        text-align: center;
+        padding: 16px 0;
+    }
+</style>
+
+<div class="vw-wrap">
+    <label class="vw-label">Словарь упражнения</label>
+    <p class="vw-hint">Слова автоматически добавятся в личный словарь студента, когда он откроет это упражнение.</p>
+
+    <div class="vw-search-wrap">
+        <input type="text" id="vw-search" autocomplete="off"
+               placeholder="Поиск слова в общей базе..."
+               class="vw-input">
+        <div id="vw-search-results" class="vw-dropdown"></div>
+    </div>
+
+    <div class="vw-quick-add">
+        <div class="vw-grid-2">
+            <input type="text" id="vw-word" placeholder="Слово *" class="vw-input vw-input-sm">
+            <input type="text" id="vw-translation" placeholder="Перевод *" class="vw-input vw-input-sm">
+        </div>
+        <div class="vw-grid-2">
+            <input type="text" id="vw-transcription" placeholder="Транскрипция" class="vw-input vw-input-sm">
+            <select id="vw-pos" class="vw-select">
+                <option value="noun">Существительное</option>
+                <option value="verb">Глагол</option>
+                <option value="adjective">Прилагательное</option>
+                <option value="adverb">Наречие</option>
+                <option value="preposition">Предлог</option>
+                <option value="phrase">Фраза</option>
+                <option value="other">Другое</option>
+            </select>
+        </div>
+        <button type="button" id="vw-add-btn" class="vw-btn-add">+ Добавить слово</button>
+        <div id="vw-error" class="vw-error"></div>
+    </div>
+
+    <div id="vw-list" style="display:flex;flex-direction:column;gap:6px"></div>
+    <div id="vw-empty" class="vw-empty">Пока не добавлено ни одного слова</div>
+
+    <div id="vw-hidden-inputs"></div>
+</div>
+
+<script>
+(function () {
+    const csrftoken = (function () {
+        const m = document.cookie.match(/csrftoken=([^;]+)/);
+        return m ? m[1] : '';
+    })();
+
+    const listEl = document.getElementById('vw-list');
+    const emptyEl = document.getElementById('vw-empty');
+    const hiddenEl = document.getElementById('vw-hidden-inputs');
+    const errorEl = document.getElementById('vw-error');
+    const searchEl = document.getElementById('vw-search');
+    const resultsEl = document.getElementById('vw-search-results');
+
+    const addUrl = "{% url 'vocabulary:add_word' %}";
+    const searchUrl = "{% url 'vocabulary:search_words' %}";
+
+    let attached = {};
+
+    function esc(s) {
+        return (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function render() {
+        const ids = Object.keys(attached);
+        emptyEl.style.display = ids.length ? 'none' : 'block';
+        listEl.innerHTML = '';
+        hiddenEl.innerHTML = '';
+        ids.forEach(function (id) {
+            const w = attached[id];
+            const row = document.createElement('div');
+            row.className = 'vw-word-row';
+            row.innerHTML =
+                '<div class="vw-word-info">' +
+                  '<div class="vw-word-main">' + esc(w.word) +
+                    (w.transcription ? '<span class="vw-word-transcr">' + esc(w.transcription) + '</span>' : '') +
+                  '</div>' +
+                  '<div class="vw-word-trans">' + esc(w.translation) + '</div>' +
+                '</div>' +
+                '<button type="button" data-id="' + id + '" class="vw-btn-remove" title="Удалить">&times;</button>';
+            listEl.appendChild(row);
+
+            const inp = document.createElement('input');
+            inp.type = 'hidden';
+            inp.name = 'words[]';
+            inp.value = id;
+            hiddenEl.appendChild(inp);
+        });
+
+        listEl.querySelectorAll('.vw-btn-remove').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                delete attached[btn.dataset.id];
+                render();
+            });
+        });
+    }
+
+    function addWord(w) {
+        attached[w.id] = w;
+        render();
+    }
+
+    document.getElementById('vw-add-btn').addEventListener('click', function () {
+        errorEl.style.display = 'none';
+        const payload = {
+            word: document.getElementById('vw-word').value.trim(),
+            translation: document.getElementById('vw-translation').value.trim(),
+            transcription: document.getElementById('vw-transcription').value.trim(),
+            part_of_speech: document.getElementById('vw-pos').value,
+        };
+        if (!payload.word || !payload.translation) {
+            errorEl.textContent = 'Укажите слово и перевод.';
+            errorEl.style.display = 'block';
+            return;
+        }
+        fetch(addUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrftoken },
+            body: JSON.stringify(payload)
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+            if (data.success) {
+                addWord(data.word);
+                document.getElementById('vw-word').value = '';
+                document.getElementById('vw-translation').value = '';
+                document.getElementById('vw-transcription').value = '';
+            } else {
+                errorEl.textContent = data.error || 'Ошибка добавления.';
+                errorEl.style.display = 'block';
+            }
+        })
+        .catch(function () {
+            errorEl.textContent = 'Ошибка сети.';
+            errorEl.style.display = 'block';
+        });
+    });
+
+    let searchTimer = null;
+    searchEl.addEventListener('input', function () {
+        clearTimeout(searchTimer);
+        const q = searchEl.value.trim();
+        if (!q) { resultsEl.style.display = 'none'; return; }
+        searchTimer = setTimeout(function () {
+            fetch(searchUrl + '?q=' + encodeURIComponent(q))
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                resultsEl.innerHTML = '';
+                if (!data.results.length) { resultsEl.style.display = 'none'; return; }
+                data.results.forEach(function (w) {
+                    if (attached[w.id]) return;
+                    const item = document.createElement('div');
+                    item.className = 'vw-dropdown-item';
+                    item.innerHTML =
+                        '<span style="font-weight:800">' + esc(w.word) + '</span>' +
+                        '<span class="vw-dropdown-trans">' + esc(w.translation) + '</span>';
+                    item.addEventListener('click', function () {
+                        addWord(w);
+                        searchEl.value = '';
+                        resultsEl.style.display = 'none';
+                    });
+                    resultsEl.appendChild(item);
+                });
+                resultsEl.style.display = 'block';
+            });
+        }, 250);
+    });
+
+    document.addEventListener('click', function (e) {
+        if (!resultsEl.contains(e.target) && e.target !== searchEl) {
+            resultsEl.style.display = 'none';
+        }
+    });
+
+    {% if attached_words %}
+    {% for w in attached_words %}
+    addWord({
+        id: {{ w.id }},
+        word: "{{ w.word|escapejs }}",
+        translation: "{{ w.translation|escapejs }}",
+        transcription: "{{ w.transcription|escapejs }}"
+    });
+    {% endfor %}
+    {% endif %}
+
+    render();
+})();
+</script>

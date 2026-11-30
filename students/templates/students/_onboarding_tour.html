@@ -1,0 +1,372 @@
+{% load static %}
+{% if show_onboarding %}
+<div id="ob-tour"
+     data-show="1"
+     data-complete-url="{% url 'students:complete_onboarding' %}"
+     data-csrf="{{ csrf_token }}">
+
+  <div id="ob-backdrop"></div>
+
+  <div id="ob-spotlight"></div>
+
+  <div id="ob-card" role="dialog" aria-modal="true" aria-labelledby="ob-title">
+    <span id="ob-badge">Шаг 1</span>
+
+    <div id="ob-img-wrap">
+      <img id="ob-img" src="{% static 'img/clue.jpeg' %}" alt="Coala">
+    </div>
+
+    <h3 id="ob-title"></h3>
+    <p id="ob-text"></p>
+
+    <div id="ob-actions">
+      <button type="button" id="ob-skip">Пропустить</button>
+      <button type="button" id="ob-next">Далее</button>
+    </div>
+
+    <span id="ob-arrow" class="ob-arrow"></span>
+  </div>
+</div>
+
+<style>
+  #ob-tour { position: fixed; inset: 0; z-index: 9999; display: none; }
+  #ob-tour.active { display: block; }
+
+  #ob-backdrop {
+    position: fixed; inset: 0;
+    background: rgba(20, 18, 40, .62);
+    backdrop-filter: blur(1px);
+  }
+
+  #ob-spotlight {
+    position: absolute;
+    border-radius: 14px;
+    box-shadow: 0 0 0 3px #7c6aff, 0 0 0 9999px rgba(20, 18, 40, .62);
+    transition: top .35s cubic-bezier(.4,0,.2,1),
+                left .35s cubic-bezier(.4,0,.2,1),
+                width .35s cubic-bezier(.4,0,.2,1),
+                height .35s cubic-bezier(.4,0,.2,1);
+    pointer-events: none;
+    display: none;
+  }
+
+  
+  .ob-locked { overflow: hidden !important; }
+
+  #ob-card {
+    position: absolute;
+    width: 310px;
+    max-width: calc(100vw - 28px);
+    background: #fff;
+    border-radius: 20px;
+    padding: 22px 22px 18px;
+    box-shadow: 0 24px 64px rgba(20, 18, 40, .35);
+    transition: top .3s ease, left .3s ease;
+  }
+
+ 
+  #ob-card.ob-welcome {
+    width: 420px;
+    padding: 34px 34px 28px;
+    border-radius: 26px;
+    text-align: center;
+  }
+  #ob-card.ob-welcome #ob-title { font-size: 24px; text-align: center; margin-bottom: 10px; }
+  #ob-card.ob-welcome #ob-text { font-size: 15px; line-height: 1.6; text-align: center; margin-bottom: 22px; }
+  #ob-card.ob-welcome #ob-next { padding: 13px 30px; font-size: 15px; }
+
+  #ob-badge {
+    position: absolute;
+    top: -12px; right: 16px;
+    background: #7c6aff;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 5px 12px;
+    border-radius: 20px;
+    box-shadow: 0 4px 12px rgba(124, 106, 255, .4);
+    white-space: nowrap;
+  }
+
+  #ob-img-wrap {
+    display: none;
+    justify-content: center;
+    margin-bottom: 18px;
+  }
+  #ob-img {
+    width: 170px;
+    height: auto;
+    object-fit: contain;
+  }
+
+  #ob-title {
+    font-size: 17px;
+    font-weight: 900;
+    color: #1a1a2e;
+    margin: 0 0 6px;
+    text-align: left;
+  }
+  #ob-text {
+    font-size: 13px;
+    line-height: 1.55;
+    color: #6b7a90;
+    font-weight: 600;
+    margin: 0 0 16px;
+    text-align: left;
+  }
+
+  #ob-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  #ob-skip {
+    background: none;
+    border: none;
+    color: #b0bec8;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 6px;
+  }
+  #ob-skip:hover { color: #8a9bb0; }
+  #ob-next {
+    background: #7c6aff;
+    color: #fff;
+    border: none;
+    font-size: 13px;
+    font-weight: 800;
+    padding: 10px 22px;
+    border-radius: 12px;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #4d3cb7;
+    transition: transform .1s;
+  }
+  #ob-next:active { transform: translateY(2px); box-shadow: 0 2px 0 #4d3cb7; }
+
+  .ob-arrow { position: absolute; width: 0; height: 0; display: none; }
+  .ob-arrow-left {
+    left: -10px;
+    border-top: 10px solid transparent;
+    border-bottom: 10px solid transparent;
+    border-right: 10px solid #fff;
+  }
+  .ob-arrow-right {
+    right: -10px;
+    border-top: 10px solid transparent;
+    border-bottom: 10px solid transparent;
+    border-left: 10px solid #fff;
+  }
+  .ob-arrow-top {
+    top: -10px;
+    border-left: 10px solid transparent;
+    border-right: 10px solid transparent;
+    border-bottom: 10px solid #fff;
+  }
+</style>
+
+<script>
+(function () {
+  var tourEl = document.getElementById('ob-tour');
+  if (!tourEl || tourEl.dataset.show !== '1') return;
+
+  var completeUrl = tourEl.dataset.completeUrl;
+  var csrf = tourEl.dataset.csrf;
+
+  var backdrop  = document.getElementById('ob-backdrop');
+  var spot      = document.getElementById('ob-spotlight');
+  var card      = document.getElementById('ob-card');
+  var badge     = document.getElementById('ob-badge');
+  var imgWrap   = document.getElementById('ob-img-wrap');
+  var titleEl   = document.getElementById('ob-title');
+  var textEl    = document.getElementById('ob-text');
+  var nextBtn   = document.getElementById('ob-next');
+  var skipBtn   = document.getElementById('ob-skip');
+  var arrow     = document.getElementById('ob-arrow');
+
+  var sidebar = document.getElementById('sidebar');
+
+  var scrollEl = (sidebar && sidebar.querySelector('.sidebar-content')) || sidebar;
+  var mobileOverlay = document.getElementById('mobileOverlay');
+  function isMobile() { return window.innerWidth < 1024; }
+
+  var steps = [
+    {
+      type: 'welcome',
+      title: 'Привет! 🐨',
+      text: 'Давай я быстренько покажу, как тут всё устроено — это займёт меньше минуты. Поехали!'
+    },
+    {
+      sel: '[data-tour="stats"]',
+      title: 'Твоя статистика',
+      text: 'Здесь твой уровень и шкала опыта (XP), серия дней подряд 🔥 и количество наград 🏆. Занимайся каждый день, чтобы серия не прерывалась!'
+    },
+    {
+      sel: '[data-tour="catalog"]',
+      title: 'Каталог курсов',
+      text: 'Это страница со списком всех открытых курсов. Выбирай любой и записывайся в один клик.'
+    },
+    {
+      sel: '[data-tour="code"]',
+      title: 'Ввести код',
+      text: 'Раздел для приватных курсов. Если преподаватель дал тебе специальный код доступа — вводи его здесь.'
+    },
+    {
+      sel: '[data-tour="vocab"]',
+      title: 'Мой словарь',
+      text: 'Слова из упражнений автоматически собираются сюда. Повторяй их, чтобы запомнить надолго.'
+    },
+    {
+      sel: '[data-tour="materials"]',
+      title: 'Учебные материалы',
+      text: 'Страница с бесплатными учебными материалами, доступная всем: файлы, документы и полезности.'
+    },
+    {
+      sel: '[data-tour="profile"]',
+      title: 'Профиль',
+      text: 'Здесь твои данные, аватар и описание о себе. Заполни профиль - и получишь первые награды!'
+    }
+  ];
+
+  var i = 0;
+
+  function openSidebarIfNeeded() {
+    if (isMobile() && sidebar && !sidebar.classList.contains('open')) {
+      sidebar.classList.add('open');
+      if (mobileOverlay) mobileOverlay.classList.remove('show');
+    }
+  }
+
+  function render() {
+    var step = steps[i];
+    badge.textContent = 'Шаг ' + (i + 1) + ' из ' + steps.length;
+    titleEl.textContent = step.title;
+    textEl.textContent = step.text;
+    nextBtn.textContent = (i === steps.length - 1) ? 'Готово' : 'Далее';
+
+    if (step.type === 'welcome') {
+      card.classList.add('ob-welcome');
+      imgWrap.style.display = 'flex';
+      backdrop.style.display = 'block';
+      spot.style.display = 'none';
+      arrow.style.display = 'none';
+      card.style.top = '50%';
+      card.style.left = '50%';
+      card.style.transform = 'translate(-50%, -50%)';
+      return;
+    }
+
+    card.classList.remove('ob-welcome');
+    imgWrap.style.display = 'none';
+    backdrop.style.display = 'none';
+    card.style.transform = 'none';
+
+    var el = document.querySelector(step.sel);
+    if (!el) {
+   
+      i++;
+      if (i >= steps.length) { finish(); } else { render(); }
+      return;
+    }
+
+    openSidebarIfNeeded();
+    scrollSidebarToEl(el);
+
+    
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        var r = el.getBoundingClientRect();
+        var pad = 6;
+        spot.style.display = 'block';
+        spot.style.top = (r.top - pad) + 'px';
+        spot.style.left = (r.left - pad) + 'px';
+        spot.style.width = (r.width + pad * 2) + 'px';
+        spot.style.height = (r.height + pad * 2) + 'px';
+        positionCard(r);
+      });
+    });
+  }
+
+
+  function scrollSidebarToEl(el) {
+    if (!scrollEl) return;
+    var cRect = scrollEl.getBoundingClientRect();
+    var eRect = el.getBoundingClientRect();
+    var delta = (eRect.top - cRect.top) - (scrollEl.clientHeight - eRect.height) / 2;
+    var target = scrollEl.scrollTop + delta;
+    var max = scrollEl.scrollHeight - scrollEl.clientHeight;
+    scrollEl.scrollTop = Math.max(0, Math.min(target, max));
+  }
+
+  function positionCard(r) {
+    var cw = card.offsetWidth;
+    var ch = card.offsetHeight;
+    var gap = 18;
+    var vw = window.innerWidth;
+    var vh = window.innerHeight;
+    var left, top, side;
+
+    if (r.right + gap + cw <= vw - 8) {
+      left = r.right + gap; side = 'left';
+    } else if (r.left - gap - cw >= 8) {
+      left = r.left - gap - cw; side = 'right';
+    } else {
+      left = Math.min(Math.max(8, r.left + r.width / 2 - cw / 2), vw - cw - 8);
+      top = r.bottom + gap; side = 'top';
+    }
+
+    if (side === 'left' || side === 'right') {
+      top = r.top + r.height / 2 - ch / 2;
+    }
+    top = Math.min(Math.max(8, top), vh - ch - 8);
+
+    card.style.left = left + 'px';
+    card.style.top = top + 'px';
+
+    arrow.style.display = 'block';
+    arrow.className = 'ob-arrow ob-arrow-' + side;
+    if (side === 'left' || side === 'right') {
+      var ay = (r.top + r.height / 2) - top;
+      arrow.style.top = Math.min(Math.max(16, ay), ch - 16) + 'px';
+      arrow.style.left = '';
+    } else {
+      var ax = (r.left + r.width / 2) - left;
+      arrow.style.left = Math.min(Math.max(16, ax), cw - 16) + 'px';
+      arrow.style.top = '';
+    }
+  }
+
+  function next() {
+    if (i >= steps.length - 1) { finish(); }
+    else { i++; render(); }
+  }
+
+  function finish() {
+    tourEl.classList.remove('active');
+    document.body.style.overflow = '';
+    if (scrollEl) scrollEl.classList.remove('ob-locked');
+    if (completeUrl) {
+      try {
+        fetch(completeUrl, {
+          method: 'POST',
+          headers: { 'X-CSRFToken': csrf },
+          credentials: 'same-origin'
+        });
+      } catch (e) { /* no-op */ }
+    }
+  }
+
+  nextBtn.addEventListener('click', next);
+  skipBtn.addEventListener('click', finish);
+  window.addEventListener('resize', function () {
+    if (tourEl.classList.contains('active')) render();
+  });
+
+  tourEl.classList.add('active');
+  document.body.style.overflow = 'hidden';
+  if (scrollEl) scrollEl.classList.add('ob-locked');
+  render();
+})();
+</script>
+{% endif %}

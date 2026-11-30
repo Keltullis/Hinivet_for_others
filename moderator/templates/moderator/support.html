@@ -1,0 +1,95 @@
+{% extends 'moderator/base.html' %}
+
+{% block title %}Тех. поддержка{% endblock %}
+
+{% block content %}
+<h1 class="mod-page-title">Тех. поддержка</h1>
+<p class="mod-page-sub">Обращения преподавателей. Отвечайте каждому лично — они видят вас как «Тех. поддержка».</p>
+
+<div class="mod-grid" style="grid-template-columns:1fr; max-width:960px">
+
+  <div class="mod-card">
+    <h3>Аватар поддержки</h3>
+    <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap">
+      <div style="width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,#5b8cff,#7c6aff);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0">
+        {% if support_settings.avatar_url %}
+        <img src="{{ support_settings.avatar_url }}" alt="Аватар поддержки" style="width:100%;height:100%;object-fit:cover">
+        {% else %}
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+        {% endif %}
+      </div>
+      <form method="post" action="{% url 'moderator:support_avatar' %}" enctype="multipart/form-data" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        {% csrf_token %}
+        <input type="file" name="avatar" accept="image/*" class="mod-input" style="padding:7px 10px">
+        <button type="submit" class="mod-btn">Сохранить</button>
+        {% if support_settings.avatar_url %}
+        <button type="submit" name="remove_avatar" value="1" class="mod-btn mod-btn-danger">Удалить</button>
+        {% endif %}
+      </form>
+    </div>
+    <p class="muted" style="font-size:12px;margin-top:10px">
+      Этот аватар видят преподаватели в чате поддержки. Ваш статус (онлайн/оффлайн) определяется автоматически по активности в панели модератора.
+    </p>
+  </div>
+
+  <div class="mod-card">
+    <h3>Диалоги с преподавателями</h3>
+    {% if rooms_data %}
+    <table class="mod-table">
+      <thead>
+        <tr>
+          <th>Преподаватель</th>
+          <th>Последнее сообщение</th>
+          <th>Когда</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in rooms_data %}
+        <tr>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px">
+              {% if item.teacher.avatar %}
+              <img src="{{ item.teacher.avatar.url }}" alt="" class="avatar-sm">
+              {% else %}
+              <span class="avatar-sm" style="display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;color:var(--accent)">{{ item.teacher.username|slice:":1"|upper }}</span>
+              {% endif %}
+              <div>
+                <div style="font-weight:700">{{ item.teacher.get_full_name|default:item.teacher.username }}</div>
+                <div class="muted" style="font-size:11px">@{{ item.teacher.username }}</div>
+              </div>
+              {% if item.unread %}
+              <span class="badge badge-red">{{ item.unread }} нов.</span>
+              {% endif %}
+            </div>
+          </td>
+          <td style="max-width:320px">
+            {% if item.last_message %}
+            <span class="muted" style="font-size:12px">
+              {% if item.last_message.sender_id == item.teacher.pk %}{{ item.teacher.first_name|default:item.teacher.username }}:{% else %}Вы:{% endif %}
+            </span>
+            {% if item.last_message.content %}{{ item.last_message.content|truncatechars:70 }}
+            {% elif item.last_message.message_type == 'image' %}📷 Изображение
+            {% elif item.last_message.message_type == 'file' %}📎 Файл
+            {% else %}—{% endif %}
+            {% else %}
+            <span class="muted">Нет сообщений</span>
+            {% endif %}
+          </td>
+          <td class="muted" style="white-space:nowrap">
+            {% if item.last_message %}{{ item.last_message.created_at|date:"d.m.Y H:i" }}{% else %}—{% endif %}
+          </td>
+          <td style="text-align:right">
+            <a href="{% url 'moderator:support_room' item.room.pk %}" class="mod-btn" style="padding:7px 14px">Открыть</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="muted" style="padding:20px 0;text-align:center">Обращений пока нет. Чаты появятся, когда преподаватели откроют раздел «Чаты».</p>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

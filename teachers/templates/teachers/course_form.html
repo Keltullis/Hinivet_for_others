@@ -1,0 +1,398 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+{% load static %}
+
+{% block title %}{% if course %}Редактировать курс{% else %}Создать курс{% endif %}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .cf-wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+
+  
+    .cf-steps {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 16px 20px;
+    }
+    .cf-step { display: flex; align-items: center; gap: 10px; }
+    .cf-step-num {
+        width: 34px; height: 34px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 15px; font-weight: 800; flex-shrink: 0;
+    }
+    .cf-step-num.active   { background: var(--accent); color: #fff; }
+    .cf-step-num.inactive { background: var(--track); color: var(--text-muted); }
+    .cf-step-label { font-size: 14px; font-weight: 700; }
+    .cf-step-label.active   { color: var(--text-main); }
+    .cf-step-label.inactive { color: var(--text-faint); }
+    .cf-step-arrow { color: var(--border); margin: 0 4px; }
+
+    .cf-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        overflow: hidden;
+    }
+    .cf-body { padding: 28px; display: flex; flex-direction: column; gap: 26px; }
+
+    .cf-label {
+        display: block;
+        font-size: 15px;
+        font-weight: 800;
+        color: var(--text-main);
+        margin-bottom: 4px;
+    }
+    .cf-hint { font-size: 14px; color: var(--text-muted); font-weight: 600; margin-bottom: 10px; line-height: 1.5; }
+
+    .cf-input {
+        width: 100%;
+        padding: 14px 16px;
+        background: var(--surface-2);
+        border: 2px solid var(--border);
+        border-radius: 12px;
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--text-main);
+        outline: none;
+        transition: border-color .15s, background .15s;
+        font-family: 'Nunito', sans-serif;
+        box-sizing: border-box;
+    }
+    .cf-input:focus { border-color: var(--accent); background: var(--surface); }
+    .cf-input::placeholder { color: var(--text-faint); }
+    textarea.cf-input { resize: vertical; min-height: 110px; line-height: 1.5; }
+
+    .cf-error { margin-top: 6px; font-size: 14px; color: var(--danger-text); font-weight: 700; }
+
+   
+    .cf-visibility { display: flex; flex-direction: column; gap: 10px; }
+    .cf-vis-card {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        padding: 16px 18px;
+        background: var(--surface-2);
+        border: 2px solid var(--border);
+        border-radius: 14px;
+        cursor: pointer;
+        transition: border-color .15s, background .15s;
+    }
+    .cf-vis-card:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+    .cf-vis-card.selected { border-color: var(--accent); background: var(--accent-softer); }
+    .cf-vis-card input[type="radio"] {
+        width: 20px; height: 20px;
+        accent-color: var(--accent);
+        margin-top: 2px;
+        flex-shrink: 0;
+        cursor: pointer;
+    }
+    .cf-vis-title { font-size: 15px; font-weight: 800; color: var(--text-main); }
+    .cf-vis-desc  { font-size: 14px; color: var(--text-muted); font-weight: 600; margin-top: 2px; line-height: 1.5; }
+
+    .cf-dropzone {
+        position: relative;
+        border: 2px dashed var(--border);
+        border-radius: 14px;
+        padding: 32px;
+        text-align: center;
+        cursor: pointer;
+        transition: border-color .15s, background .15s;
+    }
+    .cf-dropzone:hover { border-color: var(--accent); background: var(--accent-softer); }
+
+    .cf-footer {
+        padding: 18px 28px;
+        background: var(--surface-2);
+        border-top: 1px solid var(--border);
+        display: flex;
+        gap: 12px;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+    }
+    .cf-btn-primary {
+        padding: 14px 28px;
+        background: var(--accent);
+        color: #fff;
+        border: none;
+        border-radius: 12px;
+        font-size: 16px;
+        font-weight: 800;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: background .15s;
+        font-family: 'Nunito', sans-serif;
+    }
+    .cf-btn-primary:hover { background: var(--accent-dark, #4d3cb7); }
+    .cf-btn-secondary {
+        padding: 14px 24px;
+        background: var(--surface);
+        color: var(--text-secondary);
+        border: 2px solid var(--border);
+        border-radius: 12px;
+        font-size: 16px;
+        font-weight: 800;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        transition: background .15s;
+        font-family: 'Nunito', sans-serif;
+    }
+    .cf-btn-secondary:hover { background: var(--track); color: var(--text-main); }
+
+    .cf-infobox {
+        display: flex;
+        gap: 14px;
+        padding: 16px 18px;
+        background: var(--blue-soft);
+        border: 1px solid color-mix(in srgb, var(--blue-text, #1c7dbf) 30%, transparent);
+        border-radius: 14px;
+        align-items: flex-start;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="cf-wrap">
+
+    
+    <div class="cf-steps" aria-label="Шаги создания курса">
+        <div class="cf-step">
+            <div class="cf-step-num active">1</div>
+            <span class="cf-step-label active">О курсе</span>
+        </div>
+        <span class="cf-step-arrow">&#8594;</span>
+        <div class="cf-step">
+            <div class="cf-step-num inactive">2</div>
+            <span class="cf-step-label inactive">Модули и уроки</span>
+        </div>
+        <span class="cf-step-arrow">&#8594;</span>
+        <div class="cf-step">
+            <div class="cf-step-num inactive">3</div>
+            <span class="cf-step-label inactive">Публикация</span>
+        </div>
+    </div>
+
+    <div>
+        <a href="{% url 'teachers:course_list' %}"
+           style="display:inline-flex;align-items:center;gap:6px;color:var(--text-muted);font-weight:700;font-size:14px;text-decoration:none;margin-bottom:10px">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+            Назад к моим курсам
+        </a>
+        <h1 style="font-size:28px;font-weight:900;color:var(--text-main)">{% if course %}Редактировать курс{% else %}Создать новый курс{% endif %}</h1>
+        <p style="color:var(--text-muted);font-weight:600;font-size:15px;margin-top:6px;line-height:1.5">
+            {% if course %}Измените название, описание или доступ к курсу.{% else %}Заполните три простых поля — уроки и материалы вы добавите на следующем шаге.{% endif %}
+        </p>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="cf-card">
+        {% csrf_token %}
+
+        <div class="cf-body">
+
+          
+            <div>
+                <label for="id_title" class="cf-label">1. Как называется ваш курс? <span style="color:var(--danger-text)">*</span></label>
+                <p class="cf-hint">Это название увидят студенты в списке курсов.</p>
+                <input type="text" name="title" id="id_title" value="{{ form.title.value|default:'' }}" required
+                       class="cf-input" placeholder="Например: Английский для начинающих">
+                {% if form.title.errors %}<p class="cf-error">{{ form.title.errors.0 }}</p>{% endif %}
+            </div>
+
+          
+            <div>
+                <label for="id_description" class="cf-label">2. О чём этот курс?</label>
+                <p class="cf-hint">Напишите 2&#8211;3 предложения: чему научатся студенты. Можно заполнить позже.</p>
+                <textarea name="description" id="id_description" rows="4" class="cf-input"
+                          placeholder="Например: На этом курсе мы выучим базовые слова и фразы, научимся представляться и вести простой разговор.">{{ form.description.value|default:'' }}</textarea>
+                {% if form.description.errors %}<p class="cf-error">{{ form.description.errors.0 }}</p>{% endif %}
+            </div>
+
+          
+            <div>
+                <span class="cf-label">3. Кто сможет записаться на курс?</span>
+                <p class="cf-hint">Этот выбор можно изменить в любой момент.</p>
+                <div class="cf-visibility" id="visibilityCards">
+                    <label class="cf-vis-card" data-value="draft">
+                        <input type="radio" name="visibility" value="draft"
+                               {% if form.visibility.value == 'draft' or not form.visibility.value %}checked{% endif %}>
+                        <div>
+                            <p class="cf-vis-title">Пока никто — я ещё работаю над курсом</p>
+                            <p class="cf-vis-desc">Курс будет виден только вам. Когда всё будет готово, вы нажмёте «Опубликовать».</p>
+                        </div>
+                    </label>
+                    <label class="cf-vis-card" data-value="public">
+                        <input type="radio" name="visibility" value="public"
+                               {% if form.visibility.value == 'public' %}checked{% endif %}>
+                        <div>
+                            <p class="cf-vis-title">Все студенты платформы</p>
+                            <p class="cf-vis-desc">Курс появится в общем каталоге, записаться сможет любой студент.</p>
+                        </div>
+                    </label>
+                    <label class="cf-vis-card" data-value="private">
+                        <input type="radio" name="visibility" value="private"
+                               {% if form.visibility.value == 'private' %}checked{% endif %}>
+                        <div>
+                            <p class="cf-vis-title">Только мои студенты — по коду</p>
+                            <p class="cf-vis-desc">Мы автоматически создадим код доступа. Вы отправите его своим студентам, и только они смогут записаться.</p>
+                            {% if course and course.access_code %}
+                            <p class="cf-vis-desc" style="margin-top:6px">Ваш код: <strong style="color:var(--accent);letter-spacing:.15em">{{ course.access_code }}</strong></p>
+                            {% endif %}
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+          
+            <div>
+                <span class="cf-label">4. Как студенты будут проходить курс?</span>
+                <p class="cf-hint">Определяет, какие задания доступны студенту. Можно изменить в любой момент — прогресс студентов не пострадает.</p>
+                <div class="cf-visibility" id="unlockCards">
+                    <label class="cf-vis-card" data-value="sequential">
+                        <input type="radio" name="unlock_mode" value="sequential"
+                               {% if form.unlock_mode.value == 'sequential' or not form.unlock_mode.value %}checked{% endif %}>
+                        <div>
+                            <p class="cf-vis-title">Строго по порядку</p>
+                            <p class="cf-vis-desc">Следующее задание открывается только после выполнения предыдущего. Классический «путь» как в Duolingo.</p>
+                        </div>
+                    </label>
+                    <label class="cf-vis-card" data-value="module">
+                        <input type="radio" name="unlock_mode" value="module"
+                               {% if form.unlock_mode.value == 'module' %}checked{% endif %}>
+                        <div>
+                            <p class="cf-vis-title">По модулям</p>
+                            <p class="cf-vis-desc">Модули открываются по порядку, но внутри открытого модуля студент сам выбирает, что делать сначала.</p>
+                        </div>
+                    </label>
+                    <label class="cf-vis-card" data-value="free">
+                        <input type="radio" name="unlock_mode" value="free"
+                               {% if form.unlock_mode.value == 'free' %}checked{% endif %}>
+                        <div>
+                            <p class="cf-vis-title">Всё открыто сразу</p>
+                            <p class="cf-vis-desc">Никаких блокировок — все задания курса доступны с первого дня. Подходит для справочных курсов и самостоятельного темпа.</p>
+                        </div>
+                    </label>
+                </div>
+                <p class="cf-hint" style="margin-top:10px;margin-bottom:0">
+                    Совет: отдельные задания можно сделать «всегда открытыми» в конструкторе курса — например, вводный урок или словарь.
+                </p>
+            </div>
+
+           
+            <div>
+                <span class="cf-label">5. Обложка курса <span style="font-weight:600;color:var(--text-muted);font-size:14px">(необязательно)</span></span>
+                <p class="cf-hint">Картинка сделает курс заметнее. Если пропустите — ничего страшного.</p>
+
+                {% if course and course.image %}
+                <div style="margin-bottom:12px">
+                    <img src="{{ course.image.url }}" alt="Обложка курса {{ course.title }}" style="width:220px;height:140px;object-fit:cover;border-radius:12px;border:1px solid var(--border)">
+                    <label style="display:inline-flex;align-items:center;gap:8px;margin-top:10px;color:var(--danger-text);font-size:14px;font-weight:700;cursor:pointer">
+                        <input type="checkbox" name="remove_image" value="1" style="width:16px;height:16px;accent-color:var(--danger-text)">
+                        Удалить эту обложку
+                    </label>
+                </div>
+                {% endif %}
+
+                <div id="imageDropZone" class="cf-dropzone">
+                    <input type="file" name="image" id="id_image" accept="image/*"
+                           style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer"
+                           aria-label="Загрузить обложку курса">
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--text-faint)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 10px" aria-hidden="true"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0018 9h-1.26A8 8 0 103 16.3"/></svg>
+                    <p style="font-size:15px;font-weight:700;color:var(--text-secondary);margin-bottom:4px">Нажмите сюда, чтобы выбрать картинку</p>
+                    <p style="font-size:13px;color:var(--text-faint);font-weight:600">Подойдёт фото или картинка PNG / JPG до 5 МБ</p>
+                </div>
+                {% if form.image.errors %}<p class="cf-error">{{ form.image.errors.0 }}</p>{% endif %}
+            </div>
+
+           
+            <div class="cf-infobox">
+                <div style="width:38px;height:38px;border-radius:10px;background:color-mix(in srgb, var(--blue-text, #1c7dbf) 20%, transparent);display:flex;align-items:center;justify-content:center;flex-shrink:0" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue-text, #1c7dbf)" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                </div>
+                <div>
+                    <p style="font-size:14px;font-weight:800;color:var(--blue-text, #1c7dbf)">Что будет дальше?</p>
+                    <p style="font-size:14px;color:var(--text-secondary);font-weight:600;line-height:1.5;margin-top:2px">
+                        После сохранения вы попадёте в конструктор курса. Там вы по шагам добавите модули (темы), а внутри них &#8212; уроки, упражнения, тесты и видео.
+                    </p>
+                </div>
+            </div>
+
+            
+            <input type="hidden" name="order" value="{{ form.order.value|default:0 }}">
+            {% if form.is_published.value %}<input type="hidden" name="is_published" value="on">{% endif %}
+            {% if form.access_code.value %}<input type="hidden" name="access_code" value="{{ form.access_code.value }}">{% endif %}
+        </div>
+
+        <div class="cf-footer">
+            <a href="{% url 'teachers:course_list' %}" class="cf-btn-secondary">Отмена</a>
+            <button type="submit" class="cf-btn-primary">
+                {% if course %}Сохранить изменения{% else %}Продолжить{% endif %}
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+    
+    (function() {
+        ['#visibilityCards', '#unlockCards'].forEach(function(selector) {
+            const group = document.querySelector(selector);
+            if (!group) return;
+            const cards = group.querySelectorAll('.cf-vis-card');
+            function refresh() {
+                cards.forEach(card => {
+                    const input = card.querySelector('input[type="radio"]');
+                    card.classList.toggle('selected', input.checked);
+                });
+            }
+            cards.forEach(card => {
+                card.querySelector('input[type="radio"]').addEventListener('change', refresh);
+            });
+            refresh();
+        });
+    })();
+
+  
+    (function() {
+        const imageInput = document.getElementById('id_image');
+        const dropZone = document.getElementById('imageDropZone');
+        if (!imageInput || !dropZone) return;
+
+        imageInput.addEventListener('change', function() {
+            if (this.files && this.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    dropZone.querySelectorAll('svg, p').forEach(el => el.remove());
+                    let img = dropZone.querySelector('img.preview');
+                    if (!img) {
+                        img = document.createElement('img');
+                        img.className = 'preview';
+                        img.alt = 'Предпросмотр обложки';
+                        img.style.cssText = 'max-height:160px;margin:0 auto;border-radius:10px;display:block';
+                        dropZone.appendChild(img);
+                    }
+                    img.src = e.target.result;
+                    const caption = document.createElement('p');
+                    caption.style.cssText = 'font-size:13px;color:var(--text-muted);font-weight:600;margin-top:10px';
+                    caption.textContent = 'Нажмите ещё раз, чтобы заменить картинку';
+                    dropZone.appendChild(caption);
+                };
+                reader.readAsDataURL(this.files[0]);
+            }
+        });
+
+        ['dragenter','dragover','dragleave','drop'].forEach(ev => dropZone.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); }));
+        dropZone.addEventListener('drop', function(e) {
+            imageInput.files = e.dataTransfer.files;
+            imageInput.dispatchEvent(new Event('change'));
+        });
+    })();
+</script>
+{% endblock %}

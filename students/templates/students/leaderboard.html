@@ -1,0 +1,776 @@
+{% extends 'students/sidebar_student.html' %}
+{% load static %}
+
+{% block title %}Рейтинг — Hinivet{% endblock %}
+
+{% block extra_css %}
+<style>
+  .lb-wrap { max-width: 880px; margin: 0 auto; }
+
+
+  .lb-hero {
+    position: relative;
+    background: linear-gradient(135deg, var(--accent, #7c6aff) 0%, var(--accent-dark, #6a55f0) 100%);
+    border-radius: 20px;
+    padding: 26px 26px 0;
+    margin-bottom: 20px;
+    overflow: hidden;
+    box-shadow: 0 8px 24px rgba(124,106,255,.25);
+    animation: lbHeroIn .5s cubic-bezier(.22,1,.36,1) both;
+  }
+  @keyframes lbHeroIn {
+    from { opacity: 0; transform: translateY(-12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .lb-hero::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 220px; height: 220px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.08);
+    animation: lbFloat 7s ease-in-out infinite;
+  }
+  .lb-hero::after {
+    content: '';
+    position: absolute;
+    bottom: -80px; left: -40px;
+    width: 180px; height: 180px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.06);
+    animation: lbFloat 9s ease-in-out infinite reverse;
+  }
+  @keyframes lbFloat {
+    0%, 100% { transform: translate(0, 0); }
+    50%      { transform: translate(-10px, 10px); }
+  }
+  .lb-hero-inner { position: relative; z-index: 1; }
+  .lb-hero-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .lb-hero-title-row { display: flex; align-items: center; gap: 14px; }
+  .lb-hero-icon {
+    flex-shrink: 0;
+    width: 48px; height: 48px;
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,.18);
+    color: #fff;
+  }
+  .lb-hero-title {
+    font-size: 24px; font-weight: 900; color: #fff;
+    line-height: 1.2; margin: 0 0 2px;
+  }
+  .lb-hero-subtitle {
+    font-size: 13px; color: rgba(255,255,255,.75);
+    font-weight: 600; margin: 0;
+  }
+
+ 
+  .lb-tabs {
+    display: inline-flex; gap: 4px; padding: 4px;
+    background: rgba(255,255,255,.14);
+    border-radius: 14px;
+  }
+  .lb-tab {
+    padding: 8px 18px; border-radius: 10px;
+    font-size: 13px; font-weight: 800; font-family: inherit;
+    border: none; cursor: pointer;
+    background: transparent; color: rgba(255,255,255,.8);
+    text-decoration: none;
+    transition: color .15s, background .15s, box-shadow .15s;
+  }
+  .lb-tab:hover { color: #fff; }
+  .lb-tab.active {
+    background: #fff;
+    color: var(--accent, #7c6aff);
+    box-shadow: 0 4px 12px rgba(0,0,0,.15);
+  }
+
+
+  .podium-wrap {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 18px;
+    padding-top: 24px;
+  }
+  .podium-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-decoration: none;
+    transition: transform .2s;
+  }
+  .podium-col:hover { transform: translateY(-5px); }
+  .podium-col:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 12px; }
+
+  .podium-head {
+    display: flex; flex-direction: column; align-items: center;
+    animation: podiumPop .55s cubic-bezier(.34,1.56,.64,1) both;
+  }
+  .podium-col--2 .podium-head { animation-delay: .35s; }
+  .podium-col--1 .podium-head { animation-delay: .55s; }
+  .podium-col--3 .podium-head { animation-delay: .2s; }
+  @keyframes podiumPop {
+    from { opacity: 0; transform: translateY(14px) scale(.6); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .podium-avatar-ring {
+    position: relative;
+    border-radius: 50%;
+    padding: 3px;
+    margin-bottom: 8px;
+  }
+  .podium-crown {
+    position: absolute;
+    top: -20px; left: 50%;
+    transform: translateX(-50%);
+    color: #ffd76e;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,.25));
+    animation: crownFloat 2.6s ease-in-out infinite;
+  }
+  @keyframes crownFloat {
+    0%, 100% { transform: translateX(-50%) translateY(0) rotate(-4deg); }
+    50%      { transform: translateX(-50%) translateY(-4px) rotate(4deg); }
+  }
+  .podium-medal {
+    position: absolute;
+    bottom: -6px; left: 50%;
+    transform: translateX(-50%);
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 900;
+    border: 2px solid var(--accent, #7c6aff);
+  }
+  .podium-name {
+    font-size: 12px; font-weight: 800; color: #fff;
+    max-width: 90px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    text-align: center;
+  }
+  .podium-xp {
+    font-size: 11px; font-weight: 700;
+    color: rgba(255,255,255,.75);
+    margin-bottom: 10px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .podium-block {
+    width: 92px;
+    border-radius: 12px 12px 0 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 10px;
+    font-size: 22px; font-weight: 900;
+    background: rgba(255,255,255,.18);
+    color: rgba(255,255,255,.9);
+    transform-origin: bottom;
+    animation: podiumRise .6s cubic-bezier(.22,1,.36,1) both;
+    position: relative;
+    overflow: hidden;
+  }
+  .podium-col--2 .podium-block { animation-delay: .2s; }
+  .podium-col--1 .podium-block { animation-delay: .4s; }
+  .podium-col--3 .podium-block { animation-delay: .05s; }
+  @keyframes podiumRise {
+    from { transform: scaleY(0); }
+    to   { transform: scaleY(1); }
+  }
+  .podium-block.first {
+    background: rgba(255,255,255,.32);
+    color: #fff;
+  }
+  .podium-block.first::after {
+    content: '';
+    position: absolute;
+    top: 0; left: -75%;
+    width: 50%; height: 100%;
+    background: linear-gradient(105deg, transparent, rgba(255,255,255,.45), transparent);
+    animation: podiumShine 3.2s ease-in-out 1.2s infinite;
+  }
+  @keyframes podiumShine {
+    0%   { left: -75%; }
+    45%  { left: 125%; }
+    100% { left: 125%; }
+  }
+
+  .avatar-circle {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 800;
+    flex-shrink: 0;
+    color: #fff;
+    object-fit: cover;
+  }
+
+
+  .lb-grid {
+    display: grid;
+    grid-template-columns: 1fr 280px;
+    gap: 20px;
+    align-items: start;
+  }
+
+
+  .lb-card {
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #e8edf2);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 2px 12px rgba(0,0,0,.05);
+  }
+  .lb-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border, #f0f0f5);
+    text-decoration: none;
+    transition: background .15s, transform .15s;
+    animation: lbRowIn .4s cubic-bezier(.22,1,.36,1) both;
+  }
+  .lb-row:last-child { border-bottom: none; }
+  .lb-row:hover { background: rgba(124,106,255,.07); }
+  .lb-row:hover .rank-badge { transform: scale(1.12); }
+  .lb-row:focus-visible { outline: 2px solid var(--accent, #7c6aff); outline-offset: -2px; }
+  .lb-row.is-me {
+    background: var(--accent-soft, rgba(124,106,255,.08));
+    border-left: 3px solid var(--accent, #7c6aff);
+    padding-left: 15px;
+  }
+  @keyframes lbRowIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .rank-badge {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 800;
+    flex-shrink: 0;
+    transition: transform .2s cubic-bezier(.34,1.56,.64,1);
+  }
+  .rank-1 { background: #fff3cd; color: #c57000; }
+  .rank-2 { background: #e8edf2; color: #4a5568; }
+  .rank-3 { background: #fde8d8; color: #c05000; }
+  .rank-n { background: var(--surface-muted, #f5f5f5); color: var(--text-muted, #8a9bb0); font-size: 12px; }
+
+  .lb-row-name {
+    font-size: 14px; font-weight: 800;
+    color: var(--text-main, #1a1a2e);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .lb-row.is-me .lb-row-name { color: var(--accent, #7c6aff); }
+  .lb-row-level {
+    font-size: 11px;
+    color: var(--text-muted, #8a9bb0);
+    font-weight: 600;
+  }
+  .lb-me-badge {
+    font-size: 10px;
+    background: var(--accent, #7c6aff);
+    color: #fff;
+    padding: 1px 7px;
+    border-radius: 20px;
+    margin-left: 6px;
+    font-weight: 700;
+    vertical-align: middle;
+  }
+
+  .xp-pill {
+    background: var(--accent-soft, rgba(124,106,255,.12));
+    color: var(--accent, #7c6aff);
+    border-radius: 20px;
+    padding: 5px 12px;
+    font-size: 13px; font-weight: 900;
+    flex-shrink: 0;
+    display: flex; align-items: center; gap: 5px;
+    font-variant-numeric: tabular-nums;
+    transition: transform .2s cubic-bezier(.34,1.56,.64,1);
+  }
+  .xp-pill svg { flex-shrink: 0; }
+  .lb-row:hover .xp-pill { transform: scale(1.06); }
+  .lb-row.is-me .xp-pill { background: var(--accent, #7c6aff); color: #fff; }
+
+
+  .lb-empty {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--text-muted, #b0bec8);
+  }
+  .lb-empty svg { margin: 0 auto 12px; display: block; }
+  .lb-empty-title { font-size: 14px; font-weight: 700; }
+
+
+  .lb-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    animation: lbRowIn .5s cubic-bezier(.22,1,.36,1) .25s both;
+  }
+  .stat-card {
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #e8edf2);
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.05);
+  }
+  .stat-card-label {
+    font-size: 13px; font-weight: 800;
+    color: var(--text-muted, #8a9bb0);
+    text-align: center;
+    margin-bottom: 8px;
+  }
+  .stat-rank-num {
+    font-size: 48px; font-weight: 900;
+    color: var(--accent, #7c6aff);
+    text-align: center;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-rank-total {
+    font-size: 12px;
+    color: var(--text-muted, #b0bec8);
+    font-weight: 600;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border, #f0f0f5);
+    font-size: 13px;
+  }
+  .stat-row:last-of-type { border-bottom: none; }
+  .stat-row-label {
+    color: var(--text-secondary, #4a5568);
+    font-weight: 600;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .stat-row-label svg { flex-shrink: 0; }
+  .stat-row-value {
+    font-weight: 800;
+    color: var(--text-main, #1a1a2e);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .level-bar {
+    height: 8px;
+    border-radius: 20px;
+    background: var(--surface-muted, #f0f0f5);
+    overflow: hidden;
+    margin-top: 6px;
+  }
+  .level-bar-fill {
+    height: 100%;
+    border-radius: 20px;
+    background: linear-gradient(90deg, var(--accent, #7c6aff), var(--accent-light, #9a8bff));
+    width: 0;
+    transition: width .9s cubic-bezier(.22,1,.36,1) .4s;
+    position: relative;
+    overflow: hidden;
+  }
+  .level-bar-fill::after {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.5), transparent);
+    animation: lbBarShine 2.8s ease-in-out 1.5s infinite;
+  }
+  @keyframes lbBarShine { 100% { left: 100%; } }
+  .level-bar-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px; font-weight: 700;
+    color: var(--text-muted, #8a9bb0);
+  }
+
+  .tip-card {
+    background: var(--accent-soft, rgba(124,106,255,.08));
+    border: 1px solid var(--accent-border, rgba(124,106,255,.2));
+    border-radius: 20px;
+    padding: 20px;
+  }
+  .tip-card-title {
+    font-size: 13px; font-weight: 800;
+    color: var(--accent, #7c6aff);
+    margin-bottom: 6px;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .tip-card-text {
+    font-size: 12px;
+    color: var(--text-secondary, #5a4fc0);
+    font-weight: 600;
+    line-height: 1.6;
+  }
+
+
+  .lb-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 18px;
+    flex-wrap: wrap;
+  }
+  .page-link {
+    min-width: 36px; height: 36px;
+    padding: 0 10px;
+    border-radius: 10px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 800;
+    text-decoration: none;
+    border: 1px solid var(--border, #e8edf2);
+    background: var(--surface, #fff);
+    color: var(--text-secondary, #4a5568);
+    transition: background .15s, color .15s;
+  }
+  .page-link:hover {
+    background: var(--accent-soft, rgba(124,106,255,.12));
+    color: var(--accent, #7c6aff);
+  }
+  .page-link.active {
+    background: var(--accent, #7c6aff);
+    color: #fff;
+    border-color: var(--accent, #7c6aff);
+  }
+  .page-link.disabled { opacity: .4; pointer-events: none; }
+  .lb-pagination-info {
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-muted, #b0bec8);
+    font-weight: 600;
+    margin-top: 8px;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px; height: 1px;
+    overflow: hidden;
+    clip: rect(0,0,0,0);
+    white-space: nowrap;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lb-hero, .podium-head, .podium-block, .lb-row, .lb-sidebar { animation: none !important; }
+    .podium-crown, .podium-block.first::after, .level-bar-fill::after { animation: none !important; }
+    .level-bar-fill { transition: none; }
+  }
+
+  @media (max-width: 720px) {
+    .lb-grid { grid-template-columns: 1fr; }
+    .podium-wrap { gap: 10px; }
+    .podium-block { width: 76px; }
+    .lb-hero { padding: 20px 18px 0; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="lb-wrap">
+
+
+  <div class="lb-hero">
+    <div class="lb-hero-inner">
+      <div class="lb-hero-top">
+        <div class="lb-hero-title-row">
+          <div class="lb-hero-icon" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+              <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+              <path d="M4 22h16"/>
+              <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+              <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+              <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="lb-hero-title">Рейтинг</h1>
+            <p class="lb-hero-subtitle">
+              {% if period == 'week' %}Лидеры учёбы за эту неделю{% else %}Лидеры учёбы за все время{% endif %}
+            </p>
+          </div>
+        </div>
+        <nav class="lb-tabs" aria-label="Период рейтинга">
+          <a href="?period=week" class="lb-tab {% if period == 'week' %}active{% endif %}"
+             {% if period == 'week' %}aria-current="page"{% endif %}>Неделя</a>
+          <a href="?period=all" class="lb-tab {% if period == 'all' %}active{% endif %}"
+             {% if period == 'all' %}aria-current="page"{% endif %}>Все время</a>
+        </nav>
+      </div>
+
+      {% if top_three|length >= 3 %}
+      <div class="podium-wrap">
+        {% for profile in top_three %}
+
+        {% if forloop.counter == 2 %}
+        <a href="{% url 'public:public_profile' profile.user.username %}" class="podium-col podium-col--2" style="order:1">
+          <div class="podium-head">
+            <div class="podium-avatar-ring" style="background:rgba(232,237,242,.9)">
+              {% if profile.user.avatar %}
+              <img class="avatar-circle" src="{{ profile.user.avatar.url }}" style="width:54px;height:54px" alt="Аватар {{ profile.user.username }}">
+              {% else %}
+              <div class="avatar-circle" style="background:#1c7dbf;width:54px;height:54px;font-size:16px">{{ profile.user.get_full_name|default:profile.user.username|slice:":2"|upper }}</div>
+              {% endif %}
+              <div class="podium-medal" style="background:#e8edf2;color:#4a5568">2</div>
+            </div>
+            <div class="podium-name">{{ profile.user.get_full_name|default:profile.user.username }}</div>
+            <div class="podium-xp" data-countup="{{ profile.period_xp }}">{{ profile.period_xp }} XP</div>
+          </div>
+          <div class="podium-block" style="height:64px">2</div>
+        </a>
+        {% elif forloop.counter == 1 %}
+        <a href="{% url 'public:public_profile' profile.user.username %}" class="podium-col podium-col--1" style="order:2">
+          <div class="podium-head">
+            <div class="podium-avatar-ring" style="background:#ffd76e">
+              <span class="podium-crown" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/></svg>
+              </span>
+              {% if profile.user.avatar %}
+              <img class="avatar-circle" src="{{ profile.user.avatar.url }}" style="width:66px;height:66px" alt="Аватар {{ profile.user.username }}">
+              {% else %}
+              <div class="avatar-circle" style="background:#c57000;width:66px;height:66px;font-size:19px">{{ profile.user.get_full_name|default:profile.user.username|slice:":2"|upper }}</div>
+              {% endif %}
+              <div class="podium-medal" style="background:#ffd76e;color:#7a5200">
+                1
+                <span class="sr-only">Место 1</span>
+              </div>
+            </div>
+            <div class="podium-name" style="font-size:13px">{{ profile.user.get_full_name|default:profile.user.username }}</div>
+            <div class="podium-xp" data-countup="{{ profile.period_xp }}">{{ profile.period_xp }} XP</div>
+          </div>
+          <div class="podium-block first" style="height:88px">1</div>
+        </a>
+        {% elif forloop.counter == 3 %}
+        <a href="{% url 'public:public_profile' profile.user.username %}" class="podium-col podium-col--3" style="order:3">
+          <div class="podium-head">
+            <div class="podium-avatar-ring" style="background:rgba(253,232,216,.9)">
+              {% if profile.user.avatar %}
+              <img class="avatar-circle" src="{{ profile.user.avatar.url }}" style="width:48px;height:48px" alt="Аватар {{ profile.user.username }}">
+              {% else %}
+              <div class="avatar-circle" style="background:#e05a00;width:48px;height:48px;font-size:14px">{{ profile.user.get_full_name|default:profile.user.username|slice:":2"|upper }}</div>
+              {% endif %}
+              <div class="podium-medal" style="background:#fde8d8;color:#c05000">3</div>
+            </div>
+            <div class="podium-name">{{ profile.user.get_full_name|default:profile.user.username }}</div>
+            <div class="podium-xp" data-countup="{{ profile.period_xp }}">{{ profile.period_xp }} XP</div>
+          </div>
+          <div class="podium-block" style="height:48px">3</div>
+        </a>
+        {% endif %}
+
+        {% endfor %}
+      </div>
+      {% else %}
+      <div style="height:24px"></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="lb-grid">
+
+   
+    <div>
+      <div class="lb-card">
+
+        {% for profile in profiles %}
+        <a href="{% url 'public:public_profile' profile.user.username %}"
+           class="lb-row {% if profile.user == user %}is-me{% endif %}"
+           style="animation-delay:{% if forloop.counter0 < 20 %}{{ forloop.counter0 }}0{% else %}200{% endif %}ms">
+
+         
+          <div class="rank-badge
+            {% if profile.rank == 1 %}rank-1
+            {% elif profile.rank == 2 %}rank-2
+            {% elif profile.rank == 3 %}rank-3
+            {% else %}rank-n{% endif %}">
+            {% if profile.rank <= 3 %}
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 14.3 7.2 16.9l.9-5.4-3.9-3.8 5.4-.8L12 2z"/></svg>
+            <span class="sr-only">Место {{ profile.rank }}</span>
+            {% else %}{{ profile.rank }}{% endif %}
+          </div>
+
+          {% if profile.user.avatar %}
+          <img class="avatar-circle" src="{{ profile.user.avatar.url }}" alt="Аватар {{ profile.user.username }}">
+          {% else %}
+          <div class="avatar-circle" style="background:
+            {% cycle '#7c6aff' '#1c7dbf' '#3a8c00' '#c57000' '#b0309a' '#e05a00' '#0f6e56' '#7c6aff' %}">
+            {{ profile.user.get_full_name|default:profile.user.username|slice:":2"|upper }}
+          </div>
+          {% endif %}
+
+          <div style="flex:1;min-width:0">
+            <div class="lb-row-name">
+              {{ profile.user.get_full_name|default:profile.user.username }}
+              {% if profile.user == user %}<span class="lb-me-badge">Вы</span>{% endif %}
+            </div>
+            <div class="lb-row-level">Уровень {{ profile.get_level }}</div>
+          </div>
+
+       
+          <div class="xp-pill">
+            <svg width="12" height="13" viewBox="0 0 24 24" fill="#ffc800" aria-hidden="true"><path d="M13 2L4.5 13.5H11L10 22L19.5 10H13L13 2Z"/></svg>
+            {{ profile.period_xp }}
+          </div>
+        </a>
+
+        {% empty %}
+        <div class="lb-empty">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <circle cx="24" cy="24" r="24" fill="#f5f5f5"/>
+            <path d="M24 14l2.5 7h7l-5.7 4.1 2.2 6.9L24 28l-6 4 2.2-6.9L14.5 21H22z" fill="#dde3ea"/>
+          </svg>
+          <div class="lb-empty-title">
+            {% if period == 'week' %}На этой неделе пока никто не занимался{% else %}Нет данных{% endif %}
+          </div>
+        </div>
+        {% endfor %}
+
+      </div>
+
+   
+      {% if profiles.paginator.num_pages > 1 %}
+      <div class="lb-pagination">
+        {% if profiles.has_previous %}
+        <a class="page-link" href="?period={{ period }}&page={{ profiles.previous_page_number }}" aria-label="Предыдущая страница">&lsaquo;</a>
+        {% else %}
+        <span class="page-link disabled" aria-hidden="true">&lsaquo;</span>
+        {% endif %}
+
+        {% for num in profiles.paginator.page_range %}
+          {% if num == profiles.number %}
+          <span class="page-link active" aria-current="page">{{ num }}</span>
+          {% elif num >= profiles.number|add:-2 and num <= profiles.number|add:2 %}
+          <a class="page-link" href="?period={{ period }}&page={{ num }}">{{ num }}</a>
+          {% endif %}
+        {% endfor %}
+
+        {% if profiles.has_next %}
+        <a class="page-link" href="?period={{ period }}&page={{ profiles.next_page_number }}" aria-label="Следующая страница">&rsaquo;</a>
+        {% else %}
+        <span class="page-link disabled" aria-hidden="true">&rsaquo;</span>
+        {% endif %}
+      </div>
+      <div class="lb-pagination-info">
+        Страница {{ profiles.number }} из {{ profiles.paginator.num_pages }} &middot; всего {{ total_count }}
+      </div>
+      {% endif %}
+    </div>
+
+  
+    <div class="lb-sidebar">
+
+      <div class="stat-card">
+        <div class="stat-card-label">Твоя статистика</div>
+
+        {% if user_rank %}
+        <div class="stat-rank-num" id="lb-my-rank" data-countup="{{ user_rank }}">#{{ user_rank }}</div>
+        {% else %}
+        <div class="stat-rank-num" id="lb-my-rank">—</div>
+        {% endif %}
+        <div class="stat-rank-total">из {{ total_count }} в списке</div>
+
+        <div class="stat-row">
+          <span class="stat-row-label">
+        
+            <svg width="12" height="13" viewBox="0 0 24 24" fill="#ffc800" aria-hidden="true"><path d="M13 2L4.5 13.5H11L10 22L19.5 10H13L13 2Z"/></svg>
+            {% if period == 'week' %}XP за неделю{% else %}Всего XP{% endif %}
+          </span>
+          <span class="stat-row-value">{{ user_profile.period_xp|default:"0" }}</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-row-label">
+        
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="#ce82ff" aria-hidden="true"><path d="M12 2l2.5 7h7l-5.7 4.1 2.2 6.9L12 16l-6 4 2.2-6.9L2.5 9H10z"/></svg>
+            Уровень
+          </span>
+          <span class="stat-row-value">{{ user_profile.get_level }}</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-row-label">
+         
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="#ff9600" stroke="#ff9600" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+            Серия дней
+          </span>
+          <span class="stat-row-value">{{ user_profile.streak_days|default:"0" }}</span>
+        </div>
+
+        {% if user_profile.get_level_progress %}
+        <div style="margin-top:14px">
+          <div class="level-bar-labels">
+            <span>Уровень {{ user_profile.get_level }}</span>
+            <span>{{ user_profile.get_level_progress }}%</span>
+          </div>
+          <div class="level-bar" role="progressbar" aria-valuenow="{{ user_profile.get_level_progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="Прогресс до следующего уровня">
+            <div class="level-bar-fill" data-width="{{ user_profile.get_level_progress }}"></div>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="tip-card">
+        <div class="tip-card-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 18h6"/><path d="M10 22h4"/>
+            <path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.4 1 2.3h6c0-.9.4-1.8 1-2.3A7 7 0 0 0 12 2z"/>
+          </svg>
+          Как заработать XP?
+        </div>
+        <div class="tip-card-text">
+          Проходите уроки, выполняйте задания и занимайтесь каждый день, чтобы не терять серию. Чем активнее вы учитесь, тем выше поднимаетесь в рейтинге.
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function () {
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  document.querySelectorAll('.level-bar-fill[data-width]').forEach(function (bar) {
+    var w = bar.getAttribute('data-width') + '%';
+    if (reduceMotion) { bar.style.width = w; return; }
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { bar.style.width = w; });
+    });
+  });
+
+  if (!reduceMotion) {
+    document.querySelectorAll('[data-countup]').forEach(function (el) {
+      var target = parseInt(el.getAttribute('data-countup'), 10);
+      if (isNaN(target) || target <= 0) return;
+      var isRank = el.id === 'lb-my-rank';
+      var suffix = isRank ? '' : ' XP';
+      var prefix = isRank ? '#' : '';
+      var duration = 900;
+      var start = null;
+
+      function step(ts) {
+        if (!start) start = ts;
+        var p = Math.min((ts - start) / duration, 1);
+        var eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = prefix + Math.round(target * eased) + suffix;
+        if (p < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+})();
+</script>
+{% endblock %}

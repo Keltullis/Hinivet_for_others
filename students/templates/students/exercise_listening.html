@@ -1,0 +1,1021 @@
+{% extends 'students/sidebar_student.html' %}
+{% load static %}
+
+{% block title %}{{ exercise.title }} - Аудирование{% endblock %}
+
+{% block extra_css %}
+<style>
+  .ls-wrap { max-width: 680px; margin: 0 auto; }
+
+
+  .ls-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted, #8a9bb0);
+    text-decoration: none;
+    margin-bottom: 16px;
+    transition: color .15s, gap .15s;
+  }
+  .ls-back:hover { color: var(--accent, #7c6aff); gap: 9px; }
+
+  
+  .ls-header {
+    position: relative;
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #e8edf2);
+    border-radius: 20px;
+    padding: 22px 24px;
+    margin-bottom: 20px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.04);
+  }
+  .ls-header::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--accent, #7c6aff), var(--accent-2, #5a4acc));
+  }
+  .ls-header-icon {
+    flex-shrink: 0;
+    width: 52px; height: 52px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--accent, #7c6aff), var(--accent-2, #5a4acc));
+    color: #fff;
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--accent, #7c6aff) 30%, transparent);
+  }
+  .ls-header h1 {
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--text-main, #1a1a2e);
+    margin: 0 0 4px;
+    text-wrap: balance;
+  }
+  .ls-header p {
+    font-size: 13px;
+    color: var(--text-muted, #8a9bb0);
+    font-weight: 600;
+    margin: 0;
+    text-wrap: pretty;
+  }
+
+ 
+  .player-card {
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #e8edf2);
+    border-radius: 20px;
+    padding: 22px 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.04);
+  }
+  .player-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .player-icon {
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--accent, #7c6aff) 12%, transparent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .player-icon svg {
+    width: 22px; height: 22px;
+    stroke: var(--accent, #7c6aff);
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .player-meta { flex: 1; min-width: 0; }
+  .player-meta .track-name {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--text-main, #1a1a2e);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .player-meta .track-sub {
+    font-size: 11px;
+    color: var(--text-muted, #8a9bb0);
+    font-weight: 700;
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+
+ 
+  .waveform-bar {
+    height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-bottom: 10px;
+    cursor: pointer;
+  }
+  .wf-seg {
+    flex: 1;
+    border-radius: 2px;
+    background: var(--surface-2, #e8edf2);
+    min-height: 3px;
+    transition: background .1s;
+  }
+  .wf-seg.played { background: color-mix(in srgb, var(--accent, #7c6aff) 55%, var(--surface, #fff)); }
+  .wf-seg.active { background: var(--accent, #7c6aff); }
+
+ 
+  .progress-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .progress-track {
+    flex: 1;
+    height: 5px;
+    background: var(--surface-2, #e8edf2);
+    border-radius: 4px;
+    position: relative;
+    cursor: pointer;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent, #7c6aff), var(--accent-2, #5a4acc));
+    border-radius: 4px;
+    transition: width .1s linear;
+  }
+  .progress-thumb {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 14px; height: 14px;
+    background: var(--accent, #7c6aff);
+    border: 2px solid var(--surface, #fff);
+    border-radius: 50%;
+    cursor: grab;
+    box-shadow: 0 1px 5px color-mix(in srgb, var(--accent, #7c6aff) 45%, transparent);
+    transition: left .1s linear;
+  }
+  .progress-thumb:active { cursor: grabbing; }
+  .time-label {
+    font-size: 12px;
+    color: var(--text-muted, #8a9bb0);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    min-width: 36px;
+  }
+  .time-label.right { text-align: right; }
+
+  
+  .controls { display: flex; align-items: center; gap: 8px; }
+  .btn-play {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent, #7c6aff), var(--accent-2, #5a4acc));
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--accent, #7c6aff) 35%, transparent);
+    transition: transform .12s, box-shadow .15s;
+  }
+  .btn-play:hover { transform: scale(1.06); box-shadow: 0 6px 16px color-mix(in srgb, var(--accent, #7c6aff) 45%, transparent); }
+  .btn-play:active { transform: scale(.95); }
+  .btn-play svg {
+    width: 18px; height: 18px;
+    stroke: #fff;
+    fill: none;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .btn-icon {
+    width: 34px; height: 34px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    color: var(--text-muted, #8a9bb0);
+    transition: background .15s, color .15s;
+  }
+  .btn-icon:hover {
+    background: color-mix(in srgb, var(--accent, #7c6aff) 10%, transparent);
+    color: var(--accent, #7c6aff);
+  }
+  .btn-icon svg {
+    width: 18px; height: 18px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .btn-speed {
+    border: 1px solid var(--border, #e8edf2);
+    background: var(--surface-2, #f9f9fb);
+    border-radius: 10px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    color: var(--text-main, #4a5568);
+    font-variant-numeric: tabular-nums;
+    transition: border-color .15s, color .15s;
+    font-family: inherit;
+  }
+  .btn-speed:hover { border-color: var(--accent, #7c6aff); color: var(--accent, #7c6aff); }
+  .vol-wrap { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+  .vol-wrap svg {
+    width: 16px; height: 16px;
+    stroke: var(--text-muted, #b0bec8);
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+  }
+  input[type=range].vol-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 72px;
+    height: 4px;
+    border-radius: 4px;
+    background: var(--surface-2, #e8edf2);
+    outline: none;
+    cursor: pointer;
+  }
+  input[type=range].vol-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--accent, #7c6aff);
+    cursor: pointer;
+    box-shadow: 0 1px 3px rgba(0,0,0,.15);
+  }
+
+  
+  .transcript-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 14px;
+    background: var(--surface-2, #f9f9fb);
+    border: 1px solid var(--border, #e8edf2);
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-main, #4a5568);
+    margin-top: 14px;
+    transition: border-color .15s;
+  }
+  .transcript-toggle:hover { border-color: var(--accent, #7c6aff); }
+  .transcript-label { display: flex; align-items: center; gap: 8px; }
+  .transcript-label svg {
+    width: 16px; height: 16px;
+    stroke: var(--accent, #7c6aff);
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  .transcript-chevron {
+    width: 16px; height: 16px;
+    stroke: var(--text-muted, #b0bec8);
+    fill: none;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform .2s;
+  }
+  .transcript-toggle.open .transcript-chevron { transform: rotate(180deg); }
+  .transcript-body {
+    display: none;
+    padding: 14px 16px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--text-main, #4a5568);
+    border-left: 3px solid var(--accent, #7c6aff);
+    margin-top: 10px;
+    background: color-mix(in srgb, var(--accent, #7c6aff) 5%, var(--surface, #fff));
+    border-radius: 0 12px 12px 0;
+  }
+  .transcript-body.show { display: block; }
+
+  
+  .ls-progress-card {
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #e8edf2);
+    border-radius: 20px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.04);
+  }
+  .ls-progress-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .ls-progress-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--text-muted, #8a9bb0);
+  }
+  .ls-progress-label svg {
+    width: 14px; height: 14px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .ls-progress-count {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--text-main, #1a1a2e);
+    font-variant-numeric: tabular-nums;
+  }
+  .ls-progress-count.done { color: var(--success, #3a8c00); }
+  .ls-progress-track {
+    height: 10px;
+    background: var(--surface-2, #f0f3f7);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .ls-progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent, #7c6aff), var(--accent-2, #5a4acc));
+    position: relative;
+    transition: width .35s cubic-bezier(.4,0,.2,1), background .3s;
+    overflow: hidden;
+  }
+  .ls-progress-fill.done {
+    background: linear-gradient(90deg, var(--success, #3a8c00), color-mix(in srgb, var(--success, #3a8c00) 70%, #fff));
+  }
+  .ls-progress-fill::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent);
+    animation: ls-shine 2s infinite;
+  }
+  @keyframes ls-shine {
+    0% { transform: translateX(-100%); }
+    60%, 100% { transform: translateX(100%); }
+  }
+
+  
+  .q-card {
+    position: relative;
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #e8edf2);
+    border-radius: 16px;
+    padding: 18px 20px 20px 24px;
+    margin-bottom: 14px;
+    overflow: hidden;
+    transition: border-color .25s;
+    box-shadow: 0 1px 4px rgba(0,0,0,.03);
+  }
+  .q-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; bottom: 0;
+    width: 4px;
+    background: var(--border, #e8edf2);
+    transition: background .25s;
+  }
+  .q-card.answered::before { background: var(--accent, #7c6aff); }
+
+  .q-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .q-num {
+    width: 24px; height: 24px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--accent, #7c6aff) 12%, transparent);
+    color: var(--accent, #7c6aff);
+    font-size: 11px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .q-text {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-main, #1a1a2e);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  .option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border: 1px solid var(--border, #e8edf2);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: border-color .15s, background .15s, color .15s;
+    margin-bottom: 6px;
+    font-size: 14px;
+    color: var(--text-main, #4a5568);
+    font-weight: 600;
+    background: var(--surface, #fff);
+  }
+  .option:last-child { margin-bottom: 0; }
+  .option:hover {
+    border-color: var(--accent, #7c6aff);
+    background: color-mix(in srgb, var(--accent, #7c6aff) 5%, var(--surface, #fff));
+  }
+  .option.selected {
+    border-color: var(--accent, #7c6aff);
+    background: color-mix(in srgb, var(--accent, #7c6aff) 10%, var(--surface, #fff));
+    color: var(--text-main, #1a1a2e);
+  }
+  .option input[type=radio],
+  .option input[type=checkbox] {
+    width: 16px; height: 16px;
+    accent-color: var(--accent, #7c6aff);
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+
+  input[type=text].q-text-input {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1px solid var(--border, #e8edf2);
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-main, #1a1a2e);
+    background: var(--surface, #fff);
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+    font-family: inherit;
+  }
+  input[type=text].q-text-input:focus {
+    border-color: var(--accent, #7c6aff);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #7c6aff) 14%, transparent);
+  }
+  input[type=text].q-text-input::placeholder { color: var(--text-muted, #b0bec8); font-weight: 600; }
+
+  
+  .btn-submit {
+    background: linear-gradient(135deg, var(--accent, #7c6aff), var(--accent-2, #5a4acc));
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    padding: 15px 28px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-content: center;
+    width: 100%;
+    margin-top: 6px;
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--accent, #7c6aff) 30%, transparent);
+    transition: transform .12s, box-shadow .15s, opacity .15s;
+    font-family: inherit;
+  }
+  .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 8px 20px color-mix(in srgb, var(--accent, #7c6aff) 40%, transparent); }
+  .btn-submit:active { transform: translateY(0); }
+  .btn-submit:disabled { opacity: .6; cursor: not-allowed; transform: none; box-shadow: none; }
+  .btn-submit svg {
+    width: 18px; height: 18px;
+    stroke: #fff;
+    fill: none;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+ 
+  .result-box {
+    border-radius: 16px;
+    padding: 24px;
+    text-align: center;
+    border: 1px solid;
+    margin-top: 16px;
+  }
+  .result-success {
+    background: color-mix(in srgb, var(--success, #3a8c00) 7%, var(--surface, #fff));
+    border-color: color-mix(in srgb, var(--success, #3a8c00) 40%, transparent);
+  }
+  .result-fail {
+    background: color-mix(in srgb, var(--danger, #dc2626) 6%, var(--surface, #fff));
+    border-color: color-mix(in srgb, var(--danger, #dc2626) 35%, transparent);
+  }
+  .res-icon {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    margin: 0 auto 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .result-success .res-icon { background: color-mix(in srgb, var(--success, #3a8c00) 14%, transparent); }
+  .result-fail .res-icon { background: color-mix(in srgb, var(--danger, #dc2626) 12%, transparent); }
+  .res-icon svg {
+    width: 22px; height: 22px;
+    fill: none;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .result-success .res-icon svg { stroke: var(--success, #3a8c00); }
+  .result-fail .res-icon svg { stroke: var(--danger, #dc2626); }
+  .res-score { font-size: 20px; font-weight: 900; margin-bottom: 4px; }
+  .result-success .res-score { color: var(--success, #3a8c00); }
+  .result-fail .res-score { color: var(--danger, #dc2626); }
+  .res-hint { font-size: 13px; color: var(--text-muted, #8a9bb0); font-weight: 600; }
+  .btn-retry {
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #e8edf2);
+    color: var(--text-main, #1a1a2e);
+    border-radius: 10px;
+    padding: 10px 18px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: border-color .15s, background .15s;
+    font-family: inherit;
+  }
+  .btn-retry:hover {
+    border-color: var(--accent, #7c6aff);
+    background: color-mix(in srgb, var(--accent, #7c6aff) 5%, var(--surface, #fff));
+  }
+  .btn-retry svg {
+    width: 14px; height: 14px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .spin { animation: ls-spin 1s linear infinite; }
+  @keyframes ls-spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 640px) {
+    .ls-header { padding: 18px; }
+    .player-card, .ls-progress-card { padding: 18px; }
+    .vol-wrap { display: none; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ls-wrap">
+
+  <a href="{% url 'students:course_learn' item.module.course.pk %}" class="ls-back">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+    Назад к курсу
+  </a>
+
+ 
+  <div class="ls-header">
+    <div class="ls-header-icon">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+        <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+      </svg>
+    </div>
+    <div>
+      <h1>{{ exercise.title }}</h1>
+      <p>{{ exercise.description|default:"Прослушайте аудиозапись и ответьте на вопросы" }}</p>
+    </div>
+  </div>
+
+  
+  {% if exercise.config.audio_url %}
+  <div class="player-card">
+    <div class="player-header">
+      <div class="player-icon">
+        <svg viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0118 0v6"/><path d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z"/></svg>
+      </div>
+      <div class="player-meta">
+        <div class="track-name">{{ exercise.title }}</div>
+        <div class="track-sub" id="trackDurLabel">Загрузка...</div>
+      </div>
+    </div>
+
+    <audio id="nativeAudio" preload="metadata">
+      <source src="{{ exercise.config.audio_url }}" type="audio/mpeg">
+    </audio>
+
+    <div class="waveform-bar" id="waveformBar" role="progressbar" aria-label="Прогресс воспроизведения" tabindex="0"></div>
+
+    <div class="progress-row">
+      <span class="time-label" id="lblNow">0:00</span>
+      <div class="progress-track" id="progressTrack">
+        <div class="progress-fill" id="progressFill" style="width:0%"></div>
+        <div class="progress-thumb" id="progressThumb" style="left:0%"></div>
+      </div>
+      <span class="time-label right" id="lblDur">0:00</span>
+    </div>
+
+    <div class="controls">
+      <button class="btn-icon" id="btnBack" title="−10 сек" aria-label="На 10 секунд назад">
+        <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/><text x="12" y="16" text-anchor="middle" font-size="7" stroke="none" fill="currentColor" font-weight="800">10</text></svg>
+      </button>
+      <button class="btn-play" id="btnPlay" aria-label="Воспроизвести">
+        <svg id="iconPlay" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      </button>
+      <button class="btn-icon" id="btnFwd" title="+10 сек" aria-label="На 10 секунд вперёд">
+        <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/><text x="12" y="16" text-anchor="middle" font-size="7" stroke="none" fill="currentColor" font-weight="800">10</text></svg>
+      </button>
+      <button class="btn-speed" id="btnSpeed" aria-label="Скорость воспроизведения">1×</button>
+      <div class="vol-wrap">
+        <svg id="volIcon" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 010 7.07"/><path d="M19.07 4.93a10 10 0 010 14.14" id="volLine2"/></svg>
+        <input type="range" class="vol-slider" id="volSlider" min="0" max="100" value="80" aria-label="Громкость">
+      </div>
+    </div>
+
+    {% if exercise.config.transcript %}
+    <div class="transcript-toggle" id="transcriptToggle" role="button" aria-expanded="false" tabindex="0">
+      <span class="transcript-label">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="7" y1="8" x2="17" y2="8"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="7" y1="16" x2="13" y2="16"/></svg>
+        Текст аудиозаписи
+      </span>
+      <svg class="transcript-chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+    </div>
+    <div class="transcript-body" id="transcriptBody" aria-hidden="true">
+      {{ exercise.config.transcript|linebreaks }}
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+ 
+  <div class="ls-progress-card">
+    <div class="ls-progress-top">
+      <span class="ls-progress-label">
+        <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        Прогресс
+      </span>
+      <span class="ls-progress-count" id="answerCount">Отвечено 0 / {{ exercise.config.questions|length }}</span>
+    </div>
+    <div class="ls-progress-track">
+      <div class="ls-progress-fill" id="answerFill"></div>
+    </div>
+  </div>
+
+  
+  {% for question in exercise.config.questions %}
+  <div class="q-card" data-q-index="{{ forloop.counter0 }}">
+    <div class="q-header">
+      <div class="q-num">{{ forloop.counter }}</div>
+      <div class="q-text">{{ question.text }}</div>
+    </div>
+    <div class="options-container">
+      {% if question.type == 'single' %}
+        {% for answer in question.answers %}
+        <label class="option">
+          <input type="radio" name="q{{ forloop.parentloop.counter0 }}" value="{{ forloop.counter0 }}">
+          <span>{{ answer.text }}</span>
+        </label>
+        {% endfor %}
+      {% elif question.type == 'multiple' %}
+        {% for answer in question.answers %}
+        <label class="option">
+          <input type="checkbox" name="q{{ forloop.parentloop.counter0 }}" value="{{ forloop.counter0 }}">
+          <span>{{ answer.text }}</span>
+        </label>
+        {% endfor %}
+      {% elif question.type == 'true_false' %}
+        <label class="option">
+          <input type="radio" name="q{{ forloop.counter0 }}" value="0">
+          <span>Правда</span>
+        </label>
+        <label class="option">
+          <input type="radio" name="q{{ forloop.counter0 }}" value="1">
+          <span>Ложь</span>
+        </label>
+      {% elif question.type == 'text' %}
+        <input type="text" class="q-text-input" name="q{{ forloop.counter0 }}" placeholder="Введите ответ">
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+
+  <button id="submitBtn" class="btn-submit">
+    <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+    Проверить ответы
+  </button>
+
+  <div id="resultMessage"></div>
+
+</div>
+
+<script>
+  let audio, wfBar, pFill, pThumb, pTrack, lblNow, lblDur, btnPlay, iconPlay;
+  let btnBack, btnFwd, btnSpeed, volSlider;
+  let SPEEDS = [0.75, 1, 1.25, 1.5, 2];
+  let speedIdx = 1;
+  let dragging = false;
+
+  function initAudioPlayer() {
+    audio = document.getElementById('nativeAudio');
+    if (!audio) return;
+
+    wfBar = document.getElementById('waveformBar');
+    pFill = document.getElementById('progressFill');
+    pThumb = document.getElementById('progressThumb');
+    pTrack = document.getElementById('progressTrack');
+    lblNow = document.getElementById('lblNow');
+    lblDur = document.getElementById('lblDur');
+    btnPlay = document.getElementById('btnPlay');
+    iconPlay = document.getElementById('iconPlay');
+    btnBack = document.getElementById('btnBack');
+    btnFwd = document.getElementById('btnFwd');
+    btnSpeed = document.getElementById('btnSpeed');
+    volSlider = document.getElementById('volSlider');
+
+    function fmt(s) {
+      if (!isFinite(s)) return '0:00';
+      const m = Math.floor(s / 60);
+      return m + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+    }
+
+    function buildWF() {
+      if (!wfBar) return;
+      wfBar.innerHTML = '';
+      for (let i = 0; i < 60; i++) {
+        const h = 4 + Math.abs(Math.sin(i * .43 + 1) * 16) + Math.abs(Math.sin(i * .19) * 10) + Math.random() * 5;
+        const seg = document.createElement('div');
+        seg.className = 'wf-seg';
+        seg.style.height = Math.round(h) + 'px';
+        wfBar.appendChild(seg);
+      }
+    }
+
+    function updateWF(pct) {
+      if (!wfBar) return;
+      const segs = wfBar.children;
+      for (let i = 0; i < segs.length; i++) {
+        const sp = i / segs.length;
+        segs[i].className = 'wf-seg' + (sp < pct - .01 ? ' played' : sp < pct + .015 ? ' active' : '');
+      }
+    }
+
+    function updateBar() {
+      const dur = audio.duration || 0;
+      const pct = dur ? (audio.currentTime / dur) * 100 : 0;
+      if (pFill) pFill.style.width = pct + '%';
+      if (pThumb) pThumb.style.left = pct + '%';
+      if (lblNow) lblNow.textContent = fmt(audio.currentTime);
+      updateWF(pct / 100);
+    }
+
+    function seekTo(clientX) {
+      if (!pTrack) return;
+      const rect = pTrack.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      audio.currentTime = ratio * (audio.duration || 0);
+      updateBar();
+    }
+
+    audio.addEventListener('loadedmetadata', () => {
+      if (lblDur) lblDur.textContent = fmt(audio.duration);
+      const durLabel = document.getElementById('trackDurLabel');
+      if (durLabel) durLabel.textContent = fmt(audio.duration);
+    });
+    audio.addEventListener('timeupdate', updateBar);
+    audio.addEventListener('play', () => { if (iconPlay) iconPlay.innerHTML = '<line x1="6" y1="4" x2="6" y2="20"/><line x1="18" y1="4" x2="18" y2="20"/>'; });
+    audio.addEventListener('pause', () => { if (iconPlay) iconPlay.innerHTML = '<polygon points="5 3 19 12 5 21 5 3"/>'; });
+
+    if (btnPlay) {
+      btnPlay.addEventListener('click', () => { audio.paused ? audio.play() : audio.pause(); });
+    }
+    if (btnBack) {
+      btnBack.addEventListener('click', () => { audio.currentTime = Math.max(0, audio.currentTime - 10); });
+    }
+    if (btnFwd) {
+      btnFwd.addEventListener('click', () => { audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 10); });
+    }
+    if (btnSpeed) {
+      btnSpeed.addEventListener('click', () => {
+        speedIdx = (speedIdx + 1) % SPEEDS.length;
+        audio.playbackRate = SPEEDS[speedIdx];
+        btnSpeed.textContent = SPEEDS[speedIdx] + '×';
+      });
+    }
+    if (volSlider) {
+      volSlider.addEventListener('input', function () { audio.volume = this.value / 100; });
+    }
+    if (audio) audio.volume = volSlider ? volSlider.value / 100 : 0.8;
+
+    if (pTrack) {
+      pTrack.addEventListener('click', e => seekTo(e.clientX));
+    }
+    if (pThumb) {
+      pThumb.addEventListener('mousedown', e => { dragging = true; e.preventDefault(); });
+    }
+    document.addEventListener('mousemove', e => { if (dragging && pTrack) seekTo(e.clientX); });
+    document.addEventListener('mouseup', () => { dragging = false; });
+
+    if (wfBar) {
+      wfBar.addEventListener('click', e => {
+        const rect = wfBar.getBoundingClientRect();
+        const ratio = (e.clientX - rect.left) / rect.width;
+        audio.currentTime = Math.max(0, Math.min(1, ratio)) * (audio.duration || 0);
+        updateBar();
+      });
+    }
+
+    buildWF();
+    updateBar();
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    initAudioPlayer();
+
+    const toggle = document.getElementById('transcriptToggle');
+    const body = document.getElementById('transcriptBody');
+    if (toggle && body) {
+      const toggleTranscript = () => {
+        const isOpen = body.classList.toggle('show');
+        toggle.classList.toggle('open', isOpen);
+        toggle.setAttribute('aria-expanded', isOpen);
+        body.setAttribute('aria-hidden', !isOpen);
+      };
+      toggle.addEventListener('click', toggleTranscript);
+      toggle.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleTranscript(); }
+      });
+    }
+
+   
+    const questionsCount = {{ exercise.config.questions|length }};
+    const answerCount = document.getElementById('answerCount');
+    const answerFill = document.getElementById('answerFill');
+
+    function isAnswered(i) {
+      const checked = document.querySelector(`input[name="q${i}"]:checked`);
+      if (checked) return true;
+      const textInput = document.querySelector(`input[name="q${i}"].q-text-input`);
+      return !!(textInput && textInput.value.trim());
+    }
+
+    function updateAnswerProgress() {
+      let answered = 0;
+      for (let i = 0; i < questionsCount; i++) {
+        const ok = isAnswered(i);
+        if (ok) answered++;
+        const card = document.querySelector(`.q-card[data-q-index="${i}"]`);
+        if (card) card.classList.toggle('answered', ok);
+      }
+      const pct = questionsCount ? Math.round((answered / questionsCount) * 100) : 0;
+      if (answerFill) {
+        answerFill.style.width = pct + '%';
+        answerFill.classList.toggle('done', answered === questionsCount && questionsCount > 0);
+      }
+      if (answerCount) {
+        answerCount.textContent = `Отвечено ${answered} / ${questionsCount}`;
+        answerCount.classList.toggle('done', answered === questionsCount && questionsCount > 0);
+      }
+    }
+
+   
+    document.querySelectorAll('.option').forEach(label => {
+      const input = label.querySelector('input');
+      if (!input) return;
+      input.addEventListener('change', function () {
+        if (this.type === 'radio') {
+          document.querySelectorAll(`.option input[name="${this.name}"]`).forEach(r => {
+            r.closest('.option')?.classList.toggle('selected', r.checked);
+          });
+        } else {
+          label.classList.toggle('selected', this.checked);
+        }
+        updateAnswerProgress();
+      });
+      if (input.checked) label.classList.add('selected');
+    });
+
+    document.querySelectorAll('input.q-text-input').forEach(input => {
+      input.addEventListener('input', updateAnswerProgress);
+    });
+
+    updateAnswerProgress();
+
+    
+    const submitBtn = document.getElementById('submitBtn');
+    const resultDiv = document.getElementById('resultMessage');
+    const submitDefaultHTML = submitBtn.innerHTML;
+
+    submitBtn.addEventListener('click', async function () {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<svg class="spin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" opacity=".25"/><path d="M12 2a10 10 0 0 1 10 10"/></svg> Проверка...';
+
+      const answers = [];
+      for (let i = 0; i < questionsCount; i++) {
+        let vals = [];
+        const selectedRadio = document.querySelector(`input[type=radio][name="q${i}"]:checked`);
+        if (selectedRadio) {
+          vals = [parseInt(selectedRadio.value)];
+        } else {
+          const selectedCheckboxes = document.querySelectorAll(`input[type=checkbox][name="q${i}"]:checked`);
+          if (selectedCheckboxes.length > 0) {
+            vals = Array.from(selectedCheckboxes).map(s => parseInt(s.value));
+          } else {
+            const textInput = document.querySelector(`input[name="q${i}"].q-text-input`);
+            if (textInput && textInput.value.trim()) {
+              vals = [textInput.value.trim()];
+            }
+          }
+        }
+        answers.push({ item_id: i, answer: vals });
+      }
+
+      try {
+        const response = await fetch("{% url 'students:exercise_submit' item.pk %}", {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token }}'
+          },
+          body: JSON.stringify({ answers: answers })
+        });
+
+        const data = await response.json();
+
+        if (data.percentage >= 70) {
+          resultDiv.innerHTML = `
+            <div class="result-box result-success">
+              <div class="res-icon"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+              <div class="res-score">Правильно ${data.score} из ${data.total} — ${data.percentage}%</div>
+              <div class="res-hint">Отлично! Переходим к следующему уроку...</div>
+            </div>`;
+          setTimeout(() => {
+            window.location.href = "{% url 'students:course_learn' item.module.course.pk %}";
+          }, 2000);
+        } else {
+          resultDiv.innerHTML = `
+            <div class="result-box result-fail">
+              <div class="res-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+              <div class="res-score">Правильно ${data.score} из ${data.total} — ${data.percentage}%</div>
+              <div class="res-hint">Прослушайте аудио ещё раз внимательно</div>
+              <button onclick="location.reload()" class="btn-retry">
+                <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg>
+                Попробовать снова
+              </button>
+            </div>`;
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = submitDefaultHTML;
+        }
+        resultDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } catch (error) {
+        console.error('Error:', error);
+        resultDiv.innerHTML = `
+          <div class="result-box result-fail">
+            <div class="res-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg></div>
+            <div class="res-score">Ошибка при проверке ответов</div>
+            <div class="res-hint">Проверьте соединение и попробуйте ещё раз</div>
+            <button onclick="location.reload()" class="btn-retry">Попробовать снова</button>
+          </div>`;
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = submitDefaultHTML;
+      }
+    });
+  });
+</script>
+{% endblock %}

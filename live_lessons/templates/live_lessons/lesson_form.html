@@ -1,0 +1,273 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+
+{% block page_title %}{% if lesson %}Редактирование урока{% else %}Новый живой урок{% endif %}{% endblock %}
+{% block title %}{% if lesson %}Редактирование урока{% else %}Новый живой урок{% endif %} — {{ course.title }}{% endblock %}
+
+{% block content %}
+<div class="llc">
+
+  <style>
+    .llc { --brand:var(--accent,#7c6aff); --brand-dark:#5a48e0; --ink:var(--text-main,#16213a); --muted:var(--text-muted,#8a94a6);
+           --line:var(--border,#e8ecf3); --bad:#d43a3a;
+           max-width:760px; margin:0 auto; padding:1.5rem 1rem;
+           color:var(--ink); font-family:'Nunito',sans-serif; }
+    .llc * { box-sizing:border-box; font-family:inherit; }
+
+    .llc .hero { border-radius:18px; background:linear-gradient(160deg,#241d52,#3b2f86 55%,#4f3ec4);
+                 color:#fff; padding:26px 28px; margin-bottom:22px; position:relative; overflow:hidden;
+                 box-shadow:0 18px 40px -18px rgba(59,47,134,.55); }
+    .llc .hero::after { content:''; position:absolute; right:-40px; top:-40px; width:180px; height:180px;
+                        border-radius:50%; background:rgba(255,255,255,.07); }
+    .llc .back-btn { display:inline-flex; align-items:center; gap:7px; font-size:12px; font-weight:800;
+                     color:rgba(255,255,255,.75); text-decoration:none; margin-bottom:12px; transition:color .15s; }
+    .llc .back-btn:hover { color:#fff; }
+
+    .llc .step-card { background:var(--surface,#fff); border:1px solid var(--line); border-radius:16px;
+                      padding:20px 22px; box-shadow:0 1px 2px rgba(16,24,40,.04); }
+    .llc .step-head { display:flex; align-items:center; gap:12px; margin-bottom:14px; }
+    .llc .step-num { flex-shrink:0; width:32px; height:32px; border-radius:10px; background:var(--accent-softer,#f5f2ff);
+                     color:var(--brand-dark); font-size:14px; font-weight:800;
+                     display:flex; align-items:center; justify-content:center; }
+    .llc .step-title { font-size:15px; font-weight:800; margin:0; }
+    .llc .step-sub { font-size:12px; color:var(--muted); margin:2px 0 0; font-weight:600; }
+
+    .llc label.f-label { display:block; font-size:13px; font-weight:800; margin-bottom:7px; }
+    .llc .req { color:var(--bad); }
+    .llc .hint { font-size:11px; color:#aab4c4; font-weight:700; margin:6px 0 0; }
+    .llc .err { color:var(--bad); font-size:12px; font-weight:700; margin:5px 0 0; }
+
+    .llc input[type=text], .llc input[type=url], .llc input[type=date],
+    .llc input[type=time], .llc input[type=number], .llc textarea {
+      width:100%; padding:12px 14px; border:1.5px solid var(--line); border-radius:12px;
+      font-size:14px; font-weight:600; color:var(--ink); background:var(--surface-2,#f9fafc);
+      outline:none; transition:border-color .15s, background .15s;
+    }
+    .llc input:focus, .llc textarea:focus { border-color:var(--brand); background:var(--surface,#fff); }
+    .llc textarea { resize:vertical; min-height:96px; line-height:1.5; }
+
+    .llc .grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; }
+    @media (max-width:640px){ .llc .grid-3 { grid-template-columns:1fr; } }
+
+    .llc .mat { display:flex; align-items:center; gap:12px; padding:12px 14px;
+                border:1.5px solid var(--line); border-radius:12px; cursor:pointer;
+                transition:border-color .15s, background .15s; background:var(--surface-2,#f9fafc); }
+    .llc .mat:hover { border-color:#d0c8ff; background:var(--accent-softer,#f5f2ff); }
+    .llc .mat:has(input:checked) { border-color:var(--brand); background:var(--accent-softer,#f5f2ff); }
+    .llc .mat input[type=checkbox] { width:17px; height:17px; accent-color:var(--brand); flex-shrink:0; cursor:pointer; }
+    .llc .mat-title { font-size:13px; font-weight:800; display:block; overflow:hidden;
+                      text-overflow:ellipsis; white-space:nowrap; }
+
+    .llc .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px;
+                font-size:14px; font-weight:800; padding:12px 24px; border-radius:12px;
+                border:none; cursor:pointer; text-decoration:none; transition:all .15s ease; }
+    .llc .btn-brand { background:var(--brand); color:#fff; box-shadow:0 4px 14px rgba(124,106,255,.35); }
+    .llc .btn-brand:hover { background:var(--brand-dark); transform:translateY(-1px); }
+    .llc .btn-ghost { background:var(--surface-2,#f1f3f9); color:var(--text-secondary,#3d4a63); }
+    .llc .btn-ghost:hover { background:var(--border,#e6e9f2); }
+
+    .llc .icon-box { flex-shrink:0; width:40px; height:40px; border-radius:12px; background:var(--accent-softer,#f5f2ff);
+                     display:flex; align-items:center; justify-content:center; }
+  </style>
+
+ 
+  <div class="hero">
+    <a href="{% url 'live_lessons:lesson_list' course.pk %}" class="back-btn">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      К списку уроков
+    </a>
+    <h1 style="font-size:24px;font-weight:800;margin:0 0 6px;position:relative;">
+      {% if lesson %}Редактирование урока{% else %}Урок в реальном времени{% endif %}
+    </h1>
+    <p style="font-size:14px;color:rgba(255,255,255,.75);margin:0;font-weight:700;position:relative;">
+      Курс «{{ course.title }}» · видеоконференция, живая викторина и материалы — всё в одной комнате
+    </p>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:16px;"
+        {% if lesson %}data-epoch="{{ lesson.scheduled_at|date:'U' }}"{% endif %} id="lessonForm">
+    {% csrf_token %}
+    {{ form.tz_name }}
+
+    {% if form.non_field_errors %}
+    <div style="background:#fdf3f3;border:1.5px solid #fadcdc;border-radius:12px;padding:13px 16px;">
+      {% for error in form.non_field_errors %}
+      <p style="color:var(--bad);font-size:13px;font-weight:700;margin:0;">{{ error }}</p>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+   
+    <div class="step-card">
+      <div class="step-head">
+        <span class="step-num">1</span>
+        <div>
+          <h2 class="step-title">Видеоконференция</h2>
+          <p class="step-sub">Где будет проходить урок</p>
+        </div>
+      </div>
+      <label class="f-label" for="{{ form.conference_url.id_for_label }}">Ссылка на конференцию <span class="req">*</span></label>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div class="icon-box">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7c6aff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+        </div>
+        <div style="flex:1;">{{ form.conference_url }}</div>
+      </div>
+      <p class="hint">Zoom, Google Meet, Telemost, Контур.Толк — подойдёт любая ссылка. Студенты увидят кнопку «Открыть конференцию» в комнате урока.</p>
+      {% if form.conference_url.errors %}<p class="err">{{ form.conference_url.errors.0 }}</p>{% endif %}
+    </div>
+
+   
+    <div class="step-card">
+      <div class="step-head">
+        <span class="step-num">2</span>
+        <div>
+          <h2 class="step-title">Расписание</h2>
+          <p class="step-sub">Студенты увидят приглашение и отсчёт до начала. Длительность — ориентир для студентов, урок идёт, пока вы его не завершите.</p>
+        </div>
+      </div>
+      <div class="grid-3">
+        <div>
+          <label class="f-label" for="{{ form.scheduled_date.id_for_label }}">Дата <span class="req">*</span></label>
+          {{ form.scheduled_date }}
+          {% if form.scheduled_date.errors %}<p class="err">{{ form.scheduled_date.errors.0 }}</p>{% endif %}
+        </div>
+        <div>
+          <label class="f-label" for="{{ form.start_time.id_for_label }}">Время начала <span class="req">*</span></label>
+          {{ form.start_time }}
+          {% if form.start_time.errors %}<p class="err">{{ form.start_time.errors.0 }}</p>{% endif %}
+        </div>
+        <div>
+          <label class="f-label" for="{{ form.duration_minutes.id_for_label }}">Примерная длительность, мин</label>
+          {{ form.duration_minutes }}
+          {% if form.duration_minutes.errors %}<p class="err">{{ form.duration_minutes.errors.0 }}</p>{% endif %}
+        </div>
+      </div>
+      <p class="hint">Комната ожидания откроется для студентов за 30 минут до начала. Урок начнётся, когда вы нажмёте «Начать урок» в комнате.</p>
+    </div>
+
+   
+    <div class="step-card">
+      <div class="step-head">
+        <span class="step-num">3</span>
+        <div>
+          <h2 class="step-title">Об уроке</h2>
+          <p class="step-sub">Название и описание увидят студенты курса</p>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div>
+          <label class="f-label" for="{{ form.title.id_for_label }}">Название урока <span class="req">*</span></label>
+          {{ form.title }}
+          {% if form.title.errors %}<p class="err">{{ form.title.errors.0 }}</p>{% endif %}
+        </div>
+        <div>
+          <label class="f-label" for="{{ form.description.id_for_label }}">Описание</label>
+          {{ form.description }}
+          {% if form.description.errors %}<p class="err">{{ form.description.errors.0 }}</p>{% endif %}
+        </div>
+      </div>
+    </div>
+
+  
+    <div class="step-card">
+      <div class="step-head">
+        <span class="step-num">4</span>
+        <div>
+          <h2 class="step-title">Материалы <span style="font-weight:700;color:var(--muted);font-size:12px;">(необязательно, до 5)</span></h2>
+          <p class="step-sub">Файлы из вашей библиотеки «Методические материалы» будут доступны студентам в комнате урока</p>
+        </div>
+      </div>
+     
+      <label for="newMaterials" id="uploadZone"
+             style="display:flex;align-items:center;gap:14px;padding:16px;border:2px dashed #d0c8ff;border-radius:12px;background:var(--accent-softer,#f5f2ff);cursor:pointer;margin-bottom:14px;transition:border-color .15s,background .15s;">
+        <span class="icon-box" style="background:var(--accent-softer,#f5f2ff);">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7c6aff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </span>
+        <span style="flex:1;min-width:0;">
+          <span style="display:block;font-size:13px;font-weight:800;">Загрузить файлы с компьютера</span>
+          <span style="display:block;font-size:11.5px;color:var(--muted);font-weight:700;margin-top:2px;">PDF, документы, презентации — до 50 МБ каждый. Файл также появится в вашей библиотеке.</span>
+        </span>
+        <input id="newMaterials" name="new_materials" type="file" multiple style="display:none;">
+      </label>
+      <div id="uploadPreview" style="display:none;flex-direction:column;gap:6px;margin-bottom:14px;"></div>
+
+      {% if form.materials.field.queryset %}
+      <p style="font-size:12px;font-weight:800;color:var(--muted);margin:0 0 8px;">Или выберите из библиотеки:</p>
+      <div id="materialsList" style="display:flex;flex-direction:column;gap:8px;max-height:320px;overflow-y:auto;">
+        {% for checkbox in form.materials %}
+        <label class="mat">
+          {{ checkbox.tag }}
+          <span style="flex:1;min-width:0;">
+            <span class="mat-title">{{ checkbox.choice_label }}</span>
+          </span>
+        </label>
+        {% endfor %}
+      </div>
+      <p id="matCounter" class="hint" style="margin-top:10px;">Выбрано: 0 / 5</p>
+      {% endif %}
+      {% if form.materials.errors %}<p class="err">{{ form.materials.errors.0 }}</p>{% endif %}
+    </div>
+
+   
+    <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;">
+      <a href="{% url 'live_lessons:lesson_list' course.pk %}" class="btn btn-ghost">Отмена</a>
+      <button type="submit" class="btn btn-brand">
+        {% if lesson %}Сохранить изменения{% else %}Запланировать урок{% endif %}
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+(function () {
+
+  const tzInput = document.querySelector('input[name="tz_name"]');
+  if (tzInput) {
+    try { tzInput.value = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; }
+    catch (e) { tzInput.value = ''; }
+  }
+
+
+  const form = document.getElementById('lessonForm');
+  const epoch = form ? parseInt(form.dataset.epoch || '', 10) : NaN;
+  if (!isNaN(epoch)) {
+    const d = new Date(epoch * 1000); 
+    const pad = (n) => String(n).padStart(2, '0');
+    const dateInput = document.querySelector('input[name="scheduled_date"]');
+    const timeInput = document.querySelector('input[name="start_time"]');
+    if (dateInput) dateInput.value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    if (timeInput) timeInput.value = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+ 
+  const fileInput = document.getElementById('newMaterials');
+  const preview = document.getElementById('uploadPreview');
+  if (fileInput && preview) {
+    fileInput.addEventListener('change', () => {
+      const files = [...fileInput.files];
+      preview.style.display = files.length ? 'flex' : 'none';
+      preview.innerHTML = files.map((f) =>
+        `<div style="display:flex;align-items:center;gap:10px;padding:9px 13px;background:var(--accent-softer,#f5f2ff);border-radius:10px;">
+           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5a48e0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+           <span style="flex:1;font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${f.name.replace(/[&<>"']/g, '')}</span>
+           <span style="font-size:11px;font-weight:700;color:#8a94a6;">${(f.size / 1024 / 1024).toFixed(1)} МБ</span>
+         </div>`).join('');
+    });
+  }
+
+
+  const list = document.getElementById('materialsList');
+  const counter = document.getElementById('matCounter');
+  if (!list) return;
+  const boxes = list.querySelectorAll('input[type="checkbox"]');
+  const MAX = 5;
+  function update() {
+    const checked = list.querySelectorAll('input[type="checkbox"]:checked').length;
+    counter.textContent = `Выбрано: ${checked} / ${MAX}`;
+    boxes.forEach((b) => { if (!b.checked) b.disabled = checked >= MAX; });
+  }
+  boxes.forEach((b) => b.addEventListener('change', update));
+  update();
+})();
+</script>
+{% endblock %}

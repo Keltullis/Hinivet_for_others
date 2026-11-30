@@ -1,0 +1,163 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+{% load static %}
+
+{% block title %}{% if test %}Редактировать тест{% else %}Новый тест{% endif %}{% endblock %}
+
+{% block content %}
+<div style="max-width:760px;margin:0 auto">
+
+  {% if not module or test %}{% include 'teachers/_builder_context_bar.html' %}{% endif %}
+
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px">
+    <a href="{% if test %}{% url 'teachers:test_questions' test.pk %}{% if builder_course %}?course={{ builder_course.pk }}{% endif %}{% else %}{% url 'teachers:library' %}?tab=tests{% endif %}" style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--text-muted);text-decoration:none" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--text-muted)'">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+      {% if test %}К вопросам теста{% else %}К библиотеке{% endif %}
+    </a>
+    {% if test %}
+    <a href="{% url 'teachers:test_questions' test.pk %}{% if builder_course %}?course={{ builder_course.pk }}{% endif %}" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;background:var(--accent-soft);color:var(--accent);border-radius:10px;font-size:12.5px;font-weight:800;text-decoration:none">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+      Вопросы ({{ test.questions.count }})
+    </a>
+    {% endif %}
+  </div>
+
+  {% if module and not test %}
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px 18px;margin-bottom:16px">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="width:30px;height:30px;border-radius:50%;background:var(--accent);color:white;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;flex-shrink:0">1</div>
+      <div style="flex:1">
+        <p style="font-size:13px;font-weight:900;color:var(--text-main);margin:0">Шаг 1 из 2 — Параметры</p>
+        <p style="font-size:11px;color:var(--text-muted);font-weight:600;margin:0">Дальше — добавление вопросов</p>
+      </div>
+      <div style="height:2px;flex:1;background:var(--border);border-radius:2px"></div>
+      <div style="width:30px;height:30px;border-radius:50%;background:var(--track);color:var(--text-faint);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;flex-shrink:0">2</div>
+      <div style="flex:1">
+        <p style="font-size:13px;font-weight:900;color:var(--text-faint);margin:0">Шаг 2 — Вопросы</p>
+        <p style="font-size:11px;color:var(--text-faint);font-weight:600;margin:0">Следующий шаг</p>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:24px 28px;box-shadow:0 2px 12px rgba(0,0,0,.05)">
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:24px">
+      <div style="width:52px;height:52px;background:rgba(58,140,0,.12);border-radius:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3a8c00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+      </div>
+      <div>
+        <h1 style="font-size:20px;font-weight:900;color:var(--text-main);margin-bottom:2px">{% if test %}Параметры теста{% else %}Новый тест{% endif %}</h1>
+        <p style="font-size:13px;color:var(--text-muted);font-weight:600;margin:0">{% if test %}Изменения сохраняются сразу, вопросы — на отдельной странице{% else %}Заполните основные параметры теста{% endif %}</p>
+      </div>
+    </div>
+
+    <form method="POST" id="testForm">
+      {% csrf_token %}
+
+      <div class="form-group">
+        <label for="title">Название теста *</label>
+        <input type="text" id="title" name="title" value="{{ test.title|default:'' }}" required placeholder="Например: Проверочный тест по Модулю 1">
+      </div>
+
+      <div class="form-group">
+        <label for="description">Описание</label>
+        <textarea id="description" name="description" rows="3" placeholder="Инструкции для студентов...">{{ test.description|default:'' }}</textarea>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="time_limit">Лимит времени (мин)</label>
+          <input type="number" id="time_limit" name="time_limit" value="{{ test.time_limit|default:'0' }}" min="0">
+          <p class="field-hint">0 — без ограничения</p>
+        </div>
+        <div class="form-group">
+          <label for="passing_score">Проходной балл (%)</label>
+          <input type="number" id="passing_score" name="passing_score" value="{{ test.passing_score|default:'70' }}" min="0" max="100">
+          <p class="field-hint">Сколько нужно набрать для зачёта</p>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="max_attempts">Количество попыток</label>
+          <input type="number" id="max_attempts" name="max_attempts" value="{{ test.max_attempts|default:'0' }}" min="0">
+          <p class="field-hint">0 — без ограничения</p>
+        </div>
+      </div>
+
+      <div class="switch-row">
+        <input type="checkbox" name="shuffle_questions" id="shuffle_questions" {% if test.shuffle_questions %}checked{% endif %}>
+        <label for="shuffle_questions">Перемешивать вопросы при прохождении</label>
+      </div>
+
+      <div class="switch-row">
+        <input type="checkbox" name="show_correct_answers" id="show_correct_answers" {% if not test or test.show_correct_answers %}checked{% endif %}>
+        <label for="show_correct_answers">Показывать студенту правильные ответы после сдачи</label>
+      </div>
+
+      {% if module %}
+      <div class="switch-row" style="margin-bottom:24px">
+        <input type="checkbox" name="requires_review" id="requires_review" {% if requires_review %}checked{% endif %}>
+        <label for="requires_review">Требует моей проверки перед зачётом (только для закрытых курсов)</label>
+      </div>
+      {% endif %}
+
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px;padding-top:20px;border-top:1px solid var(--border)">
+        <a href="{% if test %}{% url 'teachers:test_questions' test.pk %}{% if builder_course %}?course={{ builder_course.pk }}{% endif %}{% else %}{% url 'teachers:library' %}?tab=tests{% endif %}" class="btn-cancel">Отмена</a>
+        <button type="submit" class="btn-submit">
+          {% if test %}
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          Сохранить
+          {% else %}
+          Дальше — добавить вопросы
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
+          {% endif %}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<style>
+  .form-group { margin-bottom: 18px; }
+  .form-group label { display: block; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); margin-bottom: 6px; }
+  .form-group input,
+  .form-group textarea,
+  .form-group select {
+    width: 100%; padding: 11px 14px; border: 1.5px solid var(--border); border-radius: 10px;
+    background: var(--surface-2); color: var(--text-main); font-size: 14px; font-weight: 600;
+    font-family: inherit; outline: none; transition: border-color .15s, box-shadow .15s, background .15s;
+    box-sizing: border-box;
+  }
+  .form-group input:focus,
+  .form-group textarea:focus,
+  .form-group select:focus { border-color: var(--accent); background: var(--surface); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .field-hint { font-size: 11px; color: var(--text-faint); font-weight: 600; margin: 5px 0 0; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media(max-width:600px){ .form-row { grid-template-columns: 1fr; } }
+
+  .switch-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 14px; background: var(--surface-2);
+    border: 1.5px solid var(--border); border-radius: 10px;
+    margin-bottom: 14px;
+  }
+  .switch-row input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); flex-shrink: 0; cursor: pointer; }
+  .switch-row label { font-size: 13px; font-weight: 700; color: var(--text-main); cursor: pointer; margin: 0; text-transform: none; letter-spacing: 0; }
+
+  .btn-cancel {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 10px 22px; background: var(--surface); border: 1.5px solid var(--border);
+    border-radius: 12px; font-size: 13px; font-weight: 800; color: var(--text-muted);
+    text-decoration: none; transition: all .15s;
+  }
+  .btn-cancel:hover { border-color: var(--text-muted); color: var(--text-main); }
+
+  .btn-submit {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 10px 22px; background: var(--accent); color: white;
+    border: none; border-radius: 12px; font-size: 13px; font-weight: 800;
+    cursor: pointer; font-family: inherit; transition: background .15s;
+  }
+  .btn-submit:hover { background: color-mix(in srgb, var(--accent) 85%, black); }
+</style>
+{% endblock %}

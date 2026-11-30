@@ -1,0 +1,178 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+{% load static %}
+
+{% block title %}Обработка видео - {{ video.title }}{% endblock %}
+
+{% block content %}
+<style>
+    .processing-container {
+        max-width: 620px;
+        margin: 50px auto;
+        text-align: center;
+    }
+    .proc-card {
+        background: var(--surface, #fff);
+        border: 1px solid var(--border, #e8edf2);
+        border-radius: 18px;
+        padding: 36px 28px;
+    }
+    .spinner {
+        width: 60px;
+        height: 60px;
+        border: 4px solid var(--track, #e8edf2);
+        border-top-color: var(--accent, #7c6aff);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 20px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .status-icon { font-size: 48px; margin-bottom: 20px; }
+    .success { color: #3a8c00; }
+    html.dark .success { color: #4ade80; }
+    .error { color: #dc2626; }
+    html.dark .error { color: #f87171; }
+    .proc-title { color: var(--text-main, #1a1a2e); margin: 0 0 8px; }
+    .proc-sub { color: var(--text-muted, #8a9bb0); margin: 0; }
+    .proc-note { color: var(--text-faint, #b0bec8); font-size: 12px; margin-top: 16px; }
+
+    
+    .proc-steps {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin: 26px auto 0;
+        max-width: 420px;
+        text-align: left;
+    }
+    .proc-step {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 13px 16px;
+        border: 1px solid var(--border, #e8edf2);
+        border-radius: 12px;
+        background: var(--surface, #fff);
+    }
+    .proc-step .ps-icon {
+        width: 34px; height: 34px; border-radius: 10px;
+        display: flex; align-items: center; justify-content: center;
+        flex-shrink: 0; font-size: 14px;
+        background: var(--track, #eef1f6);
+        color: var(--text-faint, #b0bec8);
+    }
+    .proc-step.active .ps-icon {
+        background: var(--accent-soft, rgba(124,106,255,.12));
+        color: var(--accent, #7c6aff);
+    }
+    .proc-step.done .ps-icon { background: rgba(58,140,0,.12); color: #3a8c00; }
+    html.dark .proc-step.done .ps-icon { background: rgba(74,222,128,.15); color: #4ade80; }
+    .proc-step.failed .ps-icon { background: rgba(220,38,38,.1); color: #dc2626; }
+    html.dark .proc-step.failed .ps-icon { background: rgba(248,113,113,.15); color: #f87171; }
+    .ps-name { font-size: 14px; font-weight: 700; color: var(--text-main, #1a1a2e); }
+    .ps-desc { font-size: 12px; color: var(--text-muted, #8a9bb0); margin-top: 2px; }
+    .ps-spin {
+        width: 16px; height: 16px; margin-left: auto; flex-shrink: 0;
+        border: 2px solid var(--track, #e8edf2);
+        border-top-color: var(--accent, #7c6aff);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+    .proc-btn {
+        display: inline-block; margin-top: 24px; padding: 12px 24px;
+        background: var(--accent, #7c6aff); color: #fff;
+        border-radius: 10px; text-decoration: none; font-weight: 700;
+    }
+</style>
+
+<div class="processing-container">
+<div class="proc-card">
+    {% if video.processing_error %}
+        <div class="status-icon error"><i class="fas fa-exclamation-triangle"></i></div>
+        <h2 class="proc-title error">Ошибка обработки</h2>
+        <p class="proc-sub">{{ video.processing_error }}</p>
+        <a href="{% url 'teachers:video_edit' video.pk %}" class="proc-btn">
+            <i class="fas fa-edit"></i> Попробовать снова
+        </a>
+    {% elif video.is_processed and video.lesson_kind != 'language' %}
+        <div class="status-icon success"><i class="fas fa-check-circle"></i></div>
+        <h2 class="proc-title">Видео готово!</h2>
+        <p class="proc-sub">Ваше видео успешно обработано и доступно студентам.</p>
+        <a href="{% url 'teachers:video_list' %}" class="proc-btn">
+            <i class="fas fa-check"></i> Перейти к видео
+        </a>
+    {% elif video.is_processed and video.subtitle_status == 'ready' %}
+        <div class="status-icon success"><i class="fas fa-check-circle"></i></div>
+        <h2 class="proc-title">Видео и субтитры готовы!</h2>
+        <p class="proc-sub">Студенты увидят интерактивные субтитры с подсветкой слов во время просмотра.</p>
+        <a href="{% url 'teachers:video_list' %}" class="proc-btn">
+            <i class="fas fa-check"></i> Перейти к видео
+        </a>
+    {% elif video.is_processed and video.subtitle_status == 'error' %}
+        <div class="status-icon error"><i class="fas fa-exclamation-triangle"></i></div>
+        <h2 class="proc-title">Видео готово, но субтитры не создались</h2>
+        <p class="proc-sub">{{ video.subtitle_error }}</p>
+        <p class="proc-note">Видео можно использовать как обычное — без интерактивных субтитров.</p>
+        <a href="{% url 'teachers:video_list' %}" class="proc-btn">
+            Перейти к видео
+        </a>
+    {% else %}
+        <div class="spinner"></div>
+        <h2 class="proc-title">Обрабатываем видео</h2>
+        <p class="proc-sub">Можно закрыть эту страницу — обработка продолжится сама.</p>
+
+        <div class="proc-steps">
+            <div class="proc-step {% if video.is_processed %}done{% else %}active{% endif %}" id="stepCompress">
+                <div class="ps-icon"><i class="fas {% if video.is_processed %}fa-check{% else %}fa-compress{% endif %}"></i></div>
+                <div>
+                    <div class="ps-name">Сжатие видео</div>
+                    <div class="ps-desc">Уменьшаем размер файла без потери качества</div>
+                </div>
+                {% if not video.is_processed %}<div class="ps-spin"></div>{% endif %}
+            </div>
+            {% if video.lesson_kind == 'language' %}
+            <div class="proc-step {% if video.subtitle_status == 'ready' %}done{% elif video.subtitle_status == 'error' %}failed{% elif video.is_processed %}active{% endif %}" id="stepSubtitles">
+                <div class="ps-icon"><i class="fas {% if video.subtitle_status == 'ready' %}fa-check{% else %}fa-closed-captioning{% endif %}"></i></div>
+                <div>
+                    <div class="ps-name">Генерация субтитров</div>
+                    <div class="ps-desc">Распознаём речь и создаём субтитры с таймкодами</div>
+                </div>
+                {% if video.is_processed and video.subtitle_status not in 'ready error' %}<div class="ps-spin"></div>{% endif %}
+            </div>
+            {% endif %}
+        </div>
+
+        <p class="proc-note" id="statusText">Обычно это занимает несколько минут…</p>
+    {% endif %}
+</div>
+</div>
+
+<script>
+    {% if not video.processing_error %}
+    (function() {
+        var isLanguage = {% if video.lesson_kind == 'language' %}true{% else %}false{% endif %};
+        var isDone = {% if video.is_processed %}true{% else %}false{% endif %} &&
+                     (!isLanguage || '{{ video.subtitle_status }}' === 'ready' || '{{ video.subtitle_status }}' === 'error');
+        if (isDone) return;
+
+        var checkCount = 0;
+        function checkStatus() {
+            checkCount++;
+            var el = document.getElementById('statusText');
+            if (el) el.textContent = 'Обработка… ' + (checkCount * 3) + ' сек';
+
+            fetch('{% url "teachers:check_processing_status" video.pk %}')
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    if (data.has_error || data.is_fully_ready) {
+                        window.location.reload();
+                    } else {
+                        setTimeout(checkStatus, 3000);
+                    }
+                })
+                .catch(function() { setTimeout(checkStatus, 5000); });
+        }
+        setTimeout(checkStatus, 3000);
+    })();
+    {% endif %}
+</script>
+{% endblock %}

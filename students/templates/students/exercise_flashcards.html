@@ -1,0 +1,811 @@
+{% extends 'students/sidebar_student.html' %}
+{% load static %}
+
+{% block title %}{{ exercise.title }} - Флеш-карточки{% endblock %}
+
+{% block extra_css %}
+<style>
+  .fc-page {
+    max-width: 680px;
+    margin: 0 auto;
+  }
+
+ 
+  .fc-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted, #8a9bb0);
+    text-decoration: none;
+    margin-bottom: 16px;
+    transition: color .15s, gap .15s;
+  }
+  .fc-back:hover {
+    color: var(--accent, #7c6aff);
+  }
+
+  
+  .fc-header {
+    position: relative;
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #e8edf2);
+    border-radius: 20px;
+    padding: 22px 24px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.05);
+    overflow: hidden;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .fc-header::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--accent, #7c6aff), var(--accent-light, #9b8dff));
+  }
+  .fc-header-icon {
+    flex-shrink: 0;
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--accent, #7c6aff), var(--accent-light, #9b8dff));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(124,106,255,.35);
+  }
+  .fc-header-title {
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--text-main, #1a1a2e);
+    margin-bottom: 2px;
+    text-wrap: balance;
+  }
+  .fc-header-desc {
+    font-size: 13px;
+    color: var(--text-muted, #8a9bb0);
+    font-weight: 600;
+  }
+
+ 
+  .fc-card {
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #e8edf2);
+    border-radius: 20px;
+    padding: 28px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.05);
+  }
+
+  
+  .fc-counter {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 16px;
+  }
+  .fc-counter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: var(--accent-soft, rgba(124,106,255,.1));
+    color: var(--accent, #7c6aff);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .02em;
+  }
+
+
+  .flashcard-container {
+    perspective: 1200px;
+    margin: 0 auto;
+    max-width: 500px;
+  }
+  .flashcard {
+    position: relative;
+    min-height: 300px;
+    cursor: pointer;
+    transform-style: preserve-3d;
+    transition: transform .5s cubic-bezier(.4, 0, .2, 1);
+  }
+  .flashcard.flipped {
+    transform: rotateY(180deg);
+  }
+  .flashcard-front,
+  .flashcard-back {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 32px;
+    border-radius: 20px;
+    box-shadow: 0 20px 40px rgba(124,106,255,.28);
+  }
+  .flashcard-front {
+    background: linear-gradient(135deg, var(--accent, #7c6aff) 0%, var(--accent-light, #9b8dff) 100%);
+  }
+  .flashcard-back {
+    background: linear-gradient(135deg, var(--accent-dark, #5b4ed6) 0%, var(--accent, #7c6aff) 100%);
+    transform: rotateY(180deg);
+  }
+  .flashcard:hover .flashcard-front,
+  .flashcard:hover .flashcard-back {
+    box-shadow: 0 24px 48px rgba(124,106,255,.38);
+  }
+
+  .card-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .12em;
+    color: rgba(255,255,255,.65);
+    margin-bottom: 14px;
+  }
+  .card-word {
+    font-size: 30px;
+    font-weight: 900;
+    color: #fff;
+    text-align: center;
+    margin-bottom: 10px;
+    text-wrap: balance;
+  }
+  .card-example {
+    font-size: 14px;
+    line-height: 1.5;
+    color: rgba(255,255,255,.75);
+    text-align: center;
+    font-style: italic;
+    padding: 0 8px;
+  }
+  .card-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: rgba(255,255,255,.55);
+    margin-top: 18px;
+  }
+  .card-studied-badge {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.2);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+  }
+  .flashcard.studied .card-studied-badge {
+    display: flex;
+  }
+
+ 
+  .fc-progress-wrap {
+    margin: 22px 0 0;
+  }
+  .fc-progress-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .fc-progress-label {
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--text-muted, #8a9bb0);
+  }
+  .fc-progress-value {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--accent, #7c6aff);
+  }
+  .fc-progress-value.done {
+    color: var(--success, #3a8c00);
+  }
+  .progress-bar {
+    background: var(--accent-soft, rgba(124,106,255,.15));
+    border-radius: 10px;
+    height: 10px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    position: relative;
+    background: linear-gradient(90deg, var(--accent, #7c6aff), var(--accent-light, #9b8dff));
+    height: 100%;
+    transition: width .35s ease;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .progress-fill.done {
+    background: linear-gradient(90deg, var(--success, #3a8c00), #58b529);
+  }
+  .progress-fill::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent);
+    animation: fcShine 2.2s infinite;
+  }
+  @keyframes fcShine {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(100%); }
+  }
+
+  
+  .nav-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 22px;
+  }
+  .nav-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 24px;
+    background: var(--surface, #fff);
+    border: 2px solid var(--border, #e8edf2);
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--text-main, #1a1a2e);
+    cursor: pointer;
+    transition: all .15s;
+    font-family: inherit;
+  }
+  .nav-btn:hover:not(:disabled) {
+    background: var(--accent, #7c6aff);
+    border-color: var(--accent, #7c6aff);
+    color: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(124,106,255,.3);
+  }
+  .nav-btn:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+  }
+
+  
+  .stats {
+    display: flex;
+    gap: 12px;
+    margin-top: 22px;
+    padding-top: 22px;
+    border-top: 1px solid var(--border, #e8edf2);
+  }
+  .stat-item {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: var(--surface-2, var(--track));
+    border: 1px solid var(--border, #e8edf2);
+    border-radius: 14px;
+    padding: 12px;
+  }
+  .stat-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .stat-icon.studied {
+    background: var(--accent-soft, rgba(124,106,255,.12));
+    color: var(--accent, #7c6aff);
+  }
+  .stat-icon.total {
+    background: rgba(58,140,0,.12);
+    color: var(--success, #3a8c00);
+  }
+  .stat-value {
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--text-main, #1a1a2e);
+    line-height: 1.1;
+  }
+  .stat-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted, #8a9bb0);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+  }
+
+ 
+  .finish-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 14px;
+    background: var(--success, #3a8c00);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    margin-top: 20px;
+    transition: background .15s, transform .15s, box-shadow .15s;
+    font-family: inherit;
+  }
+  .finish-btn:hover:not(:disabled) {
+    background: #2d6e00;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(58,140,0,.3);
+  }
+  .finish-btn:disabled {
+    background: var(--border, #e8edf2);
+    color: var(--text-muted, #8a9bb0);
+    cursor: not-allowed;
+  }
+
+ 
+  .instruction {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    margin-top: 18px;
+  }
+  .instruction-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted, #8a9bb0);
+  }
+  .instruction-row svg {
+    flex-shrink: 0;
+    color: var(--accent, #7c6aff);
+  }
+
+
+  .fc-empty {
+    text-align: center;
+    padding: 48px 24px;
+  }
+  .fc-empty-icon {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 16px;
+    border-radius: 20px;
+    background: var(--accent-soft, rgba(124,106,255,.1));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent, #7c6aff);
+  }
+  .fc-empty-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--text-main, #1a1a2e);
+    margin-bottom: 6px;
+  }
+  .fc-empty-text {
+    font-size: 13px;
+    color: var(--text-muted, #8a9bb0);
+    font-weight: 600;
+  }
+
+ 
+  .complete-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(10,10,20,.6);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 20px;
+  }
+  .complete-modal {
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #e8edf2);
+    border-radius: 24px;
+    padding: 32px;
+    text-align: center;
+    max-width: 400px;
+    width: 100%;
+    animation: fcSlideUp .3s ease;
+  }
+  @keyframes fcSlideUp {
+    from { transform: translateY(30px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  .complete-icon {
+    width: 72px;
+    height: 72px;
+    margin: 0 auto 18px;
+    border-radius: 999px;
+    background: rgba(58,140,0,.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--success, #3a8c00);
+    animation: fcPop .4s cubic-bezier(.34, 1.56, .64, 1);
+  }
+  @keyframes fcPop {
+    from { transform: scale(.4); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .complete-title {
+    font-size: 24px;
+    font-weight: 900;
+    color: var(--text-main, #1a1a2e);
+    margin-bottom: 8px;
+  }
+  .complete-text {
+    font-size: 14px;
+    color: var(--text-muted, #8a9bb0);
+    font-weight: 600;
+    margin-bottom: 22px;
+  }
+  .complete-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 13px;
+    background: var(--accent, #7c6aff);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background .15s, transform .15s;
+  }
+  .complete-btn:hover {
+    background: var(--accent-dark, #6a58ee);
+    transform: translateY(-1px);
+  }
+
+ 
+  .fc-toast {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--success, #3a8c00);
+    color: #fff;
+    padding: 12px 20px;
+    border-radius: 12px;
+    font-weight: 800;
+    font-size: 14px;
+    z-index: 1001;
+    box-shadow: 0 10px 30px rgba(58,140,0,.35);
+    animation: fcSlideIn .3s ease;
+  }
+  @keyframes fcSlideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+
+  @media (max-width: 480px) {
+    .fc-card { padding: 20px; }
+    .card-word { font-size: 24px; }
+    .stats { flex-direction: column; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="fc-page">
+  <a href="{% url 'students:course_learn' item.module.course.pk %}" class="fc-back">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+    Назад к курсу
+  </a>
+
+  <div class="fc-header">
+    <div class="fc-header-icon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="6" width="14" height="12" rx="2"/>
+        <path d="M8 2h12a2 2 0 0 1 2 2v12"/>
+      </svg>
+    </div>
+    <div>
+      <h1 class="fc-header-title">{{ exercise.title }}</h1>
+      {% if exercise.description %}
+        <p class="fc-header-desc">{{ exercise.description }}</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="fc-card">
+    {% if exercise.config.cards %}
+      <div id="flashcardApp">
+        <div class="fc-counter">
+          <span class="fc-counter-pill" id="cardCounter">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="6" width="14" height="12" rx="2"/>
+              <path d="M8 2h12a2 2 0 0 1 2 2v12"/>
+            </svg>
+            Карточка 1 из {{ exercise.config.cards|length }}
+          </span>
+        </div>
+
+        <div class="flashcard-container">
+          <div class="flashcard" id="flashcard" onclick="flipCard()" role="button" tabindex="0" aria-label="Нажмите, чтобы перевернуть карточку">
+            <div class="flashcard-front">
+              <span class="card-studied-badge">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+              <div class="card-label">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg>
+                Слово
+              </div>
+              <div class="card-word" id="frontText"></div>
+              <div class="card-hint">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                Нажмите, чтобы увидеть перевод
+              </div>
+            </div>
+            <div class="flashcard-back">
+              <span class="card-studied-badge">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+              <div class="card-label">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                Перевод
+              </div>
+              <div class="card-word" id="backText"></div>
+              <div class="card-example" id="exampleText"></div>
+              <div class="card-hint">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                Нажмите, чтобы вернуться к слову
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="fc-progress-wrap">
+          <div class="fc-progress-head">
+            <span class="fc-progress-label">Прогресс изучения</span>
+            <span class="fc-progress-value" id="progressValue">0%</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="nav-buttons">
+          <button class="nav-btn" id="prevBtn" onclick="prevCard()" disabled>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            Назад
+          </button>
+          <button class="nav-btn" id="nextBtn" onclick="nextCard()">
+            Далее
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+
+        <div class="stats">
+          <div class="stat-item">
+            <span class="stat-icon studied">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            </span>
+            <div>
+              <div class="stat-value" id="studiedCount">0</div>
+              <div class="stat-label">Изучено</div>
+            </div>
+          </div>
+          <div class="stat-item">
+            <span class="stat-icon total">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M8 2h12a2 2 0 0 1 2 2v12"/></svg>
+            </span>
+            <div>
+              <div class="stat-value" id="totalCount">{{ exercise.config.cards|length }}</div>
+              <div class="stat-label">Всего</div>
+            </div>
+          </div>
+        </div>
+
+        <button class="finish-btn" id="finishBtn" onclick="finishExercise()" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          Завершить упражнение
+        </button>
+
+        <div class="instruction">
+          <span class="instruction-row">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+            Нажмите на карточку, чтобы перевернуть её
+          </span>
+          <span class="instruction-row">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            Чтобы завершить, изучите все карточки
+          </span>
+        </div>
+      </div>
+    {% else %}
+      <div class="fc-empty">
+        <div class="fc-empty-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M8 2h12a2 2 0 0 1 2 2v12"/></svg>
+        </div>
+        <div class="fc-empty-title">Нет карточек для этого упражнения</div>
+        <div class="fc-empty-text">Пожалуйста, сообщите учителю.</div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+  let cards = [];
+  let currentIndex = 0;
+  let isFlipped = false;
+  let studiedCards = [];
+
+  {% if exercise.config.cards %}
+    cards = [
+      {% for card in exercise.config.cards %}
+      {
+        front: "{{ card.front|escapejs }}",
+        back: "{{ card.back|escapejs }}",
+        example: "{{ card.example|default:''|escapejs }}"
+      },
+      {% endfor %}
+    ];
+    studiedCards = new Array(cards.length).fill(false);
+  {% endif %}
+
+  function updateCard() {
+    const card = cards[currentIndex];
+    document.getElementById('frontText').textContent = card.front;
+    document.getElementById('backText').textContent = card.back;
+    document.getElementById('exampleText').textContent = card.example || '';
+
+    const counterPill = document.getElementById('cardCounter');
+    counterPill.lastChild.textContent = ` Карточка ${currentIndex + 1} из ${cards.length}`;
+
+    const studied = studiedCards.filter(s => s === true).length;
+    const progress = Math.round((studied / cards.length) * 100);
+    const fill = document.getElementById('progressFill');
+    const value = document.getElementById('progressValue');
+    fill.style.width = progress + '%';
+    value.textContent = progress + '%';
+    fill.classList.toggle('done', progress === 100);
+    value.classList.toggle('done', progress === 100);
+    document.getElementById('studiedCount').textContent = studied;
+
+    document.getElementById('finishBtn').disabled = studied !== cards.length;
+
+    const flashcard = document.getElementById('flashcard');
+    flashcard.classList.toggle('studied', studiedCards[currentIndex]);
+    if (isFlipped) {
+      flashcard.classList.remove('flipped');
+      isFlipped = false;
+    }
+
+    document.getElementById('prevBtn').disabled = currentIndex === 0;
+    document.getElementById('nextBtn').disabled = currentIndex === cards.length - 1;
+  }
+
+  function flipCard() {
+    const flashcard = document.getElementById('flashcard');
+    flashcard.classList.toggle('flipped');
+    isFlipped = !isFlipped;
+
+    if (!studiedCards[currentIndex]) {
+      studiedCards[currentIndex] = true;
+      const studied = studiedCards.filter(s => s === true).length;
+      const progress = Math.round((studied / cards.length) * 100);
+      const fill = document.getElementById('progressFill');
+      const value = document.getElementById('progressValue');
+      fill.style.width = progress + '%';
+      value.textContent = progress + '%';
+      fill.classList.toggle('done', progress === 100);
+      value.classList.toggle('done', progress === 100);
+      document.getElementById('studiedCount').textContent = studied;
+      document.getElementById('finishBtn').disabled = studied !== cards.length;
+      flashcard.classList.add('studied');
+    }
+  }
+
+  function prevCard() {
+    if (currentIndex > 0) {
+      currentIndex--;
+      updateCard();
+    }
+  }
+
+  function nextCard() {
+    if (currentIndex < cards.length - 1) {
+      currentIndex++;
+      updateCard();
+    }
+  }
+
+  function finishExercise() {
+    const studied = studiedCards.filter(s => s === true).length;
+    if (studied < cards.length) {
+      alert(`Вы изучили только ${studied} из ${cards.length} карточек. Изучите все карточки, чтобы завершить упражнение.`);
+      return;
+    }
+    showCompletionModal();
+  }
+
+  function showCompletionModal() {
+    const modal = document.createElement('div');
+    modal.className = 'complete-overlay';
+    modal.innerHTML = `
+      <div class="complete-modal">
+        <div class="complete-icon">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div class="complete-title">Поздравляем!</div>
+        <div class="complete-text">Вы изучили все ${cards.length} карточек!</div>
+        <button class="complete-btn" onclick="submitExercise()">
+          Завершить упражнение
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </button>
+      </div>
+    `;
+    document.body.appendChild(modal);
+  }
+
+  function submitExercise() {
+   
+    fetch("{% url 'students:exercise_submit' item.pk %}", {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': '{{ csrf_token }}'
+      },
+      body: JSON.stringify({})
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        const successMsg = document.createElement('div');
+        successMsg.className = 'fc-toast';
+        successMsg.innerHTML = `
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          Упражнение завершено! Перенаправление...
+        `;
+        document.body.appendChild(successMsg);
+
+        setTimeout(() => {
+          window.location.href = "{% url 'students:course_learn' item.module.course.pk %}";
+        }, 2000);
+      }
+    })
+    .catch(error => {
+      console.error('Error:', error);
+      alert('Произошла ошибка. Пожалуйста, попробуйте еще раз.');
+    });
+  }
+
+  if (cards.length > 0) {
+    updateCard();
+  }
+</script>
+{% endblock %}

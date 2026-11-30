@@ -1,0 +1,149 @@
+/* ============================================================
+   HINIVET — СТИЛИ СТРАНИЦ АВТОРИЗАЦИИ
+   Подключается в блок extra_styles (внутри <style> из base.html),
+   использует дизайн-токены base.html — светлая/тёмная тема из коробки
+   ============================================================ */
+.auth{
+  min-height:100svh;position:relative;overflow:hidden;
+  display:grid;place-items:center;
+  padding:120px 16px 60px;
+}
+.auth-aurora{
+  position:absolute;z-index:0;border-radius:50%;filter:blur(90px);opacity:.5;
+  animation:authAurora 14s ease-in-out infinite alternate;pointer-events:none;
+}
+.auth-aurora.a1{width:560px;height:560px;left:-160px;top:-120px;background:radial-gradient(circle,rgba(139,92,246,.26),transparent 70%)}
+.auth-aurora.a2{width:480px;height:480px;right:-140px;bottom:-140px;background:radial-gradient(circle,rgba(245,158,11,.13),transparent 70%);animation-delay:-6s}
+@keyframes authAurora{
+  0%{transform:translate(0,0) scale(1)}
+  100%{transform:translate(44px,-30px) scale(1.1)}
+}
+.auth-grid{
+  position:absolute;inset:0;z-index:0;opacity:.5;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(var(--star),.06) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(var(--star),.06) 1px,transparent 1px);
+  background-size:56px 56px;
+  mask-image:radial-gradient(ellipse 70% 60% at 50% 45%,#000 30%,transparent 75%);
+  -webkit-mask-image:radial-gradient(ellipse 70% 60% at 50% 45%,#000 30%,transparent 75%);
+}
+.auth-card{
+  position:relative;z-index:2;width:min(460px,100%);
+  border-radius:26px;border:1px solid var(--border);
+  background:var(--card-strong);
+  box-shadow:var(--shadow-card), inset 0 1px 0 rgba(255,255,255,.4);
+  padding:clamp(26px,5vw,40px);
+  animation:authIn .7s var(--ease-out) both;
+}
+html.dark .auth-card{
+  background:#171025;
+  box-shadow:0 40px 90px -30px rgba(109,40,217,.55), inset 0 1px 0 rgba(255,255,255,.07);
+}
+@keyframes authIn{
+  from{opacity:0;transform:translateY(28px) scale(.97)}
+  to{opacity:1;transform:none}
+}
+.auth-head{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;margin-bottom:26px}
+.auth-badge{
+  width:64px;height:64px;border-radius:20px;overflow:hidden;
+  box-shadow:0 14px 34px -10px var(--glow);
+}
+.auth-badge img{width:100%;height:100%;object-fit:cover}
+.auth-badge.icon{
+  display:grid;place-items:center;overflow:visible;
+  background:linear-gradient(135deg,#8B5CF6,#6D28D9);color:#fff;
+}
+.auth-badge.icon svg{width:28px;height:28px}
+.auth-head h1{font-size:clamp(22px,3vw,27px);letter-spacing:-.01em}
+.auth-head .sub{color:var(--muted);font-size:14.5px;font-weight:600;text-wrap:pretty;max-width:340px}
+.auth-head .sub b{color:var(--accent-text)}
+
+
+.auth-form{display:flex;flex-direction:column;gap:16px}
+.field{display:flex;flex-direction:column;gap:7px}
+.field label{font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.control{position:relative;display:flex;align-items:center}
+.control .f-ic{
+  position:absolute;left:15px;width:18px;height:18px;color:var(--muted);
+  pointer-events:none;transition:color .25s;
+}
+.control input{
+  width:100%;font-family:inherit;font-size:15px;font-weight:600;color:var(--text);
+  background:var(--bg-soft);
+  border:1px solid var(--border);border-radius:15px;
+  padding:14px 16px 14px 46px;outline:none;
+  transition:border-color .25s,box-shadow .25s,background .25s;
+}
+html.dark .control input{background:rgba(255,255,255,.04)}
+.control input::placeholder{color:var(--muted);opacity:.65;font-weight:500}
+.control input:focus{
+  border-color:var(--primary);
+  box-shadow:0 0 0 4px rgba(124,58,237,.14);
+}
+.control input:focus ~ .f-ic, .control:focus-within .f-ic{color:var(--primary)}
+.control.no-ic input{padding-left:16px}
+
+
+.code-control input{
+  text-align:center;letter-spacing:.55em;text-indent:.55em;
+  font-family:var(--font-display);font-weight:700;font-size:26px;
+  padding:16px;color:var(--heading);
+}
+
+
+.captcha-row{display:flex;align-items:stretch;gap:10px}
+.captcha-row img{
+  border-radius:14px;border:1px solid var(--border);height:56px;width:auto;
+  background:#fff;
+}
+.captcha-refresh{
+  width:46px;border-radius:14px;flex:none;
+  border:1px solid var(--border);background:var(--bg-soft);color:var(--muted);
+  display:grid;place-items:center;
+  transition:color .25s,border-color .25s,transform .4s var(--ease-spring);
+}
+html.dark .captcha-refresh{background:rgba(255,255,255,.04)}
+.captcha-refresh:hover{color:var(--primary);border-color:var(--primary);transform:rotate(180deg)}
+.captcha-refresh svg{width:18px;height:18px}
+
+
+.check-row{display:flex;align-items:flex-start;gap:10px;font-size:13px;font-weight:600;color:var(--muted)}
+.check-row input{
+  width:17px;height:17px;margin-top:1px;flex:none;
+  accent-color:var(--primary);cursor:pointer;
+}
+.check-row a{color:var(--accent-text);font-weight:700}
+.check-row a:hover{text-decoration:underline}
+
+
+.form-errors{
+  border:1px solid rgba(239,68,68,.35);border-radius:15px;
+  background:rgba(239,68,68,.07);
+  padding:13px 16px;display:flex;flex-direction:column;gap:5px;
+  font-size:13.5px;font-weight:600;color:#EF4444;
+  margin-bottom:16px;
+}
+html.dark .form-errors{color:#FCA5A5}
+
+
+.auth-form .btn{width:100%;margin-top:4px}
+.auth-alt{
+  margin-top:22px;padding-top:20px;border-top:1px solid var(--border);
+  text-align:center;font-size:14px;font-weight:600;color:var(--muted);
+  display:flex;flex-direction:column;gap:8px;
+}
+.auth-alt a{color:var(--accent-text);font-weight:800;transition:opacity .2s}
+.auth-alt a:hover{opacity:.75}
+.auth-meta{text-align:center;font-size:12.5px;font-weight:600;color:var(--muted);margin-top:14px}
+.auth-meta b{color:var(--amber)}
+
+
+.auth-steps{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:22px}
+.auth-steps i{
+  font-style:normal;width:26px;height:26px;border-radius:50%;
+  display:grid;place-items:center;font-size:11.5px;font-weight:800;
+  border:1px solid var(--border-strong);color:var(--muted);
+}
+.auth-steps i.on{background:linear-gradient(135deg,#8B5CF6,#6D28D9);border-color:transparent;color:#fff;box-shadow:0 6px 16px -6px var(--glow)}
+.auth-steps i.done{border-color:var(--green);color:var(--green)}
+.auth-steps s{width:22px;height:1px;background:var(--border-strong);text-decoration:none}

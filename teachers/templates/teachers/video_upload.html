@@ -1,0 +1,264 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+
+{% block page_title %}Загрузка видео{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+   
+    <div class="mb-6">
+        <a href="{% url 'teachers:lesson_detail' lesson.pk %}" class="inline-flex items-center gap-2 text-gray-500 dark:text-gray-400 hover:text-primary-500 mb-4">
+            <i class="fas fa-arrow-left"></i>
+            Назад к уроку
+        </a>
+        <h2 class="text-2xl font-bold text-gray-800 dark:text-white">Загрузка видео</h2>
+        <p class="text-gray-500 dark:text-gray-400 mt-1">Урок: {{ lesson.title }}</p>
+    </div>
+    
+   
+    <form method="post" enctype="multipart/form-data" class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden" id="videoUploadForm">
+        {% csrf_token %}
+        
+        <div class="p-6 lg:p-8 space-y-6">
+          
+            <div>
+                <label for="id_title" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Название видео <span class="text-red-500">*</span>
+                </label>
+                <input type="text" name="title" id="id_title"
+                       class="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-800 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                       placeholder="Введите название видео" required>
+            </div>
+            
+           
+            <div>
+                <label for="id_description" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Описание
+                </label>
+                <textarea name="description" id="id_description" rows="3"
+                          class="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-800 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none"
+                          placeholder="Краткое описание содержания видео"></textarea>
+            </div>
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Какое это видео? <span class="text-red-500">*</span>
+                </label>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label id="kindRegularCard" class="kind-card selected block p-4 rounded-xl border-2 border-primary-500 bg-primary-50 dark:bg-primary-900/20 cursor-pointer transition-colors">
+                        <input type="radio" name="lesson_kind" value="regular" checked class="sr-only">
+                        <span class="flex items-center gap-2 font-semibold text-gray-800 dark:text-white">
+                            <i class="fas fa-chalkboard-teacher text-primary-500"></i>
+                            Обычное видео
+                        </span>
+                        <span class="block text-sm text-gray-500 dark:text-gray-400 mt-1">Видеоурок, где вы объясняете тему. Просто загрузите файл.</span>
+                    </label>
+                    <label id="kindLanguageCard" class="kind-card block p-4 rounded-xl border-2 border-gray-200 dark:border-gray-600 cursor-pointer transition-colors">
+                        <input type="radio" name="lesson_kind" value="language" class="sr-only">
+                        <span class="flex items-center gap-2 font-semibold text-gray-800 dark:text-white">
+                            <i class="fas fa-closed-captioning text-primary-500"></i>
+                            Видео на иностранном языке
+                        </span>
+                        <span class="block text-sm text-gray-500 dark:text-gray-400 mt-1">Субтитры создадутся автоматически, слова будут подсвечиваться во время просмотра.</span>
+                    </label>
+                </div>
+                <div id="langSelectWrap" class="hidden mt-3">
+                    <label for="id_audio_language" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Язык речи в видео
+                    </label>
+                    <select name="audio_language" id="id_audio_language"
+                            class="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-800 dark:text-white focus:ring-2 focus:ring-primary-500">
+                        <option value="auto" selected>Определить автоматически</option>
+                        <option value="en">Английский</option>
+                        <option value="zh">Китайский</option>
+                        <option value="es">Испанский</option>
+                        <option value="fr">Французский</option>
+                        <option value="de">Немецкий</option>
+                        <option value="it">Итальянский</option>
+                        <option value="ru">Русский</option>
+                    </select>
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Если не уверены — оставьте &laquo;Определить автоматически&raquo;.</p>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Видео файл <span class="text-red-500">*</span>
+                </label>
+                <div class="relative">
+                    <div id="dropZone" class="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-xl p-8 text-center transition-colors hover:border-primary-400 dark:hover:border-primary-500 cursor-pointer">
+                        <input type="file" name="video_file" id="id_video_file" accept="video/*"
+                               class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" required>
+                        <div id="uploadPlaceholder">
+                            <div class="w-16 h-16 mx-auto rounded-full bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center mb-4">
+                                <i class="fas fa-cloud-upload-alt text-2xl text-primary-500"></i>
+                            </div>
+                            <p class="text-gray-700 dark:text-gray-200 font-medium mb-1">Перетащите видео сюда или нажмите для выбора</p>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">MP4, MOV, AVI до 500MB. Максимум 60 минут.</p>
+                        </div>
+                        <div id="uploadPreview" class="hidden">
+                            <div class="flex items-center gap-4 text-left">
+                                <div class="w-16 h-16 rounded-xl bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center flex-shrink-0">
+                                    <i class="fas fa-film text-2xl text-primary-500"></i>
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <p id="fileName" class="font-medium text-gray-800 dark:text-white truncate"></p>
+                                    <p id="fileSize" class="text-sm text-gray-500 dark:text-gray-400"></p>
+                                </div>
+                                <button type="button" id="removeFile" class="p-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-2 flex items-start gap-2 text-sm text-gray-500 dark:text-gray-400">
+                    <i class="fas fa-info-circle mt-0.5"></i>
+                    <p>Видео будет автоматически сжато для оптимальной загрузки. Это может занять несколько минут.</p>
+                </div>
+            </div>
+            
+          
+            <div>
+                <label for="id_thumbnail" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Превью (опционально)
+                </label>
+                <input type="file" name="thumbnail" id="id_thumbnail" accept="image/*"
+                       class="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-800 dark:text-white file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-primary-50 file:text-primary-600 dark:file:bg-primary-900/30 dark:file:text-primary-400 hover:file:bg-primary-100">
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Если не указано, будет создано автоматически из видео</p>
+            </div>
+            
+            
+            <div>
+                <label for="id_duration" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Длительность (минуты)
+                </label>
+                <input type="number" name="duration" id="id_duration" min="1" max="60"
+                       class="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-800 dark:text-white focus:ring-2 focus:ring-primary-500"
+                       placeholder="Будет определено автоматически">
+            </div>
+        </div>
+        
+       
+        <div id="uploadProgress" class="hidden px-6 lg:px-8 pb-6">
+            <div class="bg-gray-200 dark:bg-gray-700 rounded-full h-3 overflow-hidden">
+                <div id="progressBar" class="bg-primary-500 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <p id="progressText" class="text-sm text-gray-500 dark:text-gray-400 mt-2 text-center">Загрузка: 0%</p>
+        </div>
+        
+       
+        <div class="px-6 lg:px-8 py-4 bg-gray-50 dark:bg-gray-700/50 border-t border-gray-100 dark:border-gray-700 flex flex-col sm:flex-row gap-3 justify-end">
+            <a href="{% url 'teachers:lesson_detail' lesson.pk %}" class="px-6 py-3 text-center text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                Отмена
+            </a>
+            <button type="submit" id="submitBtn" class="px-6 py-3 bg-primary-500 text-white rounded-xl font-semibold hover:bg-primary-600 transition-colors shadow-lg shadow-primary-500/30 disabled:opacity-50 disabled:cursor-not-allowed">
+                <i class="fas fa-upload mr-2"></i>
+                Загрузить видео
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const kindCards = document.querySelectorAll('.kind-card');
+    const langSelectWrap = document.getElementById('langSelectWrap');
+    const selectedClasses = ['border-primary-500', 'bg-primary-50', 'dark:bg-primary-900/20'];
+    const unselectedClasses = ['border-gray-200', 'dark:border-gray-600'];
+
+    kindCards.forEach(function(card) {
+        card.addEventListener('click', function() {
+            kindCards.forEach(function(c) {
+                c.classList.remove('selected');
+                c.classList.remove(...selectedClasses);
+                c.classList.add(...unselectedClasses);
+            });
+            card.classList.add('selected');
+            card.classList.remove(...unselectedClasses);
+            card.classList.add(...selectedClasses);
+            const radio = card.querySelector('input[type="radio"]');
+            radio.checked = true;
+            langSelectWrap.classList.toggle('hidden', radio.value !== 'language');
+        });
+    });
+
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('id_video_file');
+    const uploadPlaceholder = document.getElementById('uploadPlaceholder');
+    const uploadPreview = document.getElementById('uploadPreview');
+    const fileName = document.getElementById('fileName');
+    const fileSize = document.getElementById('fileSize');
+    const removeFile = document.getElementById('removeFile');
+    
+  
+    function formatFileSize(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+    
+    
+    fileInput.addEventListener('change', function() {
+        if (this.files && this.files[0]) {
+            const file = this.files[0];
+            
+            
+            if (file.size > 500 * 1024 * 1024) {
+                alert('Файл слишком большой. Максимальный размер: 500MB');
+                this.value = '';
+                return;
+            }
+            
+            fileName.textContent = file.name;
+            fileSize.textContent = formatFileSize(file.size);
+            uploadPlaceholder.classList.add('hidden');
+            uploadPreview.classList.remove('hidden');
+        }
+    });
+    
+    
+    removeFile.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        fileInput.value = '';
+        uploadPlaceholder.classList.remove('hidden');
+        uploadPreview.classList.add('hidden');
+    });
+    
+   
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+        dropZone.addEventListener(eventName, preventDefaults, false);
+    });
+    
+    function preventDefaults(e) {
+        e.preventDefault();
+        e.stopPropagation();
+    }
+    
+    ['dragenter', 'dragover'].forEach(eventName => {
+        dropZone.addEventListener(eventName, highlight, false);
+    });
+    
+    ['dragleave', 'drop'].forEach(eventName => {
+        dropZone.addEventListener(eventName, unhighlight, false);
+    });
+    
+    function highlight() {
+        dropZone.classList.add('border-primary-500', 'bg-primary-50', 'dark:bg-primary-900/10');
+    }
+    
+    function unhighlight() {
+        dropZone.classList.remove('border-primary-500', 'bg-primary-50', 'dark:bg-primary-900/10');
+    }
+    
+    dropZone.addEventListener('drop', function(e) {
+        const dt = e.dataTransfer;
+        const files = dt.files;
+        fileInput.files = files;
+        fileInput.dispatchEvent(new Event('change'));
+    });
+});
+</script>
+{% endblock %}

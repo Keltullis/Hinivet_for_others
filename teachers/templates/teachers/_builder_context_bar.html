@@ -1,0 +1,36 @@
+
+
+<div id="builderContextBar" style="display:none;background:#f0edff;border:1.5px solid #c5bdff;border-radius:14px;padding:12px 16px;margin-bottom:18px;align-items:center;gap:12px;flex-wrap:wrap">
+    <div style="width:36px;height:36px;border-radius:10px;background:#e2dcff;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7c6aff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="6" height="6" rx="1"/><rect x="9" y="3" width="6" height="6" rx="1"/><rect x="16" y="3" width="6" height="6" rx="1"/><rect x="2" y="12" width="6" height="6" rx="1"/><rect x="9" y="12" width="6" height="6" rx="1"/><rect x="16" y="12" width="6" height="6" rx="1"/></svg>
+    </div>
+    <div style="flex:1;min-width:180px">
+        <p style="font-size:13px;font-weight:800;color:#4d3cb7;margin:0">Вы работаете внутри конструктора курса</p>
+        <p style="font-size:12px;color:#8a9bb0;font-weight:600;margin:0" id="builderContextHint">После сохранения вы автоматически вернётесь в конструктор.</p>
+    </div>
+    <a id="builderContextLink" href="#" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;background:white;border:1.5px solid #c5bdff;border-radius:10px;font-size:12px;font-weight:800;color:#7c6aff;text-decoration:none;flex-shrink:0;transition:background .15s" onmouseover="this.style.background='#f7f5ff'" onmouseout="this.style.background='white'">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+        Вернуться в конструктор
+    </a>
+</div>
+
+<script>
+(function () {
+    var params = new URLSearchParams(window.location.search);
+    var courseId = params.get('course');
+    var moduleId = params.get('module');
+
+  
+    if (!courseId && moduleId) {
+        courseId = sessionStorage.getItem('builderCourseId');
+    }
+    if (!courseId) return;
+
+    var bar = document.getElementById('builderContextBar');
+    var link = document.getElementById('builderContextLink');
+    if (!bar || !link) return;
+
+    link.href = "{% url 'teachers:course_builder' 0 %}".replace('/0/', '/' + courseId + '/');
+    bar.style.display = 'flex';
+})();
+</script>

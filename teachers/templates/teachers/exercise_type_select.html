@@ -1,0 +1,251 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+{% load static %}
+
+{% block title %}Выберите тип упражнения{% endblock %}
+
+{% block extra_css %}
+<style>
+  .ex-wrap {
+    max-width: 860px;
+    margin: 0 auto;
+  }
+
+  .ex-back-row {
+    margin-bottom: 24px;
+  }
+  .ex-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: color .15s;
+  }
+  .ex-back:hover { color: var(--accent); }
+
+  .ex-head {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+  .ex-title {
+    font-size: 24px;
+    font-weight: 900;
+    color: var(--text-main);
+    margin: 0 0 6px;
+  }
+  .ex-sub {
+    font-size: 14px;
+    color: var(--text-muted);
+    font-weight: 600;
+    margin: 0;
+  }
+
+  .ex-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 16px;
+  }
+
+  .ex-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 18px;
+    padding: 24px 20px;
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    transition: border-color .18s, box-shadow .18s, transform .18s;
+  }
+  .ex-card:hover {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+    box-shadow: 0 6px 24px rgba(124,106,255,.12);
+    transform: translateY(-3px);
+  }
+
+  .ex-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 14px;
+    transition: transform .18s;
+  }
+  .ex-card:hover .ex-icon { transform: scale(1.1); }
+
+  .ex-icon--green  { background: rgba(58,140,0,.12);   color: #3a8c00; }
+  .ex-icon--gold   { background: rgba(154,112,0,.12);  color: #9a7000; }
+  .ex-icon--blue   { background: rgba(28,125,191,.12); color: #1c7dbf; }
+  .ex-icon--purple { background: var(--accent-soft);   color: var(--accent); }
+  .ex-icon--orange { background: rgba(197,112,0,.12);  color: #c57000; }
+  .ex-icon--pink   { background: rgba(176,48,154,.12); color: #b0309a; }
+  .ex-icon--red    { background: rgba(192,57,43,.12);  color: #c0392b; }
+
+  .ex-card h3 {
+    font-size: 15px;
+    font-weight: 900;
+    color: var(--text-main);
+    margin: 0 0 8px;
+  }
+  .ex-card p {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    line-height: 1.5;
+    flex: 1;
+    margin: 0;
+  }
+
+  .ex-cta {
+    margin-top: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--accent);
+  }
+  .ex-arrow {
+    transition: transform .18s;
+    display: inline-block;
+  }
+  .ex-card:hover .ex-arrow { transform: translateX(3px); }
+
+  .ex-foot {
+    text-align: center;
+    margin-top: 32px;
+  }
+  .ex-foot-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 24px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: border-color .15s, color .15s;
+  }
+  .ex-foot-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ex-wrap">
+
+  {% include 'teachers/_builder_context_bar.html' %}
+
+  <div class="ex-back-row">
+    {% if module %}
+      <a href="{% url 'teachers:course_builder' module.course.pk %}" class="ex-back">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        Назад к курсу
+      </a>
+    {% else %}
+      <a href="{% url 'teachers:exercise_list' %}" class="ex-back">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        К списку упражнений
+      </a>
+    {% endif %}
+  </div>
+
+  <div class="ex-head">
+    <h1 class="ex-title">Создание интерактивного упражнения</h1>
+    <p class="ex-sub">Выберите тип игры, которую хотите создать для ваших студентов</p>
+  </div>
+
+  <div class="ex-grid">
+
+    <a href="{% url 'teachers:exercise_create' 'flashcards' %}{% if module_id %}?module={{ module_id }}{% endif %}" class="ex-card">
+      <div class="ex-icon ex-icon--green">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M8 4v16"/><path d="M16 4v16"/></svg>
+      </div>
+      <h3>Флеш-карточки</h3>
+      <p>Карточки для запоминания слов и фраз. Студенты переворачивают карточку, чтобы увидеть перевод или определение.</p>
+      <div class="ex-cta">Создать <span class="ex-arrow">→</span></div>
+    </a>
+
+    <a href="{% url 'teachers:exercise_create' 'word_scramble' %}{% if module_id %}?module={{ module_id }}{% endif %}" class="ex-card">
+      <div class="ex-icon ex-icon--gold">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg>
+      </div>
+      <h3>Составь слово</h3>
+      <p>Буквы слова перемешаны — студенты составляют правильное слово, перетаскивая буквы в нужном порядке.</p>
+      <div class="ex-cta">Создать <span class="ex-arrow">→</span></div>
+    </a>
+
+    <a href="{% url 'teachers:exercise_create' 'sentence_builder' %}{% if module_id %}?module={{ module_id }}{% endif %}" class="ex-card">
+      <div class="ex-icon ex-icon--blue">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="17" y1="10" x2="3" y2="10"/><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="14" x2="3" y2="14"/><line x1="17" y1="18" x2="3" y2="18"/></svg>
+      </div>
+      <h3>Составь предложение</h3>
+      <p>Слова предложения перемешаны — студенты расставляют слова в правильном порядке для формирования предложения.</p>
+      <div class="ex-cta">Создать <span class="ex-arrow">→</span></div>
+    </a>
+
+    <a href="{% url 'teachers:exercise_create' 'matching' %}{% if module_id %}?module={{ module_id }}{% endif %}" class="ex-card">
+      <div class="ex-icon ex-icon--purple">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="7" r="2"/><circle cx="6" cy="17" r="2"/><circle cx="18" cy="7" r="2"/><circle cx="18" cy="17" r="2"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+      </div>
+      <h3>Соединить пары</h3>
+      <p>Студенты соединяют слова с их переводами, картинками или определениями, находя правильные пары.</p>
+      <div class="ex-cta">Создать <span class="ex-arrow">→</span></div>
+    </a>
+
+    <a href="{% url 'teachers:exercise_create' 'fill_blanks' %}{% if module_id %}?module={{ module_id }}{% endif %}" class="ex-card">
+      <div class="ex-icon ex-icon--orange">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      </div>
+      <h3>Заполни пропуски</h3>
+      <p>Предложение с пропусками — студенты вставляют недостающие слова, выбирая из списка или вводя вручную.</p>
+      <div class="ex-cta">Создать <span class="ex-arrow">→</span></div>
+    </a>
+
+    <a href="{% url 'teachers:exercise_create' 'listening' %}{% if module_id %}?module={{ module_id }}{% endif %}" class="ex-card">
+      <div class="ex-icon ex-icon--pink">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0118 0v6"/><path d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z"/></svg>
+      </div>
+      <h3>Аудирование</h3>
+      <p>Студенты слушают аудио и отвечают на вопросы, выбирая правильные ответы или вводя услышанное.</p>
+      <div class="ex-cta">Создать <span class="ex-arrow">→</span></div>
+    </a>
+
+    <a href="{% url 'teachers:exercise_create' 'speaking' %}{% if module_id %}?module={{ module_id }}{% endif %}" class="ex-card">
+      <div class="ex-icon ex-icon--red">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+      </div>
+      <h3>Произношение</h3>
+      <p>Студенты записывают своё произношение слов или фраз. Можно добавить эталонное аудио для сравнения.</p>
+      <div class="ex-cta">Создать <span class="ex-arrow">→</span></div>
+    </a>
+
+  </div>
+
+  <div class="ex-foot">
+    {% if module %}
+      <a href="{% url 'teachers:course_builder' module.course.pk %}" class="ex-foot-btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+        Назад к курсу
+      </a>
+    {% else %}
+      <a href="{% url 'teachers:exercise_list' %}" class="ex-foot-btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+        Назад к списку
+      </a>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

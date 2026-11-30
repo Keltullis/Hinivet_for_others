@@ -1,0 +1,453 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+{% load static %}
+
+{% block title %}Аналитика{% endblock %}
+
+{% block extra_css %}
+<style>
+.analytics-page, .analytics-page * { box-sizing: border-box; }
+
+.analytics-page {
+    --an-green: #189a52;
+    --an-green-soft: #eaf7f0;
+    --an-shadow: 0 1px 3px rgba(25,25,39,.04);
+}
+html.dark .analytics-page {
+    --an-green: #4ade80;
+    --an-green-soft: rgba(34,197,94,.16);
+    --an-shadow: 0 1px 3px rgba(0,0,0,.25);
+}
+
+
+.top-bar { display:flex; align-items:flex-end; justify-content:space-between; margin-bottom:24px; flex-wrap:wrap; gap:12px; }
+.page-title { font-size:21px; font-weight:800; color:var(--text-main); letter-spacing:-.01em; }
+.page-sub { font-size:13px; font-weight:600; color:var(--text-muted); margin-top:4px; display:flex; align-items:center; gap:6px; }
+.live-dot { width:6px; height:6px; border-radius:50%; background:var(--an-green); position:relative; flex-shrink:0; }
+.live-dot::after { content:''; position:absolute; inset:-3px; border-radius:50%; background:var(--an-green); opacity:.25; animation:ripple 2.2s ease-out infinite; }
+@keyframes ripple { 0%{transform:scale(.5);opacity:.4;} 100%{transform:scale(1.6);opacity:0;} }
+
+.export-wrap { position:relative; }
+.export-btn {
+    display:inline-flex; align-items:center; gap:7px;
+    padding:8px 14px; border-radius:8px; border:1px solid var(--border);
+    font-size:13px; font-weight:700; color:var(--text-main); background:var(--surface);
+    text-decoration:none; cursor:pointer; transition:border-color .15s, background .15s, color .15s;
+    box-shadow:var(--an-shadow); font-family:inherit;
+}
+.export-btn:hover { border-color:var(--accent); background:var(--accent-soft); color:var(--accent); }
+.export-btn svg { stroke:currentColor; }
+.export-btn .chev { transition:transform .15s; }
+.export-wrap.open .export-btn .chev { transform:rotate(180deg); }
+.export-menu {
+    position:absolute; right:0; top:calc(100% + 6px); z-index:50;
+    min-width:230px; background:var(--surface); border:1px solid var(--border);
+    border-radius:12px; box-shadow:0 8px 28px rgba(25,25,39,.12);
+    padding:6px; display:none;
+}
+.export-wrap.open .export-menu { display:block; }
+.export-item {
+    display:flex; align-items:center; gap:10px;
+    padding:9px 10px; border-radius:8px; text-decoration:none;
+    transition:background .12s; cursor:pointer;
+}
+.export-item:hover { background:var(--accent-soft); }
+.export-item svg { stroke:var(--text-muted); flex-shrink:0; }
+.export-item:hover svg { stroke:var(--accent); }
+.ei-name { font-size:13px; font-weight:700; color:var(--text-main); }
+.ei-desc { font-size:11px; font-weight:600; color:var(--text-faint); margin-top:1px; }
+
+
+.metrics-row { display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--border); border:1px solid var(--border); border-radius:14px; overflow:hidden; margin-bottom:20px; box-shadow:var(--an-shadow); }
+.metric-card { background:var(--surface); padding:20px 22px; min-width:0; position:relative; }
+.metric-head { display:flex; align-items:center; gap:8px; margin-bottom:14px; }
+.metric-icon { width:30px; height:30px; border-radius:8px; background:var(--accent-soft); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.metric-icon svg { stroke:var(--accent); }
+.metric-label { font-size:12px; font-weight:700; color:var(--text-muted); }
+.metric-value { font-size:30px; font-weight:800; color:var(--text-main); line-height:1; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+.metric-value small { font-size:16px; font-weight:700; color:var(--text-faint); margin-left:1px; }
+.metric-sub { font-size:12px; font-weight:600; color:var(--text-faint); margin-top:8px; }
+
+
+.an-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:20px 22px; box-shadow:var(--an-shadow); }
+.card-title { font-size:14px; font-weight:800; color:var(--text-main); letter-spacing:-.01em; }
+.card-head { display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:18px; }
+.card-sub { font-size:12px; color:var(--text-faint); font-weight:600; }
+
+.mid-row { display:grid; grid-template-columns:5fr 3fr; gap:16px; margin-bottom:20px; }
+.bottom-row { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+
+
+.course-bar { padding:11px 0; border-bottom:1px solid var(--border); }
+.course-bar:first-child { padding-top:0; }
+.course-bar:last-child { border-bottom:none; padding-bottom:0; }
+.cb-head { display:flex; align-items:baseline; justify-content:space-between; margin-bottom:7px; gap:10px; }
+.cb-name { font-size:13px; font-weight:700; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cb-meta { font-size:12px; font-weight:700; color:var(--text-muted); white-space:nowrap; flex-shrink:0; font-variant-numeric:tabular-nums; }
+.cb-track { height:6px; background:var(--track); border-radius:99px; overflow:hidden; }
+.cb-fill { height:100%; border-radius:99px; background:var(--accent); transition:width .6s ease; }
+
+
+.lb-row { display:flex; align-items:center; gap:12px; padding:10px 8px; margin:0 -8px; border-radius:10px; text-decoration:none; transition:background .12s; }
+.lb-row:hover { background:var(--accent-softer); }
+.lb-rank { width:22px; font-size:13px; font-weight:800; color:var(--text-faint); text-align:center; flex-shrink:0; font-variant-numeric:tabular-nums; }
+.lb-row:nth-child(1) .lb-rank, .lb-row:nth-child(2) .lb-rank, .lb-row:nth-child(3) .lb-rank { color:var(--accent); }
+.lb-avatar { width:34px; height:34px; border-radius:50%; background:var(--accent-soft); display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0; }
+.lb-avatar img { width:100%; height:100%; object-fit:cover; }
+.lb-avatar span { font-size:13px; font-weight:800; color:var(--accent); }
+.lb-info { flex:1; min-width:0; }
+.lb-name { font-size:13px; font-weight:700; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.lb-email { font-size:11.5px; font-weight:600; color:var(--text-faint); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.lb-progress { width:90px; flex-shrink:0; }
+.lb-progress .cb-track { height:5px; }
+.lb-progress .lbl { font-size:10.5px; font-weight:700; color:var(--text-faint); margin-top:4px; display:block; }
+.lb-score { flex-shrink:0; font-size:12px; font-weight:800; color:var(--an-green); background:var(--an-green-soft); padding:3px 9px; border-radius:99px; font-variant-numeric:tabular-nums; }
+
+
+.feed-item { display:flex; align-items:center; gap:12px; padding:11px 0; border-bottom:1px solid var(--border); }
+.feed-item:last-of-type { border-bottom:none; }
+.feed-icon { width:32px; height:32px; border-radius:8px; background:var(--accent-soft); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.feed-icon svg { width:16px; height:16px; fill:none; stroke:var(--accent); stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; }
+.feed-txt { flex:1; min-width:0; }
+.feed-title { font-size:13px; font-weight:600; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.feed-title b { font-weight:700; color:var(--text-main); }
+.feed-time { font-size:11.5px; color:var(--text-faint); font-weight:600; margin-top:1px; }
+.feed-score { font-size:12px; font-weight:800; flex-shrink:0; padding:3px 9px; border-radius:99px; background:var(--an-green-soft); color:var(--an-green); font-variant-numeric:tabular-nums; }
+
+.empty-state { text-align:center; padding:44px 20px; font-size:13px; font-weight:600; color:var(--text-faint); }
+
+@media (max-width:1024px) { .metrics-row { grid-template-columns:1fr 1fr; } .mid-row, .bottom-row { grid-template-columns:1fr; } }
+@media (max-width:560px) { .metrics-row { grid-template-columns:1fr; } .lb-progress { display:none; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="analytics-page">
+
+    <div class="top-bar">
+        <div>
+            <div class="page-title">Аналитика</div>
+            <div class="page-sub">
+                <span class="live-dot"></span>
+                Сводка по всем курсам · обновлено <span id="lastUpdated">только что</span>
+            </div>
+        </div>
+
+        <div class="export-wrap" id="exportWrap">
+            <button type="button" class="export-btn" onclick="toggleExport()" aria-haspopup="true" aria-expanded="false">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Экспорт
+                <svg class="chev" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="export-menu" role="menu">
+                <a class="export-item" href="#" onclick="exportAnalytics('xlsx'); return false;" role="menuitem">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="m9.5 12.5 5 5m0-5-5 5"/></svg>
+                    <div>
+                        <div class="ei-name">Excel (.xlsx)</div>
+                        <div class="ei-desc">Сводка по всем курсам</div>
+                    </div>
+                </a>
+                <a class="export-item" href="#" onclick="exportAnalytics('csv'); return false;" role="menuitem">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+                    <div>
+                        <div class="ei-name">CSV</div>
+                        <div class="ei-desc">Простой текстовый формат</div>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="metrics-row">
+        <div class="metric-card">
+            <div class="metric-head">
+                <div class="metric-icon">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                </div>
+                <div class="metric-label">Всего студентов</div>
+            </div>
+            <div class="metric-value" id="mStudents">{{ total_students }}</div>
+            <div class="metric-sub">{{ total_enrollments }} запис{{ total_enrollments|pluralize:"ь,ей" }} на курсы</div>
+        </div>
+
+        <div class="metric-card">
+            <div class="metric-head">
+                <div class="metric-icon">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                </div>
+                <div class="metric-label">Ср. балл тестов</div>
+            </div>
+            <div class="metric-value"><span id="mTestScore">{{ avg_test_score }}</span><small>%</small></div>
+            <div class="metric-sub">{{ tests_count }} тест{{ tests_count|pluralize:",ов" }}</div>
+        </div>
+
+        <div class="metric-card">
+            <div class="metric-head">
+                <div class="metric-icon">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                </div>
+                <div class="metric-label">Ср. балл упражнений</div>
+            </div>
+            <div class="metric-value"><span id="mExScore">{{ avg_exercise_score }}</span><small>%</small></div>
+            <div class="metric-sub">{{ exercises_count }} упражнен{{ exercises_count|pluralize:"ие,ий" }}</div>
+        </div>
+
+        <div class="metric-card">
+            <div class="metric-head">
+                <div class="metric-icon">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                </div>
+                <div class="metric-label">Завершили курс</div>
+            </div>
+            <div class="metric-value" id="mCompleted">{{ completed_courses }}</div>
+            <div class="metric-sub">{{ completion_rate }}% от записей</div>
+        </div>
+    </div>
+
+    <div class="mid-row">
+        <div class="an-card">
+            <div class="card-head">
+                <div class="card-title">Новые записи на курсы</div>
+                <span class="card-sub">последние 30 дней</span>
+            </div>
+            <div style="position:relative;height:260px">
+                <canvas id="enrollChart"></canvas>
+            </div>
+        </div>
+
+        <div class="an-card">
+            <div class="card-head">
+                <div class="card-title">Завершаемость курсов</div>
+            </div>
+            <div id="courseBars">
+                {% for c in course_stats %}
+                <div class="course-bar">
+                    <div class="cb-head">
+                        <span class="cb-name">{{ c.title }}</span>
+                        <span class="cb-meta">{{ c.completed }}/{{ c.enrollments }} · {{ c.completion_rate }}%</span>
+                    </div>
+                    <div class="cb-track"><div class="cb-fill" style="width:{{ c.completion_rate }}%"></div></div>
+                </div>
+                {% empty %}
+                <div class="empty-state">Нет курсов</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="bottom-row">
+        <div class="an-card">
+            <div class="card-head">
+                <div class="card-title">Лучшие студенты</div>
+                <span class="card-sub">по среднему баллу</span>
+            </div>
+            {% if top_students %}
+            <div>
+                {% for s in top_students %}
+                <a class="lb-row" href="{% url 'teachers:student_detail' s.course_id s.id %}">
+                    <div class="lb-rank">{{ forloop.counter }}</div>
+                    <div class="lb-avatar">
+                        {% if s.avatar %}<img src="{{ s.avatar }}" alt="{{ s.name }}">{% else %}<span>{{ s.name|slice:":1"|upper }}</span>{% endif %}
+                    </div>
+                    <div class="lb-info">
+                        <div class="lb-name">{{ s.name }}</div>
+                        <div class="lb-email">{{ s.email }}</div>
+                    </div>
+                    <div class="lb-progress">
+                        <div class="cb-track"><div class="cb-fill" style="width:{{ s.progress|floatformat:0 }}%"></div></div>
+                        <span class="lbl">прогресс {{ s.progress|floatformat:0 }}%</span>
+                    </div>
+                    <span class="lb-score">{{ s.avg_score|floatformat:0 }}%</span>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">Пока нет данных о студентах</div>
+            {% endif %}
+        </div>
+
+        <div class="an-card">
+            <div class="card-head">
+                <div class="card-title">Последняя активность</div>
+            </div>
+            {% for a in recent_activity %}
+            <div class="feed-item">
+                {% if a.type == 'test' %}
+                <div class="feed-icon">
+                    <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                </div>
+                {% elif a.type == 'exercise' %}
+                <div class="feed-icon">
+                    <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                </div>
+                {% else %}
+                <div class="feed-icon">
+                    <svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                </div>
+                {% endif %}
+                <div class="feed-txt">
+                    <div class="feed-title"><b>{{ a.student_name }}</b> завершил «{{ a.target|truncatechars:32 }}»</div>
+                    <div class="feed-time">{{ a.timestamp|timesince }} назад</div>
+                </div>
+                {% if a.score %}<span class="feed-score">{{ a.score|floatformat:0 }}%</span>{% endif %}
+            </div>
+            {% empty %}
+            <div class="empty-state">Пока нет активности</div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script>
+const ANALYTICS_API_URL = "{% url 'teachers:api_analytics_data' %}";
+const ANALYTICS_EXPORT_URL = "{% url 'teachers:export_analytics_overview' %}";
+let enrollData = {{ enrollments_by_day|safe }};
+
+if (!Array.isArray(enrollData)) enrollData = [];
+if (enrollData.length === 0) {
+    for (let i = 29; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        enrollData.push({ date: d.getDate() + '.' + (d.getMonth() + 1), count: 0 });
+    }
+}
+
+function chartTheme() {
+    const isDark = document.documentElement.classList.contains('dark');
+    return {
+        accent: isDark ? '#9384ff' : '#7c6aff',
+        ticks: isDark ? '#6c7488' : '#9aa1af',
+        grid: isDark ? 'rgba(237,238,244,.06)' : 'rgba(25,25,39,.05)',
+        point: isDark ? '#1b1c26' : '#ffffff',
+        tooltipBg: isDark ? '#232430' : '#191927',
+        tooltipBody: isDark ? '#aeb4c6' : '#c9cbd4'
+    };
+}
+
+function areaGradient(ctx, area, accent) {
+    const g = ctx.createLinearGradient(0, area.top, 0, area.bottom);
+    g.addColorStop(0, accent + '2e');
+    g.addColorStop(1, accent + '00');
+    return g;
+}
+
+let T = chartTheme();
+
+const enrollChart = new Chart(document.getElementById('enrollChart'), {
+    type: 'line',
+    data: {
+        labels: enrollData.map(d => d.date),
+        datasets: [{
+            label: 'Записи',
+            data: enrollData.map(d => d.count),
+            borderColor: T.accent,
+            borderWidth: 2,
+            tension: .35,
+            fill: true,
+            pointRadius: 0,
+            pointHoverRadius: 5,
+            pointBackgroundColor: T.point,
+            pointBorderColor: T.accent,
+            pointBorderWidth: 2,
+            backgroundColor: (c) => {
+                const { ctx, chartArea } = c.chart;
+                return chartArea ? areaGradient(ctx, chartArea, T.accent) : 'transparent';
+            }
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { intersect: false, mode: 'index' },
+        plugins: {
+            legend: { display: false },
+            tooltip: {
+                backgroundColor: T.tooltipBg, titleColor: '#fff', bodyColor: T.tooltipBody,
+                padding: 10, cornerRadius: 8, displayColors: false,
+                titleFont: { family: 'Nunito', weight: '700' }, bodyFont: { family: 'Nunito', weight: '600' }
+            }
+        },
+        scales: {
+            x: { grid: { display: false }, border: { display: false }, ticks: { maxTicksLimit: 8, color: T.ticks, font: { family: 'Nunito', size: 11, weight: '600' } } },
+            y: { beginAtZero: true, grid: { color: T.grid }, border: { display: false }, ticks: { precision: 0, color: T.ticks, font: { family: 'Nunito', size: 11, weight: '600' } } }
+        }
+    }
+});
+
+new MutationObserver(() => {
+    T = chartTheme();
+    const ds = enrollChart.data.datasets[0];
+    ds.borderColor = T.accent;
+    ds.pointBackgroundColor = T.point;
+    ds.pointBorderColor = T.accent;
+    enrollChart.options.scales.x.ticks.color = T.ticks;
+    enrollChart.options.scales.y.ticks.color = T.ticks;
+    enrollChart.options.scales.y.grid.color = T.grid;
+    enrollChart.options.plugins.tooltip.backgroundColor = T.tooltipBg;
+    enrollChart.options.plugins.tooltip.bodyColor = T.tooltipBody;
+    enrollChart.update('none');
+}).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
+function escapeHtml(s) { return (s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+
+function toggleExport() {
+    document.getElementById('exportWrap').classList.toggle('open');
+}
+function exportAnalytics(format) {
+    window.location.href = ANALYTICS_EXPORT_URL + '?format=' + encodeURIComponent(format);
+    document.getElementById('exportWrap').classList.remove('open');
+}
+document.addEventListener('click', (e) => {
+    const wrap = document.getElementById('exportWrap');
+    if (wrap && !wrap.contains(e.target)) wrap.classList.remove('open');
+});
+
+let lastPollTs = Date.now();
+
+async function poll() {
+    try {
+        const res = await fetch(ANALYTICS_API_URL, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        const data = await res.json();
+        if (!data.success) return;
+
+        document.getElementById('mStudents').textContent = data.total_students;
+        document.getElementById('mTestScore').textContent = data.avg_test_score;
+        document.getElementById('mExScore').textContent = data.avg_exercise_score;
+        document.getElementById('mCompleted').textContent = data.completed_courses;
+
+        if (data.enrollments_by_day) {
+            enrollData = data.enrollments_by_day;
+            enrollChart.data.labels = enrollData.map(d => d.date);
+            enrollChart.data.datasets[0].data = enrollData.map(d => d.count);
+            enrollChart.update('none');
+        }
+
+        if (data.course_stats && data.course_stats.length) {
+            document.getElementById('courseBars').innerHTML = data.course_stats.map(c => `
+                <div class="course-bar">
+                    <div class="cb-head">
+                        <span class="cb-name">${escapeHtml(c.title)}</span>
+                        <span class="cb-meta">${c.enrollments} · ${c.completion_rate}%</span>
+                    </div>
+                    <div class="cb-track"><div class="cb-fill" style="width:${c.completion_rate}%"></div></div>
+                </div>`).join('');
+        }
+        lastPollTs = Date.now();
+    } catch (e) {  }
+}
+
+setInterval(() => {
+    const sec = Math.round((Date.now() - lastPollTs) / 1000);
+    const el = document.getElementById('lastUpdated');
+    if (!el) return;
+    if (sec < 5) el.textContent = 'только что';
+    else if (sec < 60) el.textContent = sec + ' сек назад';
+    else el.textContent = Math.round(sec / 60) + ' мин назад';
+}, 1000);
+
+poll();
+setInterval(poll, 30000);
+</script>
+{% endblock %}

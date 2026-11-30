@@ -1,0 +1,137 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+
+{% block page_title %}Элементы: {{ exercise.title }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+            <a href="{% url 'teachers:exercise_detail' exercise.pk %}" class="inline-flex items-center gap-2 text-gray-500 dark:text-gray-400 hover:text-primary-500 mb-4">
+                <i class="fas fa-arrow-left"></i>
+                Назад к упражнению
+            </a>
+            <h2 class="text-2xl font-bold text-gray-800 dark:text-white">Элементы упражнения</h2>
+            <p class="text-gray-500 dark:text-gray-400 mt-1">{{ exercise.title }}</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <span class="px-3 py-1 rounded-full text-sm font-medium {% if exercise.is_active %}bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400{% else %}bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400{% endif %}">
+                {{ exercise.get_exercise_type_display }}
+            </span>
+            <a href="{% url 'teachers:exercise_edit' exercise.pk %}" class="inline-flex items-center gap-2 px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors">
+                <i class="fas fa-edit"></i>
+                Редактировать
+            </a>
+        </div>
+    </div>
+    
+  
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
+        <div class="p-6 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between">
+            <div>
+                <h3 class="text-lg font-semibold text-gray-800 dark:text-white">Все элементы</h3>
+                <p class="text-sm text-gray-500 dark:text-gray-400">Всего: {{ items|length }} элементов</p>
+            </div>
+        </div>
+        
+        {% if items %}
+        <div class="divide-y divide-gray-100 dark:divide-gray-700">
+            {% for item in items %}
+            <div class="p-4 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                <div class="flex items-start gap-4">
+                    <div class="w-10 h-10 rounded-lg bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center text-primary-600 dark:text-primary-400 font-semibold flex-shrink-0">
+                        {{ forloop.counter }}
+                    </div>
+                    
+                    <div class="flex-1 min-w-0">
+                        {% if exercise.exercise_type == 'flashcards' %}
+                            <div class="grid md:grid-cols-2 gap-4">
+                                <div>
+                                    <p class="text-xs text-gray-400 uppercase tracking-wider mb-1">Лицевая сторона</p>
+                                    <p class="font-medium text-gray-800 dark:text-white">{{ item.front|default:item.word }}</p>
+                                </div>
+                                <div>
+                                    <p class="text-xs text-gray-400 uppercase tracking-wider mb-1">Обратная сторона</p>
+                                    <p class="text-gray-600 dark:text-gray-300">{{ item.back|default:item.translation }}</p>
+                                </div>
+                            </div>
+                        {% elif exercise.exercise_type == 'word_matching' or exercise.exercise_type == 'matching' %}
+                            <div class="flex items-center gap-4">
+                                <div class="flex-1">
+                                    <p class="text-xs text-gray-400 uppercase tracking-wider mb-1">Слово</p>
+                                    <p class="font-medium text-gray-800 dark:text-white">{{ item.word|default:item.left }}</p>
+                                </div>
+                                <i class="fas fa-arrow-right text-gray-300"></i>
+                                <div class="flex-1">
+                                    <p class="text-xs text-gray-400 uppercase tracking-wider mb-1">Перевод</p>
+                                    <p class="text-gray-600 dark:text-gray-300">{{ item.translation|default:item.right }}</p>
+                                </div>
+                            </div>
+                        {% elif exercise.exercise_type == 'word_scramble' %}
+                            <div>
+                                <p class="font-medium text-gray-800 dark:text-white">{{ item.word }}</p>
+                                {% if item.hint %}
+                                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                                    <i class="fas fa-lightbulb mr-1"></i>
+                                    {{ item.hint }}
+                                </p>
+                                {% endif %}
+                            </div>
+                        {% elif exercise.exercise_type == 'sentence_building' or exercise.exercise_type == 'sentence_builder' %}
+                            <div>
+                                <p class="font-medium text-gray-800 dark:text-white">{{ item.sentence }}</p>
+                                {% if item.translation %}
+                                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">{{ item.translation }}</p>
+                                {% endif %}
+                            </div>
+                        {% elif exercise.exercise_type == 'fill_blanks' %}
+                            <div>
+                                <p class="font-medium text-gray-800 dark:text-white">{{ item.sentence }}</p>
+                                <p class="text-sm text-green-600 dark:text-green-400 mt-1">
+                                    <i class="fas fa-check-circle mr-1"></i>
+                                    Ответ: {{ item.answer }}
+                                </p>
+                            </div>
+                        {% elif exercise.exercise_type == 'listening' %}
+                            <div>
+                                <p class="font-medium text-gray-800 dark:text-white">{{ item.text|default:item.sentence }}</p>
+                                {% if item.audio_url %}
+                                <p class="text-sm text-blue-500 mt-1">
+                                    <i class="fas fa-headphones mr-1"></i>
+                                    Аудио прикреплено
+                                </p>
+                                {% endif %}
+                            </div>
+                        {% elif exercise.exercise_type == 'speaking' or exercise.exercise_type == 'pronunciation' %}
+                            <div>
+                                <p class="font-medium text-gray-800 dark:text-white">{{ item.text|default:item.phrase }}</p>
+                                {% if item.phonetic %}
+                                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">[{{ item.phonetic }}]</p>
+                                {% endif %}
+                            </div>
+                        {% else %}
+                            <div>
+                                <p class="font-medium text-gray-800 dark:text-white">{{ item.text|default:item.word|default:item.sentence|default:item }}</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="p-12 text-center">
+            <div class="w-16 h-16 rounded-full bg-gray-100 dark:bg-gray-700 mx-auto flex items-center justify-center mb-4">
+                <i class="fas fa-inbox text-2xl text-gray-400"></i>
+            </div>
+            <h3 class="text-lg font-medium text-gray-800 dark:text-white mb-2">Элементов пока нет</h3>
+            <p class="text-gray-500 dark:text-gray-400 mb-6">Добавьте элементы в упражнение через редактирование</p>
+            <a href="{% url 'teachers:exercise_edit' exercise.pk %}" class="inline-flex items-center gap-2 px-6 py-3 bg-primary-500 text-white rounded-xl font-semibold hover:bg-primary-600 transition-colors">
+                <i class="fas fa-plus"></i>
+                Добавить элементы
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

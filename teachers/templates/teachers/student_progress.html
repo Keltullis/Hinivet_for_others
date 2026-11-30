@@ -1,0 +1,543 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+{% load static %}
+
+{% block title %}Прогресс студентов{% endblock %}
+
+{% block extra_css %}
+<style>
+.students-page, .students-page * { box-sizing: border-box; }
+
+.students-page {
+    --accent-border: var(--accent);
+    --green:#189a52; --green-soft:#eaf7f0;
+    --yellow:#b45309; --yellow-soft:#fdf5e7;
+    --red:#c93b3b; --red-soft:#fdefef;
+    --text: var(--text-main); --muted: var(--text-muted); --faint: var(--text-faint);
+    --bg: var(--surface-2); --card: var(--surface);
+    --shadow: 0 1px 3px rgba(25,25,39,.04);
+    max-width:1100px; margin:0 auto;
+}
+html.dark .students-page {
+    --green:#4ade80; --green-soft:rgba(34,197,94,.16);
+    --yellow:#fbbf24; --yellow-soft:rgba(245,158,11,.16);
+    --red:#f87171; --red-soft:rgba(239,68,68,.16);
+    --shadow: 0 1px 3px rgba(0,0,0,.25);
+}
+
+.top-bar { display:flex; align-items:flex-end; justify-content:space-between; margin-bottom:24px; flex-wrap:wrap; gap:12px; }
+.page-title { font-size:21px; font-weight:800; color:var(--text); letter-spacing:-.01em; }
+.page-sub { font-size:13px; font-weight:600; color:var(--muted); margin-top:4px; }
+
+.export-wrap { position:relative; }
+.export-btn {
+    display:inline-flex; align-items:center; gap:7px;
+    padding:8px 14px; border-radius:8px; border:1px solid var(--border);
+    font-size:13px; font-weight:700; color:var(--text); background:var(--card);
+    text-decoration:none; cursor:pointer; transition:border-color .15s, background .15s, color .15s;
+    box-shadow:0 1px 2px rgba(25,25,39,.04);
+}
+.export-btn:hover { border-color:var(--accent-border); background:var(--accent-soft); color:var(--accent); }
+.export-btn svg { stroke:currentColor; flex-shrink:0; }
+.export-btn .chev { transition:transform .15s; }
+.export-wrap.open .export-btn .chev { transform:rotate(180deg); }
+.export-menu {
+    position:absolute; right:0; top:calc(100% + 6px); z-index:50;
+    min-width:230px; background:var(--card); border:1px solid var(--border);
+    border-radius:12px; box-shadow:0 8px 28px rgba(25,25,39,.12);
+    padding:6px; display:none;
+}
+.export-wrap.open .export-menu { display:block; }
+.export-item {
+    display:flex; align-items:center; gap:10px;
+    padding:9px 10px; border-radius:8px; text-decoration:none;
+    transition:background .12s; cursor:pointer;
+}
+.export-item:hover { background:var(--accent-soft); }
+.export-item svg { stroke:var(--muted); flex-shrink:0; }
+.export-item:hover svg { stroke:var(--accent); }
+.ei-name { font-size:13px; font-weight:700; color:var(--text); }
+.ei-desc { font-size:11px; font-weight:600; color:var(--faint); margin-top:1px; }
+
+.metrics-row { display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--border); border:1px solid var(--border); border-radius:14px; overflow:hidden; margin-bottom:20px; box-shadow:0 1px 3px rgba(25,25,39,.04); }
+.metric-card { background:var(--card); padding:20px 22px; min-width:0; }
+.metric-head { display:flex; align-items:center; gap:8px; margin-bottom:14px; }
+.metric-icon { width:30px; height:30px; border-radius:8px; background:var(--accent-soft); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.metric-icon svg { stroke:var(--accent); }
+.metric-label { font-size:12px; font-weight:700; color:var(--muted); }
+.metric-value { font-size:30px; font-weight:800; color:var(--text); line-height:1; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+.metric-value small { font-size:16px; font-weight:700; color:var(--faint); margin-left:1px; }
+
+.filter-bar {
+    background:var(--card); border:1px solid var(--border); border-radius:14px;
+    padding:12px 14px; margin-bottom:16px;
+    display:flex; gap:8px; flex-wrap:wrap; align-items:center;
+    box-shadow:0 1px 3px rgba(25,25,39,.04);
+}
+.search-wrap { flex:1; min-width:200px; position:relative; }
+.search-wrap svg { position:absolute; left:11px; top:50%; transform:translateY(-50%); pointer-events:none; stroke:var(--faint); }
+.input-field {
+    width:100%; padding:8px 12px 8px 34px;
+    border:1px solid var(--border); border-radius:8px;
+    font-size:13px; font-weight:600; color:var(--text); background:var(--bg);
+    outline:none; transition:border-color .15s, box-shadow .15s;
+    font-family:'Nunito', sans-serif;
+}
+.input-field:focus { border-color:var(--accent-border); box-shadow:0 0 0 3px rgba(109,90,230,.1); background:var(--card); }
+.select-field {
+    padding:8px 30px 8px 12px;
+    border:1px solid var(--border); border-radius:8px;
+    font-size:13px; font-weight:600; color:var(--text);
+    background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%239aa1af' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 11px center;
+    appearance:none; outline:none; cursor:pointer;
+    transition:border-color .15s; font-family:'Nunito', sans-serif;
+}
+.select-field:focus { border-color:var(--accent-border); }
+.btn-filter {
+    padding:8px 16px; background:var(--accent); color:#fff;
+    border:none; border-radius:8px;
+    font-size:13px; font-weight:700; cursor:pointer;
+    transition:opacity .15s; font-family:'Nunito', sans-serif;
+}
+.btn-filter:hover { opacity:.9; }
+
+.table-card { background:var(--card); border:1px solid var(--border); border-radius:14px; overflow:hidden; box-shadow:0 1px 3px rgba(25,25,39,.04); margin-bottom:16px; }
+table { width:100%; border-collapse:collapse; }
+thead th {
+    padding:11px 18px; border-bottom:1px solid var(--border);
+    font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em;
+    color:var(--faint); text-align:left; white-space:nowrap; background:var(--bg);
+}
+tbody tr { border-bottom:1px solid var(--border); transition:background .12s; }
+tbody tr:last-child { border-bottom:none; }
+tbody tr:hover { background:var(--bg); }
+td { padding:13px 18px; font-size:13px; color:var(--text); vertical-align:middle; }
+
+.st-avatar {
+    width:34px; height:34px; border-radius:50%; background:var(--accent-soft);
+    display:flex; align-items:center; justify-content:center;
+    font-size:12px; font-weight:800; color:var(--accent);
+    flex-shrink:0; overflow:hidden;
+}
+.st-avatar img { width:100%; height:100%; object-fit:cover; display:block; }
+.st-name { font-weight:700; font-size:13px; color:var(--text); }
+.st-email { font-size:11.5px; color:var(--faint); font-weight:600; }
+.st-username { font-size:11px; color:var(--faint); font-weight:600; }
+
+.prog-cell { display:flex; align-items:center; gap:10px; }
+.prog-track { height:5px; background:var(--track); border-radius:99px; overflow:hidden; width:88px; flex-shrink:0; }
+.prog-fill { height:100%; border-radius:99px; background:var(--accent); }
+.prog-val { font-size:12.5px; font-weight:700; color:var(--muted); font-variant-numeric:tabular-nums; width:36px; }
+
+.score-pill { display:inline-flex; align-items:center; font-size:12px; font-weight:800; padding:3px 9px; border-radius:99px; font-variant-numeric:tabular-nums; }
+.score-pill.hi  { background:var(--green-soft);  color:var(--green); }
+.score-pill.mid { background:var(--yellow-soft); color:var(--yellow); }
+.score-pill.low { background:var(--red-soft);    color:var(--red); }
+
+.badge { display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:700; padding:3px 9px; border-radius:99px; }
+.badge::before { content:''; width:5px; height:5px; border-radius:50%; background:currentColor; }
+.badge-active    { background:var(--green-soft);  color:var(--green); }
+.badge-completed { background:var(--accent-soft); color:var(--accent); }
+.badge-inactive  { background:var(--track); color:var(--muted); }
+
+.action-btn {
+    width:28px; height:28px; border-radius:7px;
+    border:1px solid transparent; background:transparent;
+    display:inline-flex; align-items:center; justify-content:center;
+    color:var(--faint); text-decoration:none; cursor:pointer;
+    transition:all .13s;
+}
+.action-btn:hover { background:var(--accent-soft); color:var(--accent); }
+.num-cell { font-variant-numeric:tabular-nums; }
+.num-cell b { font-weight:800; }
+.num-cell span { color:var(--faint); font-size:12px; font-weight:600; }
+
+.empty-row td { padding:48px 20px; text-align:center; color:var(--faint); font-size:13px; font-weight:600; }
+
+.pagination { display:flex; align-items:center; justify-content:center; gap:5px; margin-bottom:20px; }
+.page-btn {
+    min-width:32px; height:32px; border-radius:8px; padding:0 8px;
+    border:1px solid var(--border); background:var(--card);
+    font-size:13px; font-weight:700; color:var(--muted);
+    display:flex; align-items:center; justify-content:center;
+    text-decoration:none; transition:all .13s;
+}
+.page-btn:hover { border-color:var(--accent-border); color:var(--accent); }
+.page-btn.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+
+.bottom-row { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.an-card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:20px 22px; box-shadow:0 1px 3px rgba(25,25,39,.04); }
+.card-head { display:flex; align-items:center; gap:8px; margin-bottom:16px; }
+.card-head svg { stroke:var(--muted); flex-shrink:0; }
+.card-title { font-size:14px; font-weight:800; color:var(--text); letter-spacing:-.01em; }
+
+.lb-row { display:flex; align-items:center; gap:12px; padding:9px 8px; margin:0 -8px; border-radius:10px; transition:background .12s; }
+.lb-row:hover { background:var(--accent-soft); }
+.lb-rank { width:22px; font-size:13px; font-weight:800; color:var(--faint); text-align:center; flex-shrink:0; font-variant-numeric:tabular-nums; }
+.lb-row:nth-child(-n+4) .lb-rank { color:var(--accent); }
+.lb-avatar { width:32px; height:32px; border-radius:50%; background:var(--accent-soft); display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0; font-size:11.5px; font-weight:800; color:var(--accent); }
+.lb-avatar img { width:100%; height:100%; object-fit:cover; display:block; }
+.lb-name { font-size:13px; font-weight:700; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.lb-meta { font-size:11.5px; font-weight:600; color:var(--faint); }
+.lb-score { flex-shrink:0; font-size:12px; font-weight:800; color:var(--green); background:var(--green-soft); padding:3px 9px; border-radius:99px; font-variant-numeric:tabular-nums; }
+
+.feed-item { display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--border); }
+.feed-item:last-of-type { border-bottom:none; }
+.feed-icon { width:32px; height:32px; border-radius:8px; background:var(--accent-soft); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.feed-icon svg { stroke:var(--accent); }
+.feed-txt { flex:1; min-width:0; }
+.feed-title { font-size:13px; font-weight:600; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.feed-title b { font-weight:700; color:var(--text); }
+.feed-time { font-size:11.5px; color:var(--faint); font-weight:600; margin-top:1px; }
+
+.empty-state { text-align:center; padding:36px 20px; font-size:13px; font-weight:600; color:var(--faint); }
+
+.modal-overlay { position:fixed; inset:0; z-index:100; background:rgba(25,25,39,.35); backdrop-filter:blur(2px); display:flex; align-items:center; justify-content:center; padding:16px; }
+.modal-box { background:var(--card); border-radius:16px; box-shadow:0 20px 60px rgba(25,25,39,.2); padding:26px; width:100%; max-width:460px; }
+.modal-title { font-size:16px; font-weight:800; color:var(--text); margin-bottom:18px; letter-spacing:-.01em; }
+.form-label { font-size:12px; font-weight:700; color:var(--muted); margin-bottom:6px; display:block; }
+.form-input, .form-textarea {
+    width:100%; padding:9px 13px;
+    border:1px solid var(--border); border-radius:9px;
+    font-size:13px; font-weight:600; color:var(--text); background:var(--bg);
+    outline:none; font-family:'Nunito', sans-serif;
+    transition:border-color .15s, box-shadow .15s;
+}
+.form-input:focus, .form-textarea:focus { border-color:var(--accent-border); box-shadow:0 0 0 3px rgba(109,90,230,.1); background:var(--card); }
+.form-textarea { resize:none; }
+.btn-cancel {
+    flex:1; padding:10px; background:var(--card); color:var(--muted);
+    border:1px solid var(--border); border-radius:9px;
+    font-size:13px; font-weight:700; cursor:pointer;
+    font-family:'Nunito', sans-serif; transition:background .15s;
+}
+.btn-cancel:hover { background:var(--bg); }
+.btn-send {
+    flex:1; padding:10px; background:var(--accent); color:#fff;
+    border:none; border-radius:9px;
+    font-size:13px; font-weight:700; cursor:pointer;
+    font-family:'Nunito', sans-serif; transition:opacity .15s;
+}
+.btn-send:hover { opacity:.9; }
+
+@media (max-width:1024px) { .metrics-row { grid-template-columns:1fr 1fr; } .bottom-row { grid-template-columns:1fr; } }
+@media (max-width:560px)  { .metrics-row { grid-template-columns:1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="students-page">
+
+    <div class="top-bar">
+        <div>
+            <div class="page-title">Прогресс студентов</div>
+            <div class="page-sub">Успеваемость и активность по всем курсам</div>
+        </div>
+
+        <div class="export-wrap" id="exportWrap">
+            <button class="export-btn" onclick="toggleExport()" aria-haspopup="true" aria-expanded="false">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Экспорт
+                <svg class="chev" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="export-menu" role="menu">
+                <a class="export-item" href="#" onclick="exportAs('xlsx'); return false;" role="menuitem">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="m9.5 12.5 5 5m0-5-5 5"/></svg>
+                    <div>
+                        <div class="ei-name">Excel (.xlsx)</div>
+                        <div class="ei-desc">Форматированная таблица с учётом фильтров</div>
+                    </div>
+                </a>
+                <a class="export-item" href="#" onclick="exportAs('csv'); return false;" role="menuitem">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+                    <div>
+                        <div class="ei-name">CSV</div>
+                        <div class="ei-desc">Простой текстовый формат</div>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="metrics-row">
+        <div class="metric-card">
+            <div class="metric-head">
+                <div class="metric-icon">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                </div>
+                <div class="metric-label">Всего студентов</div>
+            </div>
+            <div class="metric-value">{{ total_students }}</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-head">
+                <div class="metric-icon">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                </div>
+                <div class="metric-label">Активных сегодня</div>
+            </div>
+            <div class="metric-value">{{ active_students }}</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-head">
+                <div class="metric-icon">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                </div>
+                <div class="metric-label">Средний прогресс</div>
+            </div>
+            <div class="metric-value">{{ avg_completion|floatformat:0 }}<small>%</small></div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-head">
+                <div class="metric-icon">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                </div>
+                <div class="metric-label">Средний балл</div>
+            </div>
+            <div class="metric-value">{{ avg_score|floatformat:1 }}</div>
+        </div>
+    </div>
+
+    <div class="filter-bar">
+        <form method="get" style="display:contents" id="filterForm">
+            <div class="search-wrap">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" name="search" value="{{ request.GET.search }}" placeholder="Поиск по имени или email…" class="input-field">
+            </div>
+            <select name="module" class="select-field">
+                <option value="">Все модули</option>
+                {% for module in modules %}
+                <option value="{{ module.id }}" {% if request.GET.module == module.id|stringformat:"s" %}selected{% endif %}>{{ module.title }}</option>
+                {% endfor %}
+            </select>
+            <select name="status" class="select-field">
+                <option value="">Все статусы</option>
+                <option value="active"    {% if request.GET.status == 'active'    %}selected{% endif %}>Активные</option>
+                <option value="completed" {% if request.GET.status == 'completed' %}selected{% endif %}>Завершили курс</option>
+                <option value="inactive"  {% if request.GET.status == 'inactive'  %}selected{% endif %}>Неактивные</option>
+            </select>
+            <select name="sort" class="select-field">
+                <option value="-last_activity" {% if request.GET.sort == '-last_activity' %}selected{% endif %}>По активности</option>
+                <option value="-progress"      {% if request.GET.sort == '-progress'      %}selected{% endif %}>По прогрессу</option>
+                <option value="-avg_score"     {% if request.GET.sort == '-avg_score'     %}selected{% endif %}>По баллам</option>
+                <option value="name"           {% if request.GET.sort == 'name'           %}selected{% endif %}>По имени</option>
+            </select>
+            <button type="submit" class="btn-filter">Применить</button>
+        </form>
+    </div>
+
+    <div class="table-card">
+        <div style="overflow-x:auto">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Студент</th>
+                        <th>Прогресс</th>
+                        <th>Балл</th>
+                        <th>Уроки</th>
+                        <th>Активность</th>
+                        <th>Статус</th>
+                        <th style="text-align:right"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for student in students %}
+                <tr>
+                    <td>
+                        <div style="display:flex;align-items:center;gap:11px">
+                            <div class="st-avatar">
+                                {% if student.avatar %}
+                                <img src="{{ student.avatar }}" alt="{{ student.name }}" loading="lazy">
+                                {% else %}
+                                {{ student.initials }}
+                                {% endif %}
+                            </div>
+                            <div style="min-width:0">
+                                <div class="st-name">{{ student.name }}</div>
+                                {% if student.username and student.username != student.name %}
+                                <div class="st-username">@{{ student.username }}</div>
+                                {% endif %}
+                                {% if student.email %}
+                                <div class="st-email">{{ student.email }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="prog-cell">
+                            <div class="prog-track"><div class="prog-fill" style="width:{{ student.progress }}%"></div></div>
+                            <span class="prog-val">{{ student.progress|floatformat:0 }}%</span>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="score-pill {% if student.avg_score >= 80 %}hi{% elif student.avg_score >= 60 %}mid{% else %}low{% endif %}">
+                            {{ student.avg_score|floatformat:1 }}
+                        </span>
+                    </td>
+                    <td class="num-cell">
+                        <b>{{ student.completed_lessons }}</b><span> / {{ total_lessons }}</span>
+                    </td>
+                    <td>
+                        <div style="font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums">{{ student.last_activity|date:"d.m.Y" }}</div>
+                        <div style="font-size:11px;color:var(--faint);font-weight:600;font-variant-numeric:tabular-nums">{{ student.last_activity|time:"H:i" }}</div>
+                    </td>
+                    <td>
+                        {% if student.status == 'active' %}
+                        <span class="badge badge-active">Активен</span>
+                        {% elif student.status == 'completed' %}
+                        <span class="badge badge-completed">Завершил</span>
+                        {% else %}
+                        <span class="badge badge-inactive">Неактивен</span>
+                        {% endif %}
+                    </td>
+                    <td style="text-align:right;white-space:nowrap">
+                        <a href="{% url 'teachers:student_detail' student.course_id student.id %}" class="action-btn" title="Подробнее" aria-label="Подробнее о студенте">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </a>
+                        <button class="action-btn" onclick="sendMessage({{ student.id }})" title="Написать" aria-label="Написать студенту">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                        </button>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr class="empty-row">
+                    <td colspan="7">Студенты не найдены — попробуйте изменить фильтры</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <div class="pagination">
+        {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}" class="page-btn" aria-label="Предыдущая страница">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </a>
+        {% endif %}
+        {% for num in page_obj.paginator.page_range %}
+            {% if page_obj.number == num %}
+            <span class="page-btn active">{{ num }}</span>
+            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+            <a href="?page={{ num }}" class="page-btn">{{ num }}</a>
+            {% endif %}
+        {% endfor %}
+        {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}" class="page-btn" aria-label="Следующая страница">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="bottom-row">
+
+        <div class="an-card">
+            <div class="card-head">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+                <div class="card-title">Лучшие студенты</div>
+            </div>
+            {% for student in top_students %}
+            <div class="lb-row">
+                <div class="lb-rank">{{ forloop.counter }}</div>
+                <div class="lb-avatar">
+                    {% if student.avatar %}
+                    <img src="{{ student.avatar }}" alt="{{ student.name }}" loading="lazy">
+                    {% else %}
+                    {{ student.initials }}
+                    {% endif %}
+                </div>
+                <div style="flex:1;min-width:0">
+                    <div class="lb-name">{{ student.name }}</div>
+                    <div class="lb-meta">{{ student.completed_lessons }} урок{{ student.completed_lessons|pluralize:",а,ов" }}</div>
+                </div>
+                <span class="lb-score">{{ student.avg_score|floatformat:1 }}</span>
+            </div>
+            {% empty %}
+            <div class="empty-state">Нет данных</div>
+            {% endfor %}
+        </div>
+
+        <div class="an-card">
+            <div class="card-head">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                <div class="card-title">Последняя активность</div>
+            </div>
+            {% for activity in recent_activity %}
+            <div class="feed-item">
+                <div class="feed-icon">
+                    {% if activity.type == 'lesson' %}
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                    {% elif activity.type == 'test' %}
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                    {% else %}
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                    {% endif %}
+                </div>
+                <div class="feed-txt">
+                    <div class="feed-title"><b>{{ activity.student_name }}</b> {{ activity.action }} {{ activity.target }}</div>
+                    <div class="feed-time">{{ activity.timestamp|timesince }} назад</div>
+                </div>
+                {% if activity.score %}
+                <span class="score-pill {% if activity.score >= 80 %}hi{% elif activity.score >= 60 %}mid{% else %}low{% endif %}">{{ activity.score }}%</span>
+                {% endif %}
+            </div>
+            {% empty %}
+            <div class="empty-state">Нет активности</div>
+            {% endfor %}
+        </div>
+
+    </div>
+</div>
+
+<div id="msg-modal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeMsgModal()">
+    <div class="modal-box">
+        <div class="modal-title">Отправить сообщение</div>
+        <form id="msg-form" method="post">
+            {% csrf_token %}
+            <input type="hidden" name="student_id" id="msg-student-id">
+            <div style="margin-bottom:14px">
+                <label class="form-label" for="msg-subject">Тема</label>
+                <input type="text" name="subject" id="msg-subject" class="form-input" placeholder="Тема сообщения">
+            </div>
+            <div style="margin-bottom:20px">
+                <label class="form-label" for="msg-text">Сообщение</label>
+                <textarea name="message" id="msg-text" rows="4" class="form-textarea" placeholder="Текст сообщения…"></textarea>
+            </div>
+            <div style="display:flex;gap:10px">
+                <button type="button" class="btn-cancel" onclick="closeMsgModal()">Отмена</button>
+                <button type="submit" class="btn-send">Отправить</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleExport() {
+    document.getElementById('exportWrap').classList.toggle('open');
+}
+function exportAs(format) {
+    const params = new URLSearchParams(window.location.search);
+    params.delete('page');
+    params.set('format', format);
+    window.location.href = '{% url "teachers:export_student_progress" %}?' + params.toString();
+    document.getElementById('exportWrap').classList.remove('open');
+}
+document.addEventListener('click', e => {
+    const wrap = document.getElementById('exportWrap');
+    if (!wrap.contains(e.target)) wrap.classList.remove('open');
+});
+
+function sendMessage(id) {
+    document.getElementById('msg-student-id').value = id;
+    document.getElementById('msg-modal').style.display = 'flex';
+    document.getElementById('msg-subject').focus();
+}
+function closeMsgModal() {
+    document.getElementById('msg-modal').style.display = 'none';
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMsgModal(); });
+</script>
+{% endblock %}

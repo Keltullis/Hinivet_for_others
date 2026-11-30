@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Условия использования — Hinivet</title>
+    <meta name="robots" content="noindex">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root{
+            --bg:#F4F1FC; --card:#FFFFFF; --border:#E9E4F7;
+            --text:#17102B; --muted:#6A6183; --body:#4A4460;
+            --accent:#6D28D9; --accent-soft:rgba(109,40,217,.08);
+            --accent-grad:linear-gradient(135deg,#8B5CF6,#6D28D9);
+        }
+        @media (prefers-color-scheme: dark){
+            :root{
+                --bg:#12101A; --card:#1B1826; --border:#2B2740;
+                --text:#F1EEFB; --muted:#9A92B8; --body:#C9C3DE;
+                --accent:#9384FF; --accent-soft:rgba(147,132,255,.12);
+                --accent-grad:linear-gradient(135deg,#9384FF,#7C6AFF);
+            }
+        }
+        *{margin:0;padding:0;box-sizing:border-box}
+        html{scroll-behavior:smooth}
+        body{
+            font-family:'Manrope',system-ui,sans-serif;
+            background:var(--bg); color:var(--text); min-height:100svh;
+        }
+
+     
+        .lg-header{
+            position:sticky; top:0; z-index:50;
+            background:color-mix(in srgb, var(--bg) 85%, transparent);
+            backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+            border-bottom:1px solid var(--border);
+        }
+        .lg-header-in{
+            max-width:1080px; margin:0 auto; padding:14px 20px;
+            display:flex; align-items:center; justify-content:space-between; gap:16px;
+        }
+        .lg-logo{
+            font-family:'Unbounded',sans-serif; font-size:19px; font-weight:800;
+            color:var(--text); text-decoration:none; letter-spacing:.5px;
+        }
+        .lg-header-nav{display:flex; gap:6px}
+        .lg-header-nav a{
+            padding:8px 14px; border-radius:10px; font-size:13px; font-weight:700;
+            color:var(--muted); text-decoration:none; transition:color .15s, background .15s;
+        }
+        .lg-header-nav a:hover{color:var(--text); background:var(--accent-soft)}
+        .lg-header-nav a.active{color:var(--accent); background:var(--accent-soft)}
+
+     
+        .lg-hero{max-width:1080px; margin:0 auto; padding:48px 20px 8px}
+        .lg-kicker{
+            display:inline-flex; align-items:center; gap:8px;
+            font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+            color:var(--accent); margin-bottom:12px;
+        }
+        .lg-kicker svg{flex:none}
+        h1{
+            font-family:'Unbounded',sans-serif; font-size:clamp(24px,4.5vw,38px);
+            font-weight:800; letter-spacing:-.01em; line-height:1.15; text-wrap:balance;
+        }
+        .lg-updated{color:var(--muted); font-size:13.5px; font-weight:600; margin-top:10px}
+
+       
+        .lg-summary{
+            max-width:1080px; margin:28px auto 0; padding:0 20px;
+            display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px;
+        }
+        .lg-sum-card{
+            background:var(--card); border:1px solid var(--border); border-radius:16px;
+            padding:16px 18px; display:flex; gap:12px; align-items:flex-start;
+        }
+        .lg-sum-card svg{flex:none; margin-top:2px; color:var(--accent)}
+        .lg-sum-card b{display:block; font-size:13.5px; margin-bottom:3px}
+        .lg-sum-card span{font-size:12.5px; line-height:1.55; color:var(--muted); font-weight:600}
+
+        
+        .lg-layout{
+            max-width:1080px; margin:36px auto 72px; padding:0 20px;
+            display:grid; grid-template-columns:240px 1fr; gap:40px; align-items:start;
+        }
+        .lg-toc{
+            position:sticky; top:76px;
+            display:flex; flex-direction:column; gap:2px;
+        }
+        .lg-toc-title{
+            font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase;
+            color:var(--muted); padding:0 12px; margin-bottom:8px;
+        }
+        .lg-toc a{
+            padding:7px 12px; border-radius:9px; font-size:13px; font-weight:600;
+            color:var(--muted); text-decoration:none; border-left:2px solid transparent;
+            transition:color .15s, background .15s;
+        }
+        .lg-toc a:hover{color:var(--text); background:var(--accent-soft)}
+        .lg-toc a.current{color:var(--accent); background:var(--accent-soft); font-weight:800}
+
+        .lg-content{
+            background:var(--card); border:1px solid var(--border); border-radius:20px;
+            padding:clamp(24px,4vw,44px); min-width:0;
+        }
+        .lg-content section{scroll-margin-top:90px}
+        .lg-content section + section{margin-top:36px; padding-top:32px; border-top:1px solid var(--border)}
+        h2{
+            font-size:19px; font-weight:800; margin-bottom:14px;
+            display:flex; align-items:baseline; gap:10px;
+        }
+        h2 .num{
+            font-family:'Unbounded',sans-serif; font-size:13px; color:var(--accent);
+        }
+        h3{font-size:15px; font-weight:800; margin:18px 0 8px}
+        p,li{font-size:14.5px; line-height:1.75; color:var(--body); margin-bottom:10px}
+        ul{padding-left:22px; margin-bottom:12px}
+        li{margin-bottom:6px}
+        a{color:var(--accent)}
+        .lg-note{
+            background:var(--accent-soft); border:1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+            border-radius:12px; padding:14px 16px; margin:14px 0;
+            font-size:13.5px; line-height:1.65; color:var(--body);
+        }
+        .lg-note b{color:var(--text)}
+
+        
+        .lg-actions{
+            max-width:1080px; margin:0 auto 64px; padding:0 20px;
+            display:flex; flex-wrap:wrap; justify-content:center; gap:12px;
+        }
+        .lg-actions a{
+            display:inline-flex; align-items:center; gap:8px;
+            padding:12px 26px; border-radius:14px; font-weight:700; font-size:14px;
+            text-decoration:none; transition:transform .15s, box-shadow .15s;
+        }
+        .lg-actions .primary{
+            background:var(--accent-grad); color:#fff;
+            box-shadow:0 12px 28px -10px rgba(109,40,217,.5);
+        }
+        .lg-actions .secondary{
+            background:var(--card); border:1px solid var(--border); color:var(--text);
+        }
+        .lg-actions a:hover{transform:translateY(-2px)}
+
+        @media (max-width: 860px){
+            .lg-layout{grid-template-columns:1fr; gap:20px}
+            .lg-toc{
+                position:static; flex-direction:row; flex-wrap:wrap; gap:6px;
+                background:var(--card); border:1px solid var(--border);
+                border-radius:14px; padding:12px;
+            }
+            .lg-toc-title{display:none}
+            .lg-toc a{border-left:none; padding:6px 10px; font-size:12px}
+        }
+        @media print{
+            .lg-header,.lg-toc,.lg-actions{display:none}
+            .lg-content{border:none; padding:0}
+            body{background:#fff; color:#000}
+        }
+    </style>
+</head>
+<body>
+
+<header class="lg-header">
+    <div class="lg-header-in">
+        <a class="lg-logo" href="/">Hinivet</a>
+        <nav class="lg-header-nav" aria-label="Правовые документы">
+            <a href="{% url 'terms' %}" class="active">Условия</a>
+            <a href="{% url 'privacy' %}">Конфиденциальность</a>
+        </nav>
+    </div>
+</header>
+
+<div class="lg-hero">
+    <span class="lg-kicker">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        Правовой документ
+    </span>
+    <h1>Условия использования</h1>
+    <p class="lg-updated">Последнее обновление: {% now "d.m.Y" %} · Действует для всех пользователей платформы</p>
+</div>
+
+<div class="lg-summary" aria-label="Кратко о главном">
+    <div class="lg-sum-card">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 21a8 8 0 0 1 13.292-6"/><circle cx="10" cy="8" r="5"/><path d="m16 19 2 2 4-4"/></svg>
+        <div><b>Один человек — один аккаунт</b><span>Регистрация по учебной почте, передавать доступ нельзя</span></div>
+    </div>
+    <div class="lg-sum-card">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg>
+        <div><b>Честное обучение</b><span>Списывание и обход защиты тестов запрещены</span></div>
+    </div>
+    <div class="lg-sum-card">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+        <div><b>Материалы — для учёбы</b><span>Курсы и упражнения нельзя распространять вне платформы</span></div>
+    </div>
+</div>
+
+<div class="lg-layout">
+    <nav class="lg-toc" aria-label="Оглавление">
+        <span class="lg-toc-title">Содержание</span>
+        <a href="#general">1. Общие положения</a>
+        <a href="#terms">2. Термины</a>
+        <a href="#account">3. Учётная запись</a>
+        <a href="#usage">4. Допустимое использование</a>
+        <a href="#integrity">5. Академическая честность</a>
+        <a href="#content">6. Учебные материалы</a>
+        <a href="#user-content">7. Контент пользователей</a>
+        <a href="#liability">8. Ответственность</a>
+        <a href="#suspension">9. Ограничение доступа</a>
+        <a href="#changes">10. Изменение условий</a>
+        <a href="#law">11. Применимое право</a>
+        <a href="#contacts">12. Контакты</a>
+    </nav>
+
+    <main class="lg-content">
+        <section id="general">
+            <h2><span class="num">01</span>Общие положения</h2>
+            <p>Настоящие Условия использования (далее — «Условия») регулируют порядок доступа и использования образовательной платформы Hinivet (далее — «Платформа»), включая веб-сайт, учебные курсы, упражнения, тесты, расписания, чаты и иные сервисы Платформы.</p>
+            <p>Создавая учётную запись или используя Платформу, вы подтверждаете, что ознакомились с настоящими Условиями, а также с <a href="{% url 'privacy' %}">Политикой конфиденциальности</a>, и принимаете их в полном объёме. Если вы не согласны с Условиями — пожалуйста, не используйте Платформу.</p>
+        </section>
+
+        <section id="terms">
+            <h2><span class="num">02</span>Термины</h2>
+            <ul>
+                <li><b>Платформа</b> — программно-аппаратный комплекс Hinivet, доступный через веб-сайт.</li>
+                <li><b>Пользователь</b> — любое лицо, использующее Платформу: студент, преподаватель или администратор.</li>
+                <li><b>Учебные материалы</b> — курсы, модули, уроки, видео, упражнения, тесты, файлы и иные материалы, размещённые преподавателями или администрацией.</li>
+                <li><b>Учётная запись</b> — персональный аккаунт пользователя, создаваемый при регистрации.</li>
+            </ul>
+        </section>
+
+        <section id="account">
+            <h2><span class="num">03</span>Учётная запись</h2>
+            <ul>
+                <li>Регистрация доступна только по адресам электронной почты, выданным учебным заведением.</li>
+                <li>Одному пользователю соответствует одна учётная запись. Создание нескольких аккаунтов и передача доступа третьим лицам запрещены.</li>
+                <li>Указываемые при регистрации сведения должны быть достоверными и актуальными.</li>
+                <li>Вы несёте ответственность за сохранность пароля и все действия, совершённые под вашей учётной записью.</li>
+            </ul>
+            <div class="lg-note"><b>Подозреваете, что аккаунтом пользуется кто-то ещё?</b> Немедленно смените пароль через восстановление доступа или сообщите администратору на <a href="mailto:hinivet.support@gmail.com">hinivet.support@gmail.com</a>.</div>
+        </section>
+
+        <section id="usage">
+            <h2><span class="num">04</span>Допустимое использование</h2>
+            <p>При использовании Платформы запрещается:</p>
+            <ul>
+                <li>пытаться получить несанкционированный доступ к данным других пользователей, служебным разделам или инфраструктуре Платформы;</li>
+                <li>загружать материалы, нарушающие законодательство Российской Федерации или права третьих лиц;</li>
+                <li>размещать оскорбительный, дискриминационный или иной неприемлемый контент в чатах, отзывах и сообщениях;</li>
+                <li>использовать автоматизированные средства (боты, парсеры, скрипты) без письменного согласования с администрацией;</li>
+                <li>предпринимать действия, направленные на нарушение работоспособности Платформы, включая избыточную нагрузку на серверы;</li>
+                <li>выдавать себя за другого пользователя, преподавателя или представителя администрации.</li>
+            </ul>
+        </section>
+
+        <section id="integrity">
+            <h2><span class="num">05</span>Академическая честность</h2>
+            <p>Hinivet — образовательная платформа, и честность прохождения заданий имеет для нас принципиальное значение. При выполнении тестов и контрольных заданий запрещается:</p>
+            <ul>
+                <li>использовать посторонние источники и подсказки, если это прямо не разрешено преподавателем;</li>
+                <li>передавать содержание тестовых заданий другим пользователям;</li>
+                <li>обходить или отключать средства контроля прохождения тестирования;</li>
+                <li>выполнять задания за другого пользователя или привлекать третьих лиц для выполнения своих заданий.</li>
+            </ul>
+            <div class="lg-note"><b>Обратите внимание:</b> во время тестирования Платформа фиксирует технические события — переключение вкладок, попытки копирования и снятия снимков экрана. Эти данные доступны преподавателю и учитываются при оценке. Нарушение правил академической честности может повлечь аннулирование результата и ограничение доступа.</div>
+        </section>
+
+        <section id="content">
+            <h2><span class="num">06</span>Учебные материалы</h2>
+            <p>Все учебные материалы, размещённые на Платформе, охраняются законодательством об интеллектуальной собственности и принадлежат их правообладателям — преподавателям, учебному заведению или иным лицам.</p>
+            <ul>
+                <li>Материалы предоставляются исключительно для личного обучения в рамках Платформы.</li>
+                <li>Копирование, запись, распространение и публикация материалов вне Платформы без письменного разрешения правообладателя запрещены.</li>
+                <li>Скачивание материалов допускается только там, где Платформа предоставляет такую функцию.</li>
+            </ul>
+        </section>
+
+        <section id="user-content">
+            <h2><span class="num">07</span>Контент пользователей</h2>
+            <p>Размещая на Платформе собственный контент (сообщения, отзывы, ответы на задания, файлы), вы:</p>
+            <ul>
+                <li>гарантируете, что обладаете необходимыми правами на его размещение;</li>
+                <li>предоставляете Платформе право хранить и отображать этот контент в рамках работы сервисов;</li>
+                <li>соглашаетесь, что администрация вправе удалить контент, нарушающий настоящие Условия.</li>
+            </ul>
+        </section>
+
+        <section id="liability">
+            <h2><span class="num">08</span>Ответственность и гарантии</h2>
+            <p>Платформа предоставляется на условиях «как есть» (as is). Администрация прилагает разумные усилия для обеспечения бесперебойной работы, однако не гарантирует:</p>
+            <ul>
+                <li>отсутствие технических сбоев, ошибок и перерывов в работе;</li>
+                <li>соответствие Платформы любым ожиданиям пользователя;</li>
+                <li>сохранность данных при обстоятельствах непреодолимой силы.</li>
+            </ul>
+            <p>Администрация не несёт ответственности за содержание материалов, размещённых пользователями, однако рассматривает все обращения о нарушениях.</p>
+        </section>
+
+        <section id="suspension">
+            <h2><span class="num">09</span>Ограничение и прекращение доступа</h2>
+            <p>Администрация вправе ограничить, приостановить или прекратить доступ пользователя к Платформе или её отдельным функциям в случаях:</p>
+            <ul>
+                <li>нарушения настоящих Условий, включая правила академической честности;</li>
+                <li>совершения действий, угрожающих безопасности Платформы или других пользователей;</li>
+                <li>окончания обучения в учебном заведении;</li>
+                <li>по требованию уполномоченных государственных органов.</li>
+            </ul>
+            <p>При возможности пользователь уведомляется о причинах ограничения доступа.</p>
+        </section>
+
+        <section id="changes">
+            <h2><span class="num">10</span>Изменение условий</h2>
+            <p>Администрация вправе вносить изменения в настоящие Условия. Актуальная версия всегда доступна на этой странице; дата последнего обновления указана в начале документа. О существенных изменениях пользователи уведомляются через Платформу.</p>
+            <p>Продолжение использования Платформы после вступления изменений в силу означает согласие с обновлёнными Условиями.</p>
+        </section>
+
+        <section id="law">
+            <h2><span class="num">11</span>Применимое право</h2>
+            <p>Настоящие Условия регулируются законодательством Российской Федерации. Все споры, возникающие в связи с использованием Платформы, стороны стремятся урегулировать путём переговоров; при недостижении согласия спор передаётся на рассмотрение в соответствии с законодательством РФ.</p>
+        </section>
+
+        <section id="contacts">
+            <h2><span class="num">12</span>Контакты</h2>
+            <p>По любым вопросам, связанным с работой Платформы и настоящими Условиями, обращайтесь:</p>
+            <ul>
+                <li>Электронная почта: <a href="mailto:hinivet.support@gmail.com">hinivet.support@gmail.com</a></li>
+                <li>Служба поддержки внутри Платформы — раздел «Поддержка» в личном кабинете.</li>
+            </ul>
+        </section>
+    </main>
+</div>
+
+<div class="lg-actions">
+    <a class="primary" href="{% url 'users:register' %}">&larr; Вернуться к регистрации</a>
+    <a class="secondary" href="/">На главную</a>
+    <a class="secondary" href="{% url 'privacy' %}">Политика конфиденциальности</a>
+</div>
+
+<script>
+    (function () {
+        var links = Array.prototype.slice.call(document.querySelectorAll('.lg-toc a'));
+        var sections = links.map(function (l) {
+            return document.getElementById(l.getAttribute('href').slice(1));
+        }).filter(Boolean);
+        if (!('IntersectionObserver' in window) || !sections.length) return;
+        var observer = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+                if (entry.isIntersecting) {
+                    links.forEach(function (l) {
+                        l.classList.toggle('current', l.getAttribute('href') === '#' + entry.target.id);
+                    });
+                }
+            });
+        }, { rootMargin: '-20% 0px -70% 0px' });
+        sections.forEach(function (s) { observer.observe(s); });
+    })();
+</script>
+
+</body>
+</html>

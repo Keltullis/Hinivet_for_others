@@ -1,0 +1,756 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+{% load static %}
+
+{% block title %}Аналитика курса — {{ course.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.analytics-page, .analytics-page * { box-sizing: border-box; }
+
+.analytics-page {
+    --text:  var(--text-main);
+    --muted: var(--text-muted);
+    --faint: var(--text-faint);
+    --card:  var(--surface);
+    --green: #16a34a;  --green-soft: #e9f7ec;
+    --blue:  #2563eb;  --blue-soft:  #e8f0fe;
+    --amber: #b45309;  --amber-soft: #fbf1e0;
+    --red:   #dc2626;  --red-soft:   #fdecec;
+    --hover-row: var(--accent-softer);
+    --an-shadow: 0 1px 3px rgba(25,25,39,.04);
+}
+html.dark .analytics-page {
+    --green: #4ade80;  --green-soft: rgba(34,197,94,.16);
+    --blue:  #60a5fa;  --blue-soft:  rgba(59,130,246,.16);
+    --amber: #fbbf24;  --amber-soft: rgba(245,158,11,.16);
+    --red:   #f87171;  --red-soft:   rgba(239,68,68,.16);
+    --an-shadow: 0 1px 3px rgba(0,0,0,.25);
+}
+
+.alert-bar {
+    background: var(--amber-soft); border: 1px solid var(--amber); border-radius: 12px;
+    padding: 10px 16px; display: flex; align-items: center; gap: 10px;
+    margin-bottom: 20px; font-size: 13px; font-weight: 700; color: var(--amber);
+}
+.alert-bar svg { flex-shrink: 0; }
+
+.top-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 22px; flex-wrap: wrap; gap: 12px;
+}
+.course-title { font-size: 22px; font-weight: 900; color: var(--text); line-height: 1.2; }
+.course-sub { font-size: 12px; color: var(--muted); font-weight: 600; margin-top: 3px; }
+.live-dot {
+    display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+    background: #22c55e; vertical-align: middle; margin-right: 4px; animation: pulse 2s infinite;
+}
+@keyframes pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .4; transform: scale(1.35); } }
+
+.toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; position: relative; }
+
+.period-select {
+    padding: 9px 15px; border-radius: 10px; border: 1.5px solid var(--border);
+    font-size: 13px; font-weight: 700; color: var(--text); background: var(--card);
+    font-family: 'Nunito', sans-serif; cursor: pointer; transition: all .15s; outline: none;
+}
+.period-select:focus { border-color: var(--accent); }
+
+
+.export-wrap { position: relative; }
+.export-btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 9px 15px; border-radius: 10px; border: 1.5px solid var(--border);
+    font-size: 13px; font-weight: 700; color: var(--text); background: var(--card);
+    font-family: 'Nunito', sans-serif; cursor: pointer;
+    transition: border-color .15s, background .15s, color .15s; outline: none;
+}
+.export-btn:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.export-btn svg { flex-shrink: 0; }
+.export-btn .chev { transition: transform .15s; }
+.export-wrap.open .export-btn .chev { transform: rotate(180deg); }
+.export-menu {
+    position: absolute; right: 0; top: calc(100% + 6px); z-index: 60;
+    min-width: 230px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; box-shadow: 0 8px 28px rgba(25,25,39,.14);
+    padding: 6px; display: none;
+}
+.export-wrap.open .export-menu { display: block; }
+.export-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 10px; border-radius: 8px; text-decoration: none;
+    transition: background .12s; cursor: pointer;
+}
+.export-item:hover { background: var(--accent-soft); }
+.export-item svg { stroke: var(--text-muted); flex-shrink: 0; }
+.export-item:hover svg { stroke: var(--accent); }
+.ei-name { font-size: 13px; font-weight: 700; color: var(--text); }
+.ei-desc { font-size: 11px; font-weight: 600; color: var(--text-faint); margin-top: 1px; }
+
+
+.metrics-row {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px;
+}
+.metric-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 18px; transition: transform .2s, box-shadow .2s; min-width: 0;
+    box-shadow: var(--an-shadow);
+}
+.metric-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(124,106,255,.12); }
+.metric-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.metric-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+.metric-top svg { flex-shrink: 0; }
+.metric-value { font-size: 32px; font-weight: 900; color: var(--text); line-height: 1.05; margin: 10px 0 2px; }
+.metric-value small { font-size: 17px; font-weight: 800; color: var(--muted); }
+.metric-bottom { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.metric-sub { font-size: 12px; font-weight: 600; color: var(--muted); }
+.spark-wrap { width: 84px; height: 34px; flex-shrink: 0; }
+
+.metric-card.highlight { background: linear-gradient(135deg, #7c6aff 0%, #4d3cb7 100%); border-color: transparent; }
+.metric-card.highlight .metric-label { color: rgba(255,255,255,.78); }
+.metric-card.highlight .metric-value,
+.metric-card.highlight .metric-value small { color: #fff; }
+.metric-card.highlight .metric-sub { color: rgba(255,255,255,.7); }
+.metric-card.highlight .metric-top svg { stroke: rgba(255,255,255,.85); }
+
+.an-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; box-shadow: var(--an-shadow); }
+.card-title { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 800; color: var(--text); margin-bottom: 16px; }
+.card-title > svg { flex-shrink: 0; }
+.card-sub { font-size: 12px; color: var(--muted); font-weight: 600; }
+
+.mid-row { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 20px; }
+
+.tab-bar { display: flex; gap: 4px; flex-wrap: wrap; }
+.tab-btn {
+    padding: 6px 13px; border-radius: 8px; font-size: 12px; font-weight: 800; cursor: pointer;
+    border: 1px solid var(--border); background: transparent; color: var(--muted); transition: all .15s;
+    font-family: inherit;
+}
+.tab-btn.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.tab-btn:hover:not(.active) { color: var(--text); border-color: var(--accent); }
+
+.dist-donut-wrap { position: relative; width: 130px; height: 130px; margin: 4px auto 18px; }
+.dist-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+.dist-center .num { font-size: 24px; font-weight: 900; color: var(--text); line-height: 1; }
+.dist-center .lbl { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.dist-list { display: flex; flex-direction: column; gap: 9px; }
+.dist-item { display: flex; align-items: center; font-size: 12px; }
+.dist-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; margin-right: 8px; }
+.dist-label-txt { font-weight: 700; color: var(--text); flex: 1; }
+.dist-count { font-weight: 800; font-size: 14px; }
+
+.heatmap-grid { display: flex; flex-direction: column; gap: 14px; }
+.hm-row { display: flex; flex-direction: column; gap: 6px; }
+.hm-module { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.hm-lessons { display: flex; flex-wrap: wrap; gap: 6px; }
+.hm-node { border-radius: 9px; padding: 8px 10px; text-align: center; min-width: 74px; cursor: default; transition: transform .15s; }
+.hm-node:hover { transform: scale(1.04); }
+.hm-pct { font-size: 12px; font-weight: 800; display: block; }
+.hm-name { font-size: 9px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 74px; display: block; opacity: .85; }
+.hm-high { background: var(--green-soft); } .hm-high .hm-pct, .hm-high .hm-name { color: var(--green); }
+.hm-mid  { background: var(--amber-soft); } .hm-mid  .hm-pct, .hm-mid  .hm-name { color: var(--amber); }
+.hm-low  { background: var(--red-soft); }   .hm-low  .hm-pct, .hm-low  .hm-name { color: var(--red); }
+.hm-zero { background: var(--surface-2); border: 1px solid var(--border); } .hm-zero .hm-pct, .hm-zero .hm-name { color: var(--faint); }
+.hm-legend { display: flex; gap: 14px; font-size: 11px; color: var(--muted); font-weight: 700; margin-left: auto; }
+.hm-legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: middle; margin-right: 4px; }
+
+.stu-header, .stu-row { display: grid; grid-template-columns: 2fr 1.3fr 80px 70px 110px 100px; gap: 10px; align-items: center; }
+.stu-header { padding: 10px 16px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); border-bottom: 1px solid var(--border); }
+.stu-row { padding: 11px 16px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background .15s; }
+.stu-row:last-child { border-bottom: none; }
+.stu-row:hover { background: var(--hover-row); }
+
+
+.stu-avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: var(--accent-soft);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 13px; color: var(--accent);
+    flex-shrink: 0; overflow: hidden;
+    text-transform: uppercase;
+}
+.stu-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.stu-name { font-size: 13px; font-weight: 800; color: var(--text); }
+.stu-email { font-size: 11px; color: var(--muted); }
+.stu-username { font-size: 11px; color: var(--muted); font-weight: 600; }
+
+.pbar { background: var(--track); border-radius: 4px; height: 5px; margin-top: 4px; overflow: hidden; }
+.pfill { height: 100%; border-radius: 4px; background: var(--accent); transition: width .5s ease; }
+
+.an-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 800; }
+.an-badge svg { flex-shrink: 0; }
+.bdg-ahead { background: var(--green-soft); color: var(--green); }
+.bdg-on_track { background: var(--blue-soft); color: var(--blue); }
+.bdg-at_risk { background: var(--amber-soft); color: var(--amber); }
+.bdg-behind { background: var(--red-soft); color: var(--red); }
+
+.filter-bar { display: flex; gap: 8px; margin-left: auto; align-items: center; }
+.filter-select, .filter-input {
+    font-size: 12px; padding: 7px 11px; border-radius: 8px; border: 1.5px solid var(--border);
+    background: var(--card); color: var(--text); font-weight: 700; font-family: 'Nunito', sans-serif;
+}
+.filter-select:focus, .filter-input:focus { outline: none; border-color: var(--accent); }
+.filter-input { width: 150px; }
+
+@media (max-width: 1024px) {
+    .metrics-row { grid-template-columns: repeat(2, 1fr); }
+    .mid-row { grid-template-columns: 1fr; }
+    .stu-header, .stu-row { grid-template-columns: 2fr 1fr 70px 110px; }
+    .stu-header > div:nth-child(4), .stu-header > div:nth-child(6),
+    .stu-row > div:nth-child(4), .stu-row > div:nth-child(6) { display: none; }
+}
+@media (max-width: 640px) { .metrics-row { grid-template-columns: 1fr 1fr; } .spark-wrap { display: none; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="analytics-page">
+
+    {% with total_risk=risk_counts.behind|add:risk_counts.at_risk %}
+    {% if total_risk > 0 %}
+    <div class="alert-bar">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        {{ total_risk }} студент{% if total_risk == 1 %}{% elif total_risk < 5 %}а{% else %}ов{% endif %} отстают от графика — проверьте их прогресс ниже
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    <div class="top-bar">
+        <div>
+            <div class="course-title">{{ course.title }}</div>
+            <div class="course-sub">
+                Обновлено <span id="lastUpdated">только что</span> &nbsp;·&nbsp;
+                <span class="live-dot"></span>Live
+            </div>
+        </div>
+        <div class="toolbar">
+            <select id="rangeSelect" class="period-select" onchange="changeRange(this.value)">
+                <option value="6">6 недель</option>
+                <option value="12" selected>12 недель</option>
+            </select>
+
+            <div class="export-wrap" id="exportWrap">
+                <button type="button" class="export-btn" onclick="toggleExport(event)" aria-haspopup="true" aria-expanded="false">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    Экспорт
+                    <svg class="chev" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <div class="export-menu" role="menu">
+                    <a class="export-item" href="#" onclick="exportCourse('xlsx'); return false;" role="menuitem">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="m9.5 12.5 5 5m0-5-5 5"/></svg>
+                        <div>
+                            <div class="ei-name">Excel (.xlsx)</div>
+                            <div class="ei-desc">Форматированная таблица</div>
+                        </div>
+                    </a>
+                    <a class="export-item" href="#" onclick="exportCourse('csv'); return false;" role="menuitem">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+                        <div>
+                            <div class="ei-name">CSV</div>
+                            <div class="ei-desc">Простой текстовый формат</div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="metrics-row">
+        <div class="metric-card highlight">
+            <div class="metric-top">
+                <div class="metric-label">Студентов</div>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <div class="metric-value" id="mStudents">{{ total_students }}</div>
+            <div class="metric-bottom">
+                <div class="metric-sub">{{ active_students }} активн{{ active_students|pluralize:"ый,ых" }}</div>
+                <div class="spark-wrap"><canvas id="sparkStudents"></canvas></div>
+            </div>
+        </div>
+
+        <div class="metric-card">
+            <div class="metric-top">
+                <div class="metric-label">Ср. прогресс</div>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+            </div>
+            <div class="metric-value" id="mProgress" style="color:var(--green)">{{ avg_progress }}<small>%</small></div>
+            <div class="metric-bottom">
+                <div class="metric-sub">по классу</div>
+                <div class="spark-wrap"><canvas id="sparkProgress"></canvas></div>
+            </div>
+        </div>
+
+        <div class="metric-card">
+            <div class="metric-top">
+                <div class="metric-label">Ср. балл</div>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </div>
+            <div class="metric-value" id="mScore" style="color:var(--amber)">{{ avg_score|floatformat:0 }}<small>%</small></div>
+            <div class="metric-bottom">
+                <div class="metric-sub">по упражнениям</div>
+                <div class="spark-wrap"><canvas id="sparkScore"></canvas></div>
+            </div>
+        </div>
+
+        <div class="metric-card">
+            <div class="metric-top">
+                <div class="metric-label">Отстают</div>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14M5 2h14M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg>
+            </div>
+            <div class="metric-value" id="mBehind" style="color:var(--red)">{{ risk_counts.behind }}</div>
+            <div class="metric-bottom">
+                <div class="metric-sub">требу{{ risk_counts.behind|pluralize:"ет,ют" }} внимания</div>
+                <div class="spark-wrap"><canvas id="sparkActive"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mid-row">
+        <div class="an-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px">
+                <div class="card-title" style="margin-bottom:0">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>
+                    Активность класса
+                    <span class="card-sub" style="margin-left:4px">завершено заданий по неделям</span>
+                </div>
+                <div class="tab-bar">
+                    <button class="tab-btn active" data-type="total" onclick="switchTab(this)">Все</button>
+                    <button class="tab-btn" data-type="lessons" onclick="switchTab(this)">Уроки</button>
+                    <button class="tab-btn" data-type="exercises" onclick="switchTab(this)">Упражнения</button>
+                    <button class="tab-btn" data-type="tests" onclick="switchTab(this)">Тесты</button>
+                </div>
+            </div>
+            <div style="position:relative;height:240px">
+                <canvas id="activityChart"></canvas>
+            </div>
+        </div>
+
+        <div class="an-card">
+            <div class="card-title">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+                Распределение
+            </div>
+            <div class="dist-donut-wrap">
+                <canvas id="distChart"></canvas>
+                <div class="dist-center">
+                    <span class="num" id="distTotal">{{ total_students }}</span>
+                    <span class="lbl">всего</span>
+                </div>
+            </div>
+            <div class="dist-list">
+                <div class="dist-item"><span class="dist-dot" style="background:#4ade80"></span><span class="dist-label-txt">Опережают</span><span class="dist-count" id="cAhead" style="color:var(--green)">{{ risk_counts.ahead }}</span></div>
+                <div class="dist-item"><span class="dist-dot" style="background:#60a5fa"></span><span class="dist-label-txt">В норме</span><span class="dist-count" id="cOnTrack" style="color:var(--blue)">{{ risk_counts.on_track }}</span></div>
+                <div class="dist-item"><span class="dist-dot" style="background:#fbbf24"></span><span class="dist-label-txt">Под риском</span><span class="dist-count" id="cAtRisk" style="color:var(--amber)">{{ risk_counts.at_risk }}</span></div>
+                <div class="dist-item"><span class="dist-dot" style="background:#f87171"></span><span class="dist-label-txt">Отстают</span><span class="dist-count" id="cBehind" style="color:var(--red)">{{ risk_counts.behind }}</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="an-card" style="margin-bottom:20px">
+        <div class="card-title">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ea580c" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+            Тепловая карта уроков
+            <span class="card-sub" style="margin-left:4px">% класса, завершивших узел</span>
+            <div class="hm-legend">
+                <span><span class="hm-legend-dot" style="background:#4ade80"></span>80%+</span>
+                <span><span class="hm-legend-dot" style="background:#fbbf24"></span>1–79%</span>
+                <span><span class="hm-legend-dot" style="background:var(--surface-2);border:1px solid var(--border)"></span>0%</span>
+            </div>
+        </div>
+        <div class="heatmap-grid">
+            {% for module_title, items in heatmap_grouped.items %}
+            <div class="hm-row">
+                <div class="hm-module">{{ module_title }}</div>
+                <div class="hm-lessons">
+                    {% for item in items %}
+                    {% if item.percentage >= 80 %}
+                    <div class="hm-node hm-high" title="{{ item.item_title }} — {{ item.percentage }}% ({{ item.completed }}/{{ item.total }})">
+                    {% elif item.percentage >= 1 %}
+                    <div class="hm-node hm-mid" title="{{ item.item_title }} — {{ item.percentage }}% ({{ item.completed }}/{{ item.total }})">
+                    {% else %}
+                    <div class="hm-node hm-zero" title="{{ item.item_title }} — 0%">
+                    {% endif %}
+                        <span class="hm-pct">{{ item.percentage }}%</span>
+                        <span class="hm-name">{{ item.item_title|truncatechars:18 }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% empty %}
+            <div style="text-align:center;padding:24px;color:var(--faint);font-weight:600">Нет данных для тепловой карты</div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="an-card" style="padding:0;overflow:hidden">
+        <div style="padding:16px 18px;border-bottom:1px solid var(--border)">
+            <div style="display:flex;align-items:center;flex-wrap:wrap;gap:12px">
+                <div style="display:flex;align-items:center;gap:8px">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    <span style="font-size:14px;font-weight:800;color:var(--text)">Прогресс студентов</span>
+                    <span style="font-size:12px;color:var(--muted);font-weight:600">{{ students|length }}</span>
+                </div>
+                <div class="filter-bar">
+                    <select id="sortSelect" class="filter-select" onchange="applySort()">
+                        <option value="-progress" {% if current_sort == '-progress' %}selected{% endif %}>По прогрессу ▼</option>
+                        <option value="name" {% if current_sort == 'name' %}selected{% endif %}>По имени ▲</option>
+                        <option value="-score" {% if current_sort == '-score' %}selected{% endif %}>По баллу ▼</option>
+                        <option value="-activity" {% if current_sort == '-activity' %}selected{% endif %}>По активности ▼</option>
+                    </select>
+                    <input type="text" id="searchInput" class="filter-input" placeholder="Поиск студента..." oninput="filterStudents()">
+                </div>
+            </div>
+        </div>
+
+        <div class="stu-header">
+            <div>Студент</div><div>Прогресс</div><div>Завершено</div><div>Балл</div><div>Статус</div><div>Активность</div>
+        </div>
+
+        <div id="studentsList">
+            {% for student in students %}
+            <div class="stu-row" data-name="{{ student.name|lower }}" data-email="{{ student.email|lower }}"
+                 onclick="window.location.href='{% url 'teachers:student_detail' course.id student.id %}'">
+                <div style="display:flex;align-items:center;gap:10px">
+                    <div class="stu-avatar">
+                        {% if student.avatar %}
+                        <img src="{{ student.avatar }}" alt="{{ student.name }}" loading="lazy">
+                        {% else %}
+                        {{ student.initials }}
+                        {% endif %}
+                    </div>
+                    <div style="min-width:0">
+                        <div class="stu-name">{{ student.name }}</div>
+                        {% if student.username and student.username != student.name %}
+                        <div class="stu-username">@{{ student.username }}</div>
+                        {% endif %}
+                        {% if student.email %}
+                        <div class="stu-email">{{ student.email }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div>
+                    <div style="font-size:12px;font-weight:800;color:var(--text)">{{ student.progress }}%</div>
+                    <div class="pbar"><div class="pfill" style="width:{{ student.progress }}%"></div></div>
+                </div>
+                <div style="font-size:13px;font-weight:700;color:var(--muted)">{{ student.completed_items }}/{{ student.total_items }}</div>
+                <div style="font-size:14px;font-weight:800;color:{% if student.avg_score >= 75 %}var(--green){% elif student.avg_score >= 55 %}var(--amber){% else %}var(--red){% endif %}">{{ student.avg_score|floatformat:0 }}</div>
+                <div>
+                    <span class="an-badge bdg-{{ student.status_class }}">
+                        {% if student.status_class == 'ahead' %}
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91 0z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/></svg>
+                        {% elif student.status_class == 'on_track' %}
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                        {% elif student.status_class == 'at_risk' %}
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                        {% else %}
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14M5 2h14M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg>
+                        {% endif %}
+                        {{ student.status }}
+                    </span>
+                </div>
+                <div style="font-size:12px;color:var(--muted);font-weight:600">{% if student.last_activity %}{{ student.last_activity|timesince }} назад{% else %}—{% endif %}</div>
+            </div>
+            {% empty %}
+            <div style="text-align:center;padding:48px;color:var(--muted)">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="opacity:.4;display:block;margin:0 auto 12px"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                Нет студентов на этом курсе
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script>
+const COURSE_ID = {{ course.id }};
+const API_URL = "{% url 'teachers:api_course_progress_data' course.id %}";
+const EXPORT_URL = "{% url 'teachers:export_progress' %}";
+
+
+function toggleExport(e) {
+    if (e) e.stopPropagation();
+    document.getElementById('exportWrap').classList.toggle('open');
+}
+function exportCourse(format) {
+    window.location.href = EXPORT_URL + '?course=' + COURSE_ID + '&format=' + encodeURIComponent(format);
+    document.getElementById('exportWrap').classList.remove('open');
+}
+document.addEventListener('click', (e) => {
+    const wrap = document.getElementById('exportWrap');
+    if (wrap && !wrap.contains(e.target)) wrap.classList.remove('open');
+});
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        const wrap = document.getElementById('exportWrap');
+        if (wrap) wrap.classList.remove('open');
+    }
+});
+
+let weeklyData = {{ weekly_data|safe }};
+let sparkActivityData = {{ sparkline_activity|safe }};
+let sparkActiveData = {{ sparkline_active|safe }};
+
+if (!weeklyData || !Array.isArray(weeklyData) || weeklyData.length === 0) {
+    weeklyData = [];
+    for (let i = 0; i < 12; i++) {
+        weeklyData.push({ week: 'Нед ' + (i + 1), total: 0, lessons: 0, exercises: 0, tests: 0, active_students: 0 });
+    }
+}
+if (!sparkActivityData || !Array.isArray(sparkActivityData) || sparkActivityData.length === 0) {
+    sparkActivityData = weeklyData.map(w => w.total || 0);
+}
+if (!sparkActiveData || !Array.isArray(sparkActiveData) || sparkActiveData.length === 0) {
+    sparkActiveData = weeklyData.map(w => w.active_students || 0);
+}
+while (sparkActivityData.length < 12) sparkActivityData.unshift(0);
+while (sparkActiveData.length < 12) sparkActiveData.unshift(0);
+if (sparkActivityData.length > 12) sparkActivityData = sparkActivityData.slice(-12);
+if (sparkActiveData.length > 12) sparkActiveData = sparkActiveData.slice(-12);
+
+const ORIGINAL_SPARK_ACTIVITY = [...sparkActivityData];
+const ORIGINAL_SPARK_ACTIVE = [...sparkActiveData];
+const ORIGINAL_WEEKLY_DATA = JSON.parse(JSON.stringify(weeklyData));
+
+function chartTheme() {
+    const isDark = document.documentElement.classList.contains('dark');
+    return {
+        accent: isDark ? '#9384ff' : '#7c6aff',
+        green:  isDark ? '#4ade80' : '#16a34a',
+        amber:  isDark ? '#fbbf24' : '#b45309',
+        red:    isDark ? '#f87171' : '#dc2626',
+        ticks:  isDark ? '#6c7488' : '#8a9bb0',
+        grid:   isDark ? 'rgba(237,238,244,.06)' : 'rgba(0,0,0,.05)',
+        point:  isDark ? '#1b1c26' : '#ffffff',
+        tooltipBg:     isDark ? '#232430' : '#ffffff',
+        tooltipTitle:  isDark ? '#edeef4' : '#1a1a2e',
+        tooltipBody:   isDark ? '#aeb4c6' : '#4a5568',
+        tooltipBorder: isDark ? '#2c2d3a' : '#e8edf2'
+    };
+}
+let T = chartTheme();
+let currentType = 'total';
+let visibleWeeks = 12;
+
+function gradient(ctx, area, hex) {
+    const g = ctx.createLinearGradient(0, area.top, 0, area.bottom);
+    g.addColorStop(0, hex + '40');
+    g.addColorStop(1, hex + '00');
+    return g;
+}
+function sliceWeeks(arr) {
+    if (!Array.isArray(arr)) return [];
+    return arr.slice(arr.length - visibleWeeks);
+}
+
+function makeSpark(id, data, hex, light) {
+    const el = document.getElementById(id);
+    if (!el) return null;
+    let d = Array.isArray(data) ? data.slice() : [];
+    if (d.length === 0) d = [0,0,0,0,0,0,0,0,0,0,0,0];
+    while (d.length < 12) d.unshift(0);
+    if (d.length > 12) d = d.slice(-12);
+    try {
+        return new Chart(el, {
+            type: 'line',
+            data: {
+                labels: d.map((_, i) => i),
+                datasets: [{
+                    data: d,
+                    borderColor: light ? '#ffffff' : hex,
+                    borderWidth: 2, fill: true, tension: 0.4, pointRadius: 0,
+                    backgroundColor: function(c) {
+                        const { ctx, chartArea } = c.chart;
+                        if (!chartArea) return 'transparent';
+                        return gradient(ctx, chartArea, light ? '#ffffff' : hex);
+                    }
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false }, tooltip: { enabled: false } },
+                scales: { x: { display: false }, y: { display: false } },
+                animation: { duration: 600 }
+            }
+        });
+    } catch (e) { return null; }
+}
+
+const dataStudents = [...ORIGINAL_SPARK_ACTIVE];
+const dataProgress = [...ORIGINAL_SPARK_ACTIVITY];
+const dataScore = ORIGINAL_WEEKLY_DATA.map(w => (w.exercises || 0) + (w.tests || 0));
+const dataBehind = ORIGINAL_WEEKLY_DATA.map(w => w.lessons || 0);
+
+const sparkStudents = makeSpark('sparkStudents', dataStudents, '#ffffff', true);
+const sparkProgress = makeSpark('sparkProgress', dataProgress, T.green, false);
+const sparkScore = makeSpark('sparkScore', dataScore, T.amber, false);
+const sparkActive = makeSpark('sparkActive', dataBehind, T.red, false);
+
+const distChart = new Chart(document.getElementById('distChart'), {
+    type: 'doughnut',
+    data: {
+        labels: ['Опережают', 'В норме', 'Под риском', 'Отстают'],
+        datasets: [{
+            data: [
+                {{ risk_counts.ahead }}, {{ risk_counts.on_track }},
+                {{ risk_counts.at_risk }}, {{ risk_counts.behind }}
+            ],
+            backgroundColor: ['#4ade80', '#60a5fa', '#fbbf24', '#f87171'],
+            borderWidth: 0, hoverOffset: 6
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false, cutout: '70%',
+        plugins: {
+            legend: { display: false },
+            tooltip: {
+                backgroundColor: T.tooltipBg, titleColor: T.tooltipTitle,
+                bodyColor: T.tooltipBody, borderColor: T.tooltipBorder,
+                borderWidth: 1, padding: 10
+            }
+        }
+    }
+});
+
+const activityChart = new Chart(document.getElementById('activityChart'), {
+    type: 'line',
+    data: {
+        labels: sliceWeeks(ORIGINAL_WEEKLY_DATA.map(w => w.week)),
+        datasets: [{
+            label: 'Завершено',
+            data: sliceWeeks(ORIGINAL_WEEKLY_DATA.map(w => w.total)),
+            borderColor: T.accent, borderWidth: 2.5, tension: 0.4, fill: true,
+            pointRadius: 3, pointBackgroundColor: T.point,
+            pointBorderColor: T.accent, pointBorderWidth: 2, pointHoverRadius: 5,
+            backgroundColor: function(c) {
+                const { ctx, chartArea } = c.chart;
+                if (!chartArea) return 'transparent';
+                return gradient(ctx, chartArea, T.accent);
+            }
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { intersect: false, mode: 'index' },
+        plugins: {
+            legend: { display: false },
+            tooltip: {
+                backgroundColor: T.tooltipBg, titleColor: T.tooltipTitle,
+                bodyColor: T.tooltipBody, borderColor: T.tooltipBorder,
+                borderWidth: 1, padding: 12, displayColors: false
+            }
+        },
+        scales: {
+            x: { grid: { display: false }, ticks: { color: T.ticks, font: { size: 11, family: 'Nunito', weight: '700' } } },
+            y: { beginAtZero: true, grid: { color: T.grid }, border: { display: false }, ticks: { precision: 0, color: T.ticks, font: { size: 11, family: 'Nunito', weight: '700' } } }
+        }
+    }
+});
+
+new MutationObserver(() => {
+    T = chartTheme();
+    const ds = activityChart.data.datasets[0];
+    ds.borderColor = T.accent;
+    ds.pointBackgroundColor = T.point;
+    ds.pointBorderColor = T.accent;
+    activityChart.options.scales.x.ticks.color = T.ticks;
+    activityChart.options.scales.y.ticks.color = T.ticks;
+    activityChart.options.scales.y.grid.color = T.grid;
+    const tt = activityChart.options.plugins.tooltip;
+    tt.backgroundColor = T.tooltipBg; tt.titleColor = T.tooltipTitle;
+    tt.bodyColor = T.tooltipBody; tt.borderColor = T.tooltipBorder;
+    activityChart.update('none');
+    const dt = distChart.options.plugins.tooltip;
+    dt.backgroundColor = T.tooltipBg; dt.titleColor = T.tooltipTitle;
+    dt.bodyColor = T.tooltipBody; dt.borderColor = T.tooltipBorder;
+    distChart.update('none');
+    if (sparkProgress) { sparkProgress.data.datasets[0].borderColor = T.green; sparkProgress.update('none'); }
+    if (sparkScore) { sparkScore.data.datasets[0].borderColor = T.amber; sparkScore.update('none'); }
+    if (sparkActive) { sparkActive.data.datasets[0].borderColor = T.red; sparkActive.update('none'); }
+}).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
+function refreshActivityChart() {
+    const key = currentType;
+    const labels = weeklyData.map(w => w.week);
+    const data = weeklyData.map(w => w[key] || 0);
+    activityChart.data.labels = labels.slice(-visibleWeeks);
+    activityChart.data.datasets[0].data = data.slice(-visibleWeeks);
+    activityChart.update();
+}
+
+function switchTab(btn) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentType = btn.dataset.type;
+    refreshActivityChart();
+}
+function changeRange(v) {
+    visibleWeeks = parseInt(v, 10);
+    refreshActivityChart();
+}
+function filterStudents() {
+    const q = document.getElementById('searchInput').value.toLowerCase().trim();
+    document.querySelectorAll('#studentsList .stu-row').forEach(row => {
+        const name = row.dataset.name || '';
+        const email = row.dataset.email || '';
+        row.style.display = (name.includes(q) || email.includes(q)) ? '' : 'none';
+    });
+}
+function applySort() {
+    const v = document.getElementById('sortSelect').value;
+    const url = new URL(window.location.href);
+    url.searchParams.set('sort', v);
+    window.location.href = url.toString();
+}
+
+let lastPollTs = Date.now();
+function markUpdated() {
+    lastPollTs = Date.now();
+    const el = document.getElementById('lastUpdated');
+    if (el) el.textContent = 'только что';
+}
+
+async function poll() {
+    try {
+        const res = await fetch(API_URL, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        const data = await res.json();
+        if (!data.success) return;
+
+        document.getElementById('mStudents').textContent = data.total_students;
+        document.getElementById('mProgress').innerHTML = data.avg_progress + '<small>%</small>';
+        document.getElementById('mScore').innerHTML = Math.round(data.avg_score) + '<small>%</small>';
+        document.getElementById('mBehind').textContent = data.risk_counts.behind;
+        document.getElementById('distTotal').textContent = data.total_students;
+
+        document.getElementById('cAhead').textContent = data.risk_counts.ahead;
+        document.getElementById('cOnTrack').textContent = data.risk_counts.on_track;
+        document.getElementById('cAtRisk').textContent = data.risk_counts.at_risk;
+        document.getElementById('cBehind').textContent = data.risk_counts.behind;
+
+        distChart.data.datasets[0].data = [
+            data.risk_counts.ahead, data.risk_counts.on_track,
+            data.risk_counts.at_risk, data.risk_counts.behind
+        ];
+        distChart.update('none');
+
+        if (data.weekly_activity && data.weekly_activity.length) {
+            weeklyData = data.weekly_activity;
+            refreshActivityChart();
+        }
+        markUpdated();
+    } catch (e) {  }
+}
+
+setInterval(() => {
+    const sec = Math.round((Date.now() - lastPollTs) / 1000);
+    const el = document.getElementById('lastUpdated');
+    if (!el) return;
+    if (sec < 5) el.textContent = 'только что';
+    else if (sec < 60) el.textContent = sec + ' сек назад';
+    else el.textContent = Math.round(sec / 60) + ' мин назад';
+}, 1000);
+
+setTimeout(() => { poll(); setInterval(poll, 15000); }, 1000);
+</script>
+{% endblock %}

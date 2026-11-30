@@ -1,0 +1,116 @@
+{% csrf_token %}
+<style>
+.live-boards { display: flex; flex-direction: column; gap: 10px; margin-bottom: 22px; }
+.live-boards[hidden] { display: none; }
+.lb-card {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; padding: 14px 18px; border-radius: 18px;
+  background: linear-gradient(135deg, color-mix(in srgb, #1cb0f6 12%, var(--surface)), var(--surface));
+  border: 1.5px solid color-mix(in srgb, #1cb0f6 45%, var(--border));
+}
+.lb-icon {
+  width: 44px; height: 44px; border-radius: 14px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: #fff;
+  background: linear-gradient(135deg, #1cb0f6, var(--accent, #7c6aff)); box-shadow: 0 4px 14px rgba(28,176,246,.35);
+}
+.lb-text { flex: 1 1 180px; min-width: 0; }
+.lb-label { display: inline-flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 900; text-transform: uppercase; letter-spacing: .1em; color: #148fc7; margin-bottom: 3px; }
+.lb-label::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #58cc02; box-shadow: 0 0 0 3px rgba(88,204,2,.25); animation: lbPulse 1.6s infinite; }
+@keyframes lbPulse { 50% { box-shadow: 0 0 0 6px rgba(88,204,2,.05); } }
+.lb-title { font-size: 14.5px; font-weight: 800; color: var(--text-main); }
+.lb-sub { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+.lb-actions { display: flex; gap: 8px; align-items: center; flex: 0 1 auto; margin-left: auto; }
+.lb-key { width: 118px; height: 36px; padding: 0 10px; border-radius: 11px; border: 1.5px solid var(--border); background: var(--surface-2); color: var(--text-main);
+  font-family: ui-monospace, Menlo, monospace; font-size: 15px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; text-align: center; outline: none; }
+.lb-key:focus { border-color: var(--accent, #7c6aff); }
+.lb-key.is-error { border-color: #ff6b6b; animation: lbShake .3s; }
+@keyframes lbShake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+.lb-btn { height: 36px; padding: 0 16px; border-radius: 11px; border: 0; background: var(--accent, #7c6aff); color: #fff; font-size: 12.5px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+.lb-btn:disabled { opacity: .6; cursor: default; }
+.lb-err { width: 100%; font-size: 12px; font-weight: 700; color: #e05252; margin-top: 4px; }
+@media (max-width: 640px) {
+  .lb-actions { width: 100%; }
+  .lb-key { flex: 1; }
+}
+</style>
+
+<div class="live-boards" id="liveBoards" hidden data-url="{% url 'boards:course_active_boards' course.pk %}"></div>
+
+<script>
+(function () {
+  var root = document.getElementById('liveBoards');
+  if (!root) return;
+  var csrf = (document.querySelector('input[name=csrfmiddlewaretoken]') || {}).value || '';
+  var keys = {}; 
+
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+
+  function render(boards) {
+    root.innerHTML = '';
+    if (!boards.length) { root.hidden = true; return; }
+    root.hidden = false;
+    boards.forEach(function (b) {
+      var card = el('div', 'lb-card');
+      var icon = el('div', 'lb-icon');
+      icon.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>';
+      var text = el('div', 'lb-text');
+      text.appendChild(el('div', 'lb-label', 'Преподаватель открыл доску'));
+      text.appendChild(el('div', 'lb-title', b.title));
+      var sub = (b.online ? b.online + ' онлайн · ' : '') + (b.can_edit ? 'можно рисовать' : 'только просмотр');
+      if (b.requires_key && !b.admitted) sub = 'Нужен ключ доступа — его отправит преподаватель';
+      text.appendChild(el('div', 'lb-sub', sub));
+
+      var actions = el('div', 'lb-actions');
+      var btn = el('button', 'lb-btn', b.requires_key && !b.admitted ? 'Войти по ключу' : 'Присоединиться');
+      btn.type = 'button';
+      var input = null;
+      if (b.requires_key && !b.admitted) {
+        input = el('input', 'lb-key');
+        input.type = 'text'; input.maxLength = 12; input.placeholder = 'КЛЮЧ'; input.autocomplete = 'off'; input.spellcheck = false;
+        input.value = keys[b.id] || '';
+        input.addEventListener('input', function () { keys[b.id] = input.value; input.classList.remove('is-error'); });
+        input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); join(); } });
+        actions.appendChild(input);
+      }
+      actions.appendChild(btn);
+      var err = el('div', 'lb-err');
+
+      function join() {
+        btn.disabled = true; err.textContent = '';
+        var body = new URLSearchParams();
+        if (input) body.set('key', input.value.trim());
+        fetch('/boards/' + b.id + '/join/', {
+          method: 'POST', body: body, credentials: 'same-origin',
+          headers: { 'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest' }
+        }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+          .then(function (res) {
+            if (res.ok && res.d.ok) { delete keys[b.id]; window.location.href = res.d.url; return; }
+            err.textContent = res.d.error || 'Не удалось войти';
+            if (input) { input.classList.add('is-error'); input.focus(); }
+          })
+          .catch(function () { err.textContent = 'Ошибка сети'; })
+          .finally(function () { btn.disabled = false; });
+      }
+      btn.addEventListener('click', join);
+
+      card.appendChild(icon); card.appendChild(text); card.appendChild(actions); card.appendChild(err);
+      root.appendChild(card);
+    });
+  }
+
+  var lastSnapshot = null;
+  function poll() {
+    if (document.hidden) return;
+    fetch(root.dataset.url, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : { boards: [] }; })
+      .then(function (d) {
+        var snapshot = JSON.stringify(d.boards || []);
+        if (snapshot === lastSnapshot) return; 
+        lastSnapshot = snapshot;
+        render(d.boards || []);
+      })
+      .catch(function () {});
+  }
+  poll();
+  setInterval(poll, 20000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); });
+})();
+</script>

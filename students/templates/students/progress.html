@@ -1,0 +1,187 @@
+{% extends 'students/sidebar_student.html' %}
+
+{% block title %}Мой прогресс{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Мой прогресс</h1>
+        <p class="page-subtitle">Отслеживайте свои достижения</p>
+    </div>
+</div>
+
+
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="card stat-card h-100">
+            <div class="card-body text-center">
+                <div class="stat-icon mx-auto mb-3" style="background: linear-gradient(135deg, #e91e63, #ff4081);">
+                    <i class="bi bi-play-circle-fill text-white"></i>
+                </div>
+                <div class="display-5 fw-bold">{{ videos_watched }}</div>
+                <p class="text-muted mb-3">из {{ videos_total }} видеоуроков</p>
+                <div class="progress" style="height: 8px;">
+                    <div class="progress-bar" style="width: {{ videos_progress }}%; background: linear-gradient(135deg, #e91e63, #ff4081);"></div>
+                </div>
+                <small class="text-muted mt-2 d-block">{{ videos_progress }}% завершено</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card h-100">
+            <div class="card-body text-center">
+                <div class="stat-icon mx-auto mb-3" style="background: linear-gradient(135deg, #4caf50, #8bc34a);">
+                    <i class="bi bi-clipboard-check-fill text-white"></i>
+                </div>
+                <div class="display-5 fw-bold">{{ tests_passed }}</div>
+                <p class="text-muted mb-3">из {{ tests_total }} тестов</p>
+                <div class="progress" style="height: 8px;">
+                    <div class="progress-bar bg-success" style="width: {{ tests_progress }}%;"></div>
+                </div>
+                <small class="text-muted mt-2 d-block">{{ tests_progress }}% пройдено</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card h-100">
+            <div class="card-body text-center">
+                <div class="stat-icon mx-auto mb-3" style="background: linear-gradient(135deg, #ff9800, #ffc107);">
+                    <i class="bi bi-puzzle-fill text-white"></i>
+                </div>
+                <div class="display-5 fw-bold">{{ exercises_completed }}</div>
+                <p class="text-muted mb-3">из {{ exercises_total }} упражнений</p>
+                <div class="progress" style="height: 8px;">
+                    <div class="progress-bar bg-warning" style="width: {{ exercises_progress }}%;"></div>
+                </div>
+                <small class="text-muted mt-2 d-block">{{ exercises_progress }}% выполнено</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card h-100">
+            <div class="card-body text-center">
+                <div class="stat-icon mx-auto mb-3" style="background: linear-gradient(135deg, #2196f3, #03a9f4);">
+                    <i class="bi bi-trophy-fill text-white"></i>
+                </div>
+                <div class="display-5 fw-bold">{{ avg_score }}</div>
+                <p class="text-muted mb-3">средний балл</p>
+                <div class="progress" style="height: 8px;">
+                    <div class="progress-bar bg-info" style="width: {{ avg_score }}%;"></div>
+                </div>
+                <small class="text-muted mt-2 d-block">по всем тестам</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-graph-up me-2"></i>Общий прогресс обучения
+            </div>
+            <div class="card-body">
+               
+                <div class="progress-item mb-4">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="fw-semibold"><i class="bi bi-play-circle me-2 text-primary"></i>Видеоуроки</span>
+                        <span>{{ videos_watched }} / {{ videos_total }}</span>
+                    </div>
+                    <div class="progress" style="height: 12px;">
+                        <div class="progress-bar" role="progressbar" style="width: {{ videos_progress }}%;">{{ videos_progress }}%</div>
+                    </div>
+                </div>
+                
+                
+                <div class="progress-item mb-4">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="fw-semibold"><i class="bi bi-clipboard-check me-2 text-success"></i>Тесты</span>
+                        <span>{{ tests_passed }} / {{ tests_total }}</span>
+                    </div>
+                    <div class="progress" style="height: 12px;">
+                        <div class="progress-bar bg-success" role="progressbar" style="width: {{ tests_progress }}%;">{{ tests_progress }}%</div>
+                    </div>
+                </div>
+                
+               
+                <div class="progress-item">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="fw-semibold"><i class="bi bi-puzzle me-2 text-warning"></i>Упражнения</span>
+                        <span>{{ exercises_completed }} / {{ exercises_total }}</span>
+                    </div>
+                    <div class="progress" style="height: 12px;">
+                        <div class="progress-bar bg-warning" role="progressbar" style="width: {{ exercises_progress }}%;">{{ exercises_progress }}%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-award me-2"></i>Достижения
+            </div>
+            <div class="card-body">
+                <div class="achievement-list">
+                    {% if videos_progress >= 100 %}
+                    <div class="achievement-item d-flex align-items-center gap-3 mb-3 p-3 rounded" style="background: var(--surface-color);">
+                        <div class="achievement-icon" style="width: 50px; height: 50px; background: linear-gradient(135deg, #ffd700, #ffb300); border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                            <i class="bi bi-camera-video-fill text-white"></i>
+                        </div>
+                        <div>
+                            <strong>Все видео просмотрены</strong>
+                            <br><small class="text-muted">Вы просмотрели все видеоуроки</small>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    {% if tests_progress >= 100 %}
+                    <div class="achievement-item d-flex align-items-center gap-3 mb-3 p-3 rounded" style="background: var(--surface-color);">
+                        <div class="achievement-icon" style="width: 50px; height: 50px; background: linear-gradient(135deg, #4caf50, #8bc34a); border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                            <i class="bi bi-patch-check-fill text-white"></i>
+                        </div>
+                        <div>
+                            <strong>Мастер тестов</strong>
+                            <br><small class="text-muted">Все тесты успешно пройдены</small>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    {% if avg_score >= 90 %}
+                    <div class="achievement-item d-flex align-items-center gap-3 mb-3 p-3 rounded" style="background: var(--surface-color);">
+                        <div class="achievement-icon" style="width: 50px; height: 50px; background: linear-gradient(135deg, #9c27b0, #e91e63); border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                            <i class="bi bi-star-fill text-white"></i>
+                        </div>
+                        <div>
+                            <strong>Отличник</strong>
+                            <br><small class="text-muted">Средний балл выше 90%</small>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    {% if videos_progress < 100 and tests_progress < 100 and avg_score < 90 %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-trophy" style="font-size: 3rem; color: var(--text-secondary);"></i>
+                        <p class="mt-3 mb-0 text-muted">Продолжайте обучение,<br>чтобы получить достижения!</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .stat-icon {
+        width: 70px;
+        height: 70px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8rem;
+    }
+</style>
+{% endblock %}

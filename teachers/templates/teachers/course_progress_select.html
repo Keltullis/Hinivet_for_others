@@ -1,0 +1,153 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+{% load static %}
+
+{% block title %}Прогресс студентов{% endblock %}
+
+{% block extra_css %}
+<style>
+.cps-page, .cps-page * { box-sizing: border-box; }
+
+.cps-page {
+    --green: #189a52; --green-soft: #eaf7f0;
+    --shadow: 0 1px 4px rgba(0,0,0,.06);
+    max-width: 1280px; margin: 0 auto;
+}
+html.dark .cps-page {
+    --green: #4ade80; --green-soft: rgba(34,197,94,.16);
+    --shadow: 0 1px 4px rgba(0,0,0,.3);
+}
+
+.cps-title { font-size: 26px; font-weight: 900; color: var(--text-main); }
+.cps-sub { color: var(--text-muted); font-weight: 600; font-size: 13px; margin-top: 4px; }
+
+.cps-grid { display: grid; grid-template-columns: 1fr; gap: 24px; margin-top: 24px; }
+@media (min-width: 768px) { .cps-grid { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1100px) { .cps-grid { grid-template-columns: 1fr 1fr 1fr; } }
+
+.course-card {
+    background: var(--surface); border-radius: 16px; overflow: hidden;
+    border: 1px solid var(--border); box-shadow: var(--shadow);
+    transition: transform .15s, box-shadow .15s;
+}
+.course-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(124,106,255,.14); }
+
+.course-cover {
+    position: relative; height: 130px;
+    background: linear-gradient(135deg, #7c6aff, #a78bfa);
+    display: flex; align-items: center; justify-content: center;
+}
+.course-cover img { width: 100%; height: 100%; object-fit: cover; }
+.status-pill { position: absolute; top: 10px; right: 10px; font-size: 10px; font-weight: 800; padding: 3px 10px; border-radius: 20px; }
+.status-pub { background: var(--green-soft); color: var(--green); }
+.status-draft { background: var(--surface); color: var(--text-muted); border: 1px solid var(--border); }
+
+.course-body { padding: 16px; }
+.course-name { font-size: 15px; font-weight: 800; color: var(--text-main); margin: 0 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.course-desc {
+    font-size: 12px; color: var(--text-muted); font-weight: 600; margin: 0 0 10px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden; line-height: 1.5; min-height: 36px;
+}
+.course-meta { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--text-faint); margin-bottom: 12px; }
+.course-meta span { display: flex; align-items: center; gap: 4px; }
+
+.course-actions { display: flex; gap: 6px; align-items: stretch; }
+.btn-stats {
+    flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    padding: 8px 12px; background: var(--accent-soft); color: var(--accent);
+    border-radius: 8px; font-size: 12px; font-weight: 800; text-decoration: none;
+    transition: filter .15s; white-space: nowrap;
+}
+.btn-stats:hover { filter: brightness(.96); }
+html.dark .btn-stats:hover { filter: brightness(1.15); }
+.btn-icon {
+    padding: 8px 12px; background: var(--surface-2); color: var(--text-secondary);
+    border: 1px solid var(--border); border-radius: 8px; text-decoration: none;
+    display: flex; align-items: center; justify-content: center;
+    transition: color .15s, border-color .15s;
+}
+.btn-icon:hover { color: var(--accent); border-color: var(--accent); }
+
+.empty-card {
+    grid-column: 1 / -1; background: var(--surface); border-radius: 16px; padding: 48px;
+    text-align: center; border: 1px solid var(--border); box-shadow: var(--shadow);
+}
+.empty-card svg { margin: 0 auto 16px; display: block; stroke: var(--text-faint); }
+.empty-title { font-size: 18px; font-weight: 800; color: var(--text-main); margin: 0 0 8px; }
+.empty-sub { color: var(--text-muted); font-weight: 600; font-size: 13px; margin: 0 0 20px; }
+.btn-create {
+    background: var(--accent); color: #fff; padding: 10px 24px; border-radius: 12px;
+    font-weight: 800; font-size: 13px; display: inline-flex; align-items: center; gap: 6px;
+    text-decoration: none; transition: opacity .15s;
+}
+.btn-create:hover { opacity: .9; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="cps-page">
+
+    <div>
+        <h1 class="cps-title">Прогресс студентов</h1>
+        <p class="cps-sub">Выберите курс для просмотра детальной статистики</p>
+    </div>
+
+    <div class="cps-grid">
+        {% for course in courses %}
+        <div class="course-card">
+            <div class="course-cover">
+                {% if course.image %}
+                <img src="{{ course.image.url }}" alt="{{ course.title }}">
+                {% else %}
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                {% endif %}
+                {% if course.is_published %}
+                <span class="status-pill status-pub">Опубликован</span>
+                {% else %}
+                <span class="status-pill status-draft">Черновик</span>
+                {% endif %}
+            </div>
+
+            <div class="course-body">
+                <h3 class="course-name">{{ course.title }}</h3>
+                <p class="course-desc">{{ course.description|default:"Описание не добавлено" }}</p>
+
+                <div class="course-meta">
+                    <span>
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="3" width="6" height="6" rx="1"/><rect x="9" y="3" width="6" height="6" rx="1"/><rect x="16" y="3" width="6" height="6" rx="1"/><rect x="2" y="12" width="6" height="6" rx="1"/><rect x="9" y="12" width="6" height="6" rx="1"/></svg>
+                        {{ course.modules.count }} модулей
+                    </span>
+                    <span>
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                        {{ course.get_total_items_count }} уроков
+                    </span>
+                </div>
+
+                <div class="course-actions">
+                    <a href="{% url 'teachers:course_progress_detail' course.pk %}" class="btn-stats">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                        Статистика
+                    </a>
+                    <a href="{% url 'teachers:course_builder' course.pk %}" class="btn-icon" title="Редактировать" aria-label="Редактировать курс">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                    </a>
+                    <a href="{% url 'teachers:course_preview' course.pk %}" class="btn-icon" title="Просмотр" aria-label="Просмотр курса">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="empty-card">
+            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
+            <h3 class="empty-title">У вас пока нет курсов</h3>
+            <p class="empty-sub">Создайте свой первый курс и начните обучение!</p>
+            <a href="{% url 'teachers:course_create' %}" class="btn-create">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Создать курс
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

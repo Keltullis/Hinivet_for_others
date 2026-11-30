@@ -1,0 +1,60 @@
+
+
+<div class="banner-live" id="llBuilderBanner"
+     data-status-url="{% url 'live_lessons:course_lesson_status' course.pk %}">
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+    <div style="display:flex;align-items:center;gap:12px;flex:1;min-width:220px">
+      <div class="icon-tile" style="width:40px;height:40px;background:var(--live-soft)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--live-accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+      </div>
+      <div>
+        <p id="llbdTitle" style="font-size:13px;font-weight:800;color:var(--live-text)">Live-уроки в реальном времени</p>
+        <p id="llbdSub" class="t-muted" style="font-size:12px;font-weight:600">Планируйте занятия с конференцией, материалами и викториной.</p>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;flex-shrink:0">
+      <a id="llbdRoom" href="#" class="btn-secondary" style="display:none;font-size:12px;padding:8px 14px;background:var(--live-accent);color:#fff;border-color:var(--live-accent)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Войти в урок
+      </a>
+      <a href="{% url 'live_lessons:lesson_list' course.pk %}" class="btn-secondary" style="font-size:12px;padding:8px 14px">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Все уроки
+      </a>
+      <a href="{% url 'live_lessons:lesson_create' course.pk %}" class="btn-secondary" style="font-size:12px;padding:8px 14px;background:var(--live-accent);color:#fff;border-color:var(--live-accent)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Запланировать урок
+      </a>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const root = document.getElementById('llBuilderBanner');
+  if (!root) return;
+
+  fetch(root.dataset.statusUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d) => {
+      if (!d || !d.has_lesson) return;
+      const title = document.getElementById('llbdTitle');
+      const sub = document.getElementById('llbdSub');
+      const roomBtn = document.getElementById('llbdRoom');
+
+      if (d.state === 'live') {
+        title.textContent = 'Урок «' + d.title + '» идёт прямо сейчас';
+        sub.textContent = 'Студенты уже могут подключаться.';
+        if (d.teacher_room_url) { roomBtn.href = d.teacher_room_url; roomBtn.style.display = 'inline-flex'; }
+      } else if (d.status === 'scheduled') {
+        const when = new Date(d.scheduled_ts).toLocaleString('ru-RU',
+          { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        title.textContent = 'Ближайший урок: «' + d.title + '»';
+        sub.textContent = 'Начало ' + when + ' (по вашему времени) · ' + d.duration_minutes + ' мин';
+        if (d.teacher_room_url) { roomBtn.href = d.teacher_room_url; roomBtn.style.display = 'inline-flex'; roomBtn.lastChild.textContent = ' Открыть комнату'; }
+      }
+    })
+    .catch(() => {});
+})();
+</script>

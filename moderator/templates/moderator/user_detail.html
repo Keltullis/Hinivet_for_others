@@ -1,0 +1,227 @@
+{% extends 'moderator/base.html' %}
+
+{% block title %}{{ person.username }}{% endblock %}
+
+{% block content %}
+<a href="{% url 'moderator:users' %}" class="muted" style="font-size:13px;font-weight:700">&larr; Все пользователи</a>
+
+<div style="display:flex;align-items:center;gap:16px;margin:16px 0 22px;flex-wrap:wrap">
+  {% if person.avatar %}
+  <img src="{{ person.avatar.url }}" alt="Аватар {{ person.username }}" style="width:64px;height:64px;border-radius:50%;object-fit:cover">
+  {% else %}
+  <span style="width:64px;height:64px;border-radius:50%;background:var(--panel2);display:inline-flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:var(--muted)">{{ person.username|first|upper }}</span>
+  {% endif %}
+  <div style="flex:1;min-width:200px">
+    <h1 class="mod-page-title" style="margin-bottom:2px">{{ person.get_full_name|default:person.username }}</h1>
+    <div class="muted">@{{ person.username }} &middot; {{ person.email|default:"без email" }}</div>
+    <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+      {% if person.is_superuser %}<span class="badge badge-red">Админ</span>{% endif %}
+      {% if person.is_moderator %}<span class="badge badge-yellow">Модератор</span>{% endif %}
+      {% if person.is_teacher %}<span class="badge badge-blue">Преподаватель</span>{% else %}<span class="badge badge-gray">Студент</span>{% endif %}
+      {% if person.is_active %}<span class="badge badge-green">Активен</span>{% else %}<span class="badge badge-red">Заблокирован</span>{% endif %}
+    </div>
+  </div>
+  {% if can_manage %}
+  <form method="post" action="{% url 'moderator:user_toggle_active' person.pk %}" onsubmit="return confirm('{% if person.is_active %}Заблокировать{% else %}Разблокировать{% endif %} пользователя {{ person.username }}?')">
+    {% csrf_token %}
+    {% if person.is_active %}
+    <button type="submit" class="mod-btn mod-btn-danger">Заблокировать</button>
+    {% else %}
+    <button type="submit" class="mod-btn" style="background:var(--good);color:#04170f">Разблокировать</button>
+    {% endif %}
+  </form>
+  {% endif %}
+</div>
+
+
+<div class="mod-grid" style="grid-template-columns:repeat(auto-fill, minmax(140px, 1fr));margin-bottom:18px">
+  <div class="mod-card"><div class="stat-value">{{ enrollments|length }}</div><div class="stat-label">Курсов</div></div>
+  <div class="mod-card"><div class="stat-value">{{ counters.messages }}</div><div class="stat-label">Сообщений</div></div>
+  <div class="mod-card"><div class="stat-value">{{ counters.posts }}</div><div class="stat-label">Постов</div></div>
+  <div class="mod-card"><div class="stat-value">{{ counters.reels }}</div><div class="stat-label">Рилсов</div></div>
+  <div class="mod-card"><div class="stat-value">{{ counters.video_progress }}</div><div class="stat-label">Видео начато</div></div>
+  <div class="mod-card"><div class="stat-value">{{ counters.achievements }}</div><div class="stat-label">Достижений</div></div>
+  <div class="mod-card"><div class="stat-value">{{ counters.words }}</div><div class="stat-label">Слов в словаре</div></div>
+  <div class="mod-card"><div class="stat-value" style="color:{% if violations %}var(--bad){% else %}var(--good){% endif %}">{{ violations|length }}</div><div class="stat-label">Нарушений</div></div>
+</div>
+
+{% if can_manage %}
+
+<div class="mod-card" style="margin-bottom:18px;border-color:var(--accent-soft)">
+  <h3>Управление аккаунтом</h3>
+  <form method="post" action="{% url 'moderator:user_update' person.pk %}" style="display:flex;flex-direction:column;gap:12px">
+    {% csrf_token %}
+    <div style="display:flex;gap:12px;flex-wrap:wrap">
+      <input type="text" name="first_name" class="mod-input" style="flex:1;min-width:160px" maxlength="150" value="{{ person.first_name }}" placeholder="Имя">
+      <input type="text" name="last_name" class="mod-input" style="flex:1;min-width:160px" maxlength="150" value="{{ person.last_name }}" placeholder="Фамилия">
+      <input type="email" name="email" class="mod-input" style="flex:2;min-width:200px" maxlength="254" value="{{ person.email }}" placeholder="Email">
+    </div>
+    {% if request.user.is_superuser %}
+    <div style="display:flex;gap:20px;flex-wrap:wrap;align-items:center">
+      <label style="display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer">
+        <input type="checkbox" name="is_teacher" {% if person.is_teacher %}checked{% endif %}> Преподаватель
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer">
+        <input type="checkbox" name="is_moderator" {% if person.is_moderator %}checked{% endif %}> Модератор
+      </label>
+      <span class="muted" style="font-size:11px">Роли доступны только суперпользователю</span>
+    </div>
+    {% endif %}
+    <div><button type="submit" class="mod-btn">Сохранить изменения</button></div>
+  </form>
+
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:16px;border-top:1px solid var(--border)">
+    <form method="post" action="{% url 'moderator:user_reset_password' person.pk %}" onsubmit="return confirm('Сбросить пароль {{ person.username }}? Будет сгенерирован новый временный пароль.')">
+      {% csrf_token %}
+      <button type="submit" class="mod-btn mod-btn-outline">Сбросить пароль</button>
+    </form>
+    {% if request.user.is_superuser %}
+    <form method="post" action="{% url 'moderator:user_delete' person.pk %}" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"
+          onsubmit="return confirm('УДАЛИТЬ пользователя {{ person.username }} НАВСЕГДА вместе со всеми его данными? Это действие необратимо!')">
+      {% csrf_token %}
+      <input type="text" name="confirm_username" class="mod-input" style="width:180px" placeholder="Введите: {{ person.username }}" autocomplete="off">
+      <button type="submit" class="mod-btn mod-btn-danger">Удалить навсегда</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+
+<div class="mod-card" style="margin-bottom:18px">
+  <h3>Отправить уведомление пользователю</h3>
+  <form method="post" action="{% url 'moderator:notifications_send' %}" style="display:flex;flex-direction:column;gap:12px">
+    {% csrf_token %}
+    <input type="hidden" name="audience" value="selected">
+    <input type="hidden" name="user_ids" value="{{ person.pk }}">
+    <input type="hidden" name="next" value="moderator:user_detail:{{ person.pk }}">
+
+    <div style="display:flex;gap:12px;flex-wrap:wrap">
+      <input type="text" name="title" class="mod-input" style="flex:2;min-width:200px" maxlength="200" required placeholder="Заголовок">
+      <select name="notification_type" class="mod-select" style="flex:1;min-width:150px">
+        {% for value, label in notification_types %}
+        <option value="{{ value }}" {% if value == 'system' %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <textarea name="message" class="mod-input" style="width:100%;min-height:70px;resize:vertical;font-family:inherit" maxlength="2000" required placeholder="Текст уведомления для {{ person.username }}..."></textarea>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+      <input type="text" name="link" class="mod-input" style="flex:1;min-width:200px" maxlength="500" placeholder="Ссылка (необязательно): /students/courses/ или https://...">
+      <button type="submit" class="mod-btn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        Отправить
+      </button>
+    </div>
+  </form>
+</div>
+
+<div class="mod-grid" style="grid-template-columns:repeat(auto-fit, minmax(340px, 1fr))">
+  {% if teacher_courses %}
+  <div class="mod-card">
+    <h3>Курсы преподавателя</h3>
+    <table class="mod-table">
+      {% for c in teacher_courses %}
+      <tr>
+        <td style="font-weight:700">{{ c.title|truncatechars:40 }}</td>
+        <td>{% if c.is_published %}<span class="badge badge-green">Опубликован</span>{% else %}<span class="badge badge-gray">Черновик</span>{% endif %}</td>
+        <td class="muted" style="font-size:11px">{{ c.created_at|date:"d.m.Y" }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% endif %}
+
+  <div class="mod-card">
+    <h3>Записи на курсы</h3>
+    <table class="mod-table">
+      {% for e in enrollments %}
+      <tr>
+        <td style="font-weight:700">{{ e.course.title|truncatechars:35 }}</td>
+        <td><span class="badge badge-blue">{{ e.progress_percent|default:0 }}%</span></td>
+        <td class="muted" style="font-size:11px">{{ e.enrolled_at|date:"d.m.Y" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td class="muted">Нет записей на курсы</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <div class="mod-card">
+    <h3>Последние попытки тестов</h3>
+    <table class="mod-table">
+      {% for a in test_attempts %}
+      <tr>
+        <td style="font-weight:700">{{ a.test.title|truncatechars:32 }}</td>
+        <td>
+          {% if a.is_passed %}<span class="badge badge-green">{{ a.percentage|floatformat:0 }}%</span>
+          {% else %}<span class="badge badge-red">{{ a.percentage|floatformat:0 }}%</span>{% endif %}
+        </td>
+        <td class="muted" style="font-size:11px">{{ a.started_at|date:"d.m H:i" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td class="muted">Тесты не проходил</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <div class="mod-card">
+    <h3>Нарушения безопасности</h3>
+    <table class="mod-table">
+      {% for v in violations %}
+      <tr>
+        <td><span class="badge badge-red">{{ v.violation_type }}</span></td>
+        <td class="muted">x{{ v.violation_count }}</td>
+        <td class="muted" style="font-size:11px">{{ v.last_attempt|date:"d.m.Y H:i" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td class="muted" style="color:var(--good)">Нарушений нет</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <div class="mod-card">
+    <h3>Обратная связь от пользователя</h3>
+    <table class="mod-table">
+      {% for f in feedback_items %}
+      <tr>
+        <td class="muted">{{ f.message|truncatechars:60 }}</td>
+        <td>{% if f.is_resolved %}<span class="badge badge-green">Решено</span>{% else %}<span class="badge badge-yellow">Ожидает</span>{% endif %}</td>
+      </tr>
+      {% empty %}
+      <tr><td class="muted">Обращений нет</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <div class="mod-card">
+    <h3>Данные аккаунта</h3>
+    <table class="mod-table">
+      <tr><td class="muted">Регистрация</td><td>{{ person.date_joined|date:"d.m.Y H:i" }}</td></tr>
+      <tr><td class="muted">Последний вход</td><td>{{ person.last_login|date:"d.m.Y H:i"|default:"Никогда" }}</td></tr>
+      <tr><td class="muted">Телефон</td><td>{{ person.phone|default:"—" }}</td></tr>
+      <tr><td class="muted">Изучает</td><td>{{ person.get_learning_languages_display|default:"—" }}</td></tr>
+      <tr><td class="muted">Род занятий</td><td>{{ person.get_occupation_display|default:"—" }}</td></tr>
+      <tr><td class="muted">Онбординг</td><td>{% if person.onboarding_completed %}<span class="badge badge-green">Пройден</span>{% else %}<span class="badge badge-gray">Нет</span>{% endif %}</td></tr>
+      {% if person.is_teacher %}
+      <tr><td class="muted">Специализация</td><td>{{ person.specialization|default:"—" }}</td></tr>
+      <tr><td class="muted">Опыт</td><td>{{ person.experience_years }} лет</td></tr>
+      {% endif %}
+    </table>
+  </div>
+
+  {% if recent_actions_on_user %}
+  <div class="mod-card">
+    <h3>История действий модераторов с этим аккаунтом</h3>
+    <table class="mod-table">
+      {% for log in recent_actions_on_user %}
+      <tr>
+        <td style="font-weight:700">{{ log.get_action_display }}</td>
+        <td class="muted">{{ log.actor|default:"—" }}</td>
+        <td class="muted" style="font-size:11px">{{ log.created_at|date:"d.m.Y H:i" }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

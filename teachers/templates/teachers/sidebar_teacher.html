@@ -1,0 +1,1240 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Панель преподавателя{% endblock %}</title>
+
+    <link rel="icon" type="image/x-icon" href="{% static 'img/favicon.ico' %}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/favicon-32.png' %}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{% static 'img/favicon-16.png' %}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'img/apple-touch-icon.png' %}">
+    <link rel="mask-icon" href="{% static 'img/favicon.ico' %}" color="#7c6aff">
+
+    <script>
+        (function () {
+            try {
+                var tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+                if (!tz) return;
+                var m = document.cookie.match(/(?:^|;\s*)hinivet_tz=([^;]*)/);
+                var current = m ? decodeURIComponent(m[1]) : '';
+                if (current === tz) {
+                    sessionStorage.removeItem('hinivet_tz_reload_v2');
+                    return;
+                }
+                var expires = new Date(Date.now() + 31536000000).toUTCString();
+                document.cookie = 'hinivet_tz=' + encodeURIComponent(tz)
+                    + '; expires=' + expires + '; path=/; SameSite=Lax';
+                if (!sessionStorage.getItem('hinivet_tz_reload_v2')) {
+                    sessionStorage.setItem('hinivet_tz_reload_v2', '1');
+                    location.reload();
+                }
+            } catch (e) {}
+        })();
+    </script>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        'accent': '#7c6aff',
+                        'accent-dark': '#4d3cb7',
+                        'text-main': 'var(--text-main)',
+                        'text-muted': 'var(--text-muted)',
+                        'text-faint': 'var(--text-faint)',
+                        'sb-border': 'var(--border)',
+                        'app-bg': 'var(--app-bg)',
+                    }
+                }
+            }
+        }
+    </script>
+    <script>
+        (function () {
+            var saved = localStorage.getItem('hinivet-theme');
+            var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (saved === 'dark' || (!saved && prefersDark)) {
+                document.documentElement.classList.add('dark');
+            }
+        })();
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap');
+        *, *::before, *::after { font-family: 'Nunito', sans-serif; }
+
+        :root {
+            --app-bg: #f5f5f5;
+            --surface: #ffffff;
+            --surface-2: #f9f9fb;
+            --border: #e8edf2;
+            --text-main: #1a1a2e;
+            --text-muted: #8a9bb0;
+            --text-faint: #b0bec8;
+            --text-secondary: #4a5568;
+            --track: #f0f0f5;
+            --accent: #7c6aff;
+            --accent-soft: #f0edff;
+            --accent-softer: #f7f5ff;
+            --ok-soft: #eaf8e6;
+            --ok-text: #3a8c00;
+            --warn-soft: #fffbe6;
+            --warn-text: #9a7000;
+            --danger-soft: #fff0f0;
+            --danger-text: #e05151;
+            --orange-soft: #fff3e0;
+            --orange-text: #c57000;
+            --pink-soft: #fde8f5;
+            --pink-text: #b0309a;
+            --blue-soft: #e6f4fd;
+            --blue-text: #1c7dbf;
+        }
+        html.dark {
+            --app-bg: #121218;
+            --surface: #1b1c26;
+            --surface-2: #232430;
+            --border: #2c2d3a;
+            --text-main: #edeef4;
+            --text-muted: #9aa2b8;
+            --text-faint: #6c7488;
+            --text-secondary: #aeb4c6;
+            --track: #2a2b38;
+            --accent: #9384ff;
+            --accent-soft: rgba(124,106,255,.22);
+            --accent-softer: rgba(124,106,255,.14);
+            --ok-soft: rgba(127,214,106,.16);
+            --ok-text: #8fdc78;
+            --warn-soft: rgba(255,214,90,.14);
+            --warn-text: #e6c35c;
+            --danger-soft: rgba(224,81,81,.14);
+            --danger-text: #f08585;
+            --orange-soft: rgba(255,160,60,.14);
+            --orange-text: #f0a860;
+            --pink-soft: rgba(240,90,190,.14);
+            --pink-text: #ef8fd4;
+            --blue-soft: rgba(60,160,240,.14);
+            --blue-text: #6fbdf0;
+        }
+        html.dark body { color-scheme: dark; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow-x: hidden;
+        }
+
+        body {
+            background-color: var(--app-bg);
+            color: var(--text-main);
+            height: 100%;
+        }
+
+        .sidebar-fixed {
+            width: 250px;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            height: 100vh;
+            overflow: hidden;
+            z-index: 40;
+            transition: width .22s cubic-bezier(.4,0,.2,1), background .15s ease, border-color .15s ease;
+        }
+
+        .main-content {
+            flex: 1;
+            margin-left: 250px;
+            min-height: 100vh;
+            width: calc(100% - 250px);
+            padding-top: 64px;
+            transition: margin-left .22s cubic-bezier(.4,0,.2,1), width .22s cubic-bezier(.4,0,.2,1);
+        }
+
+        .topbar {
+            position: fixed;
+            top: 0; left: 250px; right: 0;
+            height: 64px;
+            background: color-mix(in srgb, var(--surface) 82%, transparent);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 22px;
+            z-index: 30;
+            transition: left .22s cubic-bezier(.4,0,.2,1), background .15s ease, border-color .15s ease;
+        }
+        .topbar__title { font-weight: 800; font-size: 15px; color: var(--text-main); }
+        .topbar__right { display: flex; align-items: center; gap: 8px; }
+
+        .topbar__icon-btn {
+            position: relative;
+            width: 38px; height: 38px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            border: 1px solid var(--border); background: transparent;
+            color: var(--text-muted); cursor: pointer;
+            transition: background .15s ease, color .15s ease, border-color .15s ease;
+        }
+        .topbar__icon-btn:hover { background: var(--surface-2); color: #7c6aff; border-color: #d9d3ff; }
+        html.dark .topbar__icon-btn:hover { border-color: #3a3c6b; }
+        .topbar__icon-btn svg { width: 18px; height: 18px; }
+
+        .topbar__badge {
+            position: absolute; top: -4px; right: -4px;
+            min-width: 16px; height: 16px; padding: 0 3px;
+            background: #ff4b4b; color: #fff;
+            font-size: 9px; font-weight: 800;
+            border-radius: 20px; border: 2px solid var(--surface);
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        .topbar__notif { position: relative; }
+        .topbar__dropdown {
+            position: absolute; top: calc(100% + 10px); right: 0;
+            width: 280px; background: var(--surface);
+            border: 1px solid var(--border); border-radius: 14px;
+            box-shadow: 0 14px 32px rgba(0,0,0,.14);
+            overflow: hidden; z-index: 60;
+        }
+        .topbar__dropdown-head { padding: 12px 16px; font-weight: 800; font-size: 13px; color: var(--text-main); border-bottom: 1px solid var(--border); }
+        .topbar__dropdown-item { display: block; padding: 13px 16px; font-size: 12.5px; font-weight: 600; color: var(--text-main); text-decoration: none; border-bottom: 1px solid var(--border); }
+        .topbar__dropdown-item:hover { background: var(--surface-2); }
+        .topbar__dropdown-empty { padding: 18px 16px; font-size: 12.5px; font-weight: 600; color: var(--text-muted); text-align: center; }
+        .topbar__dropdown-foot { display: block; padding: 10px 16px; font-size: 12px; font-weight: 800; color: #7c6aff; text-decoration: none; text-align: center; }
+        .topbar__dropdown-foot:hover { background: var(--surface-2); }
+
+        .notif-widget { width: 340px; }
+        .notif-widget__head {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 12px 16px; border-bottom: 1px solid var(--border);
+            font-weight: 800; font-size: 13px; color: var(--text-main);
+        }
+        .notif-widget__actions { display: flex; gap: 8px; align-items: center; }
+        .notif-widget__mark-all {
+            border: none; background: transparent; cursor: pointer;
+            font-size: 11.5px; font-weight: 800; color: var(--accent); padding: 4px 6px; border-radius: 8px;
+        }
+        .notif-widget__mark-all:hover { background: var(--accent-softer); }
+        .notif-widget__mark-all--danger { color: #e05151; }
+        .notif-widget__mark-all--danger:hover { background: rgba(224,81,81,.08); }
+        .notif-widget__list { max-height: 380px; overflow-y: auto; }
+        .notif-item {
+            display: flex; gap: 10px; padding: 12px 16px;
+            border-bottom: 1px solid var(--border); cursor: pointer;
+            transition: background .12s ease;
+            position: relative;
+        }
+        .notif-item:hover { background: var(--surface-2); }
+        .notif-item.unread { background: var(--accent-softer); }
+        .notif-item__icon {
+            flex-shrink: 0; width: 30px; height: 30px; border-radius: 9px;
+            display: flex; align-items: center; justify-content: center; font-size: 13px;
+        }
+        .notif-item__icon--info    { background: rgba(28,125,191,.14); color: #1c7dbf; }
+        .notif-item__icon--success { background: rgba(58,140,0,.14);   color: #3a8c00; }
+        .notif-item__icon--warning { background: rgba(197,112,0,.14);  color: #c57000; }
+        .notif-item__icon--error   { background: rgba(214,69,69,.14);  color: #d64545; }
+        .notif-item__title { font-size: 12.5px; font-weight: 800; color: var(--text-main); margin: 0 0 2px; }
+        .notif-item__msg { font-size: 12px; font-weight: 600; color: var(--text-muted); margin: 0; line-height: 1.45; }
+        .notif-item__time { font-size: 10.5px; font-weight: 700; color: var(--text-faint); margin-top: 4px; }
+        .notif-item__dot { flex-shrink: 0; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-top: 6px; }
+
+        .notif-item__del {
+            position: absolute;
+            top: 8px; right: 8px;
+            width: 22px; height: 22px;
+            display: inline-flex; align-items: center; justify-content: center;
+            border: none; background: transparent;
+            color: var(--text-faint); cursor: pointer;
+            border-radius: 6px;
+            font-size: 16px; line-height: 1;
+            opacity: 0;
+            transition: opacity .12s ease, color .12s ease, background .12s ease;
+        }
+        .notif-item:hover .notif-item__del { opacity: 1; }
+        .notif-item__del:hover { color: #e05151; background: rgba(224,81,81,.1); }
+        @media (hover: none) {
+            .notif-item__del { opacity: .6; }
+        }
+
+        @media (max-width: 1023px) {
+            .notif-widget.mobile-open {
+                position: fixed; top: 62px; left: 12px; right: 12px;
+                width: auto; z-index: 80;
+            }
+        }
+
+        .sb-logo {
+            flex-shrink: 0;
+            padding: 18px 20px;
+            border-bottom: 1px solid var(--border);
+            position: relative;
+        }
+        .sb-logo::after {
+            content: '';
+            position: absolute;
+            left: 20px; right: 20px; bottom: -1px;
+            height: 1px;
+            background: linear-gradient(90deg, var(--accent), transparent);
+            opacity: .5;
+        }
+        .logo-link {
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .logo-icon {
+            width: 38px; height: 38px;
+            border-radius: 11px;
+            overflow: hidden;
+            flex-shrink: 0;
+            box-shadow: 0 2px 8px rgba(124,106,255,.25);
+            transition: transform .2s ease, box-shadow .2s ease;
+        }
+        .logo-link:hover .logo-icon {
+            transform: rotate(-4deg) scale(1.05);
+            box-shadow: 0 4px 14px rgba(124,106,255,.4);
+        }
+        .logo-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .sb-user-card {
+            flex-shrink: 0;
+            margin: 14px 12px 0;
+            padding: 14px;
+            border-radius: 18px;
+            background: linear-gradient(150deg, var(--accent-softer) 0%, var(--surface-2) 60%);
+            border: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+            transition: border-color .2s ease, box-shadow .2s ease;
+        }
+        .sb-user-card:hover {
+            border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+            box-shadow: 0 6px 18px rgba(124,106,255,.1);
+        }
+        .sb-user-card::before {
+            content: '';
+            position: absolute;
+            top: -34px; right: -34px;
+            width: 110px; height: 110px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(124,106,255,.18), transparent 70%);
+            pointer-events: none;
+        }
+
+        .sb-user-link {
+            display: flex; align-items: center; gap: 11px;
+            text-decoration: none;
+            margin-bottom: 12px;
+            transition: opacity .15s ease;
+            position: relative;
+            z-index: 1;
+        }
+        .sb-user-link:hover { opacity: .85; }
+
+        .avatar {
+            width: 42px; height: 42px; border-radius: 50%;
+            overflow: hidden;
+            flex-shrink: 0;
+            background: #e8edff;
+        }
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .avatar-placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            font-weight: 800;
+            color: #7c6aff;
+            background: #e8edff;
+        }
+        html.dark .avatar-placeholder { background: rgba(124,106,255,.2); }
+
+        .sb-avatar-ring {
+            position: relative;
+            padding: 2px;
+            border-radius: 50%;
+            background: conic-gradient(#7c6aff, #b3a6ff, #ffc800, #7c6aff);
+            flex-shrink: 0;
+        }
+        .sb-avatar-ring .avatar { border: 2px solid var(--surface); }
+
+        .role-badge {
+            position: absolute; bottom: -3px; right: -3px;
+            width: 19px; height: 19px;
+            border-radius: 20px;
+            background: linear-gradient(135deg, #7c6aff, #9c8dff);
+            border: 2px solid var(--surface);
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 1px 4px rgba(0,0,0,.15);
+        }
+
+        .sb-user-name {
+            font-weight: 800; font-size: 13px; color: var(--text-main);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            line-height: 1.25;
+        }
+        .sb-user-role {
+            font-size: 11px; color: var(--accent); font-weight: 700;
+            display: inline-flex; align-items: center; gap: 4px;
+        }
+
+        .sb-mini-stats {
+            display: flex;
+            border-radius: 12px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            overflow: hidden;
+            position: relative;
+            z-index: 1;
+        }
+        .sb-mini-stat {
+            flex: 1;
+            text-align: center;
+            padding: 8px 2px;
+            border-right: 1px solid var(--border);
+            transition: background .15s ease;
+        }
+        .sb-mini-stat:hover { background: var(--surface-2); }
+        .sb-mini-stat:last-child { border-right: none; }
+        .sb-mini-stat__value {
+            font-size: 13px; font-weight: 900; color: var(--text-main);
+            display: flex; align-items: center; justify-content: center; gap: 3px;
+        }
+        .sb-mini-stat__label {
+            font-size: 10px; color: var(--text-muted); font-weight: 600;
+        }
+
+        .sb-nav { padding: 12px 12px 8px; }
+
+        .sb-section {
+            display: flex; align-items: center; gap: 8px;
+            padding: 0 8px;
+            margin: 16px 0 6px;
+        }
+        .sb-section:first-child { margin-top: 0; }
+        .sb-section__label {
+            font-size: 10px; font-weight: 800; text-transform: uppercase;
+            letter-spacing: .08em; color: var(--text-faint);
+            white-space: nowrap;
+        }
+        .sb-section::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+
+        .sb-link {
+            display: flex; align-items: center; gap: 10px;
+            padding: 8px 10px; border-radius: 11px;
+            text-decoration: none; color: var(--text-secondary);
+            font-size: 13px; font-weight: 700;
+            transition: background .15s, color .15s, transform .15s;
+            margin-bottom: 2px;
+            position: relative;
+            transform: translateX(0);
+            will-change: transform;
+            backface-visibility: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+        .sb-link::before {
+            content: '';
+            position: absolute;
+            left: -12px; top: 50%;
+            transform: translateY(-50%) scaleY(0);
+            width: 4px; height: 22px;
+            border-radius: 0 4px 4px 0;
+            background: var(--accent);
+            transition: transform .18s cubic-bezier(.4,0,.2,1);
+        }
+        .sb-link:hover { background: var(--accent-softer); color: var(--accent); transform: translateX(2px); }
+        .sb-link:hover .sb-icon { opacity: 1; transform: scale(1.08) rotate(-3deg); }
+        .sb-link.active { background: var(--accent-soft); color: var(--accent); }
+        .sb-link.active::before { transform: translateY(-50%) scaleY(1); }
+        .sb-link.active .sb-icon { opacity: 1; box-shadow: 0 2px 6px rgba(124,106,255,.18); }
+
+        .sb-icon {
+            width: 30px; height: 30px; border-radius: 9px;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0; opacity: .85;
+            transition: transform .15s ease, opacity .15s ease, box-shadow .15s ease;
+        }
+        .si-blue   { background: #e6f4fd; }
+        .si-purple { background: #f0edff; }
+        .si-green  { background: #eaf8e6; }
+        .si-yellow { background: #fffbe6; }
+        .si-orange { background: #fff3e0; }
+        .si-pink   { background: #fde8f5; }
+        .si-gray   { background: #f0f0f0; }
+        .si-mint   { background: #e3faf3; }
+        .si-red    { background: #ffeaea; }
+        html.dark .sb-icon { filter: brightness(.86) saturate(1.15); }
+
+        .sb-pill {
+            margin-left: auto;
+            font-size: 10px; font-weight: 800;
+            padding: 2px 7px; border-radius: 20px;
+            color: #fff;
+        }
+
+        .sidebar-footer {
+            flex-shrink: 0;
+            margin-top: auto;
+            border-top: 1px solid var(--border);
+            padding: 10px 12px 14px;
+        }
+
+        .sidebar-fixed.collapsed { width: 76px; }
+        .sidebar-fixed.collapsed .sb-logo { padding: 18px 0; }
+        .sidebar-fixed.collapsed .sb-logo::after { left: 14px; right: 14px; }
+        .sidebar-fixed.collapsed .logo-link { justify-content: center; }
+        .sidebar-fixed.collapsed .logo-link > div:nth-child(2) { display: none; }
+        .sidebar-fixed.collapsed .sb-user-card { margin: 12px 10px 0; padding: 10px 6px; background: transparent; border-color: transparent; box-shadow: none; }
+        .sidebar-fixed.collapsed .sb-user-card::before { display: none; }
+        .sidebar-fixed.collapsed .sb-user-link { justify-content: center; margin-bottom: 0; }
+        .sidebar-fixed.collapsed .sb-user-link > div:nth-child(2),
+        .sidebar-fixed.collapsed .sb-mini-stats { display: none; }
+        .sidebar-fixed.collapsed .sb-section { justify-content: center; margin: 12px 0 6px; padding: 0 14px; }
+        .sidebar-fixed.collapsed .sb-section__label { display: none; }
+        .sidebar-fixed.collapsed .sb-section::after { flex: 1; }
+        .sidebar-fixed.collapsed .sb-link { justify-content: center; gap: 0; font-size: 0; padding: 8px 0; }
+        .sidebar-fixed.collapsed .sb-link::before { display: none; }
+        .sidebar-fixed.collapsed .sb-link:hover { transform: none; }
+        .sidebar-fixed.collapsed .sb-link .sb-pill { display: none; }
+        .sidebar-fixed.collapsed .sb-link.active { background: var(--accent-soft); }
+
+        .sidebar-fixed.collapsed .sb-link::after {
+            content: attr(title);
+            position: absolute;
+            left: calc(100% + 10px);
+            top: 50%;
+            transform: translateY(-50%) translateX(-4px);
+            background: var(--text-main);
+            color: var(--surface);
+            font-size: 11.5px; font-weight: 800;
+            padding: 5px 10px;
+            border-radius: 8px;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .15s ease, transform .15s ease;
+            z-index: 70;
+            box-shadow: 0 4px 12px rgba(0,0,0,.18);
+        }
+        .sidebar-fixed.collapsed .sb-link:hover::after {
+            opacity: 1;
+            transform: translateY(-50%) translateX(0);
+        }
+
+        #sidebarCollapseBtn svg { transition: transform .2s ease; }
+        .topbar.collapsed #sidebarCollapseBtn svg { transform: rotate(180deg); }
+        .main-content.collapsed { margin-left: 76px; width: calc(100% - 76px); }
+        .topbar.collapsed { left: 76px; }
+
+        @media (max-width: 1023px) {
+            .sidebar-fixed {
+                transform: translateX(-100%);
+                transition: transform .3s ease;
+                position: fixed;
+                top: 56px;
+                height: calc(100vh - 56px);
+                width: 250px !important;
+            }
+            .sidebar-fixed.open {
+                transform: translateX(0);
+                box-shadow: 12px 0 32px rgba(0,0,0,.16);
+            }
+            .main-content {
+                margin-left: 0 !important;
+                width: 100% !important;
+                padding-top: 56px;
+            }
+            .mobile-header {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                z-index: 50;
+            }
+            .topbar { display: none !important; }
+        }
+
+        .mh-icon-btn {
+            position: relative;
+            width: 34px; height: 34px; border-radius: 9px;
+            display: flex; align-items: center; justify-content: center;
+            border: 1px solid var(--border); background: transparent;
+            color: var(--text-muted); cursor: pointer;
+            transition: background .15s ease, color .15s ease;
+            flex-shrink: 0;
+        }
+        .mh-icon-btn:active { background: var(--surface-2); color: #7c6aff; }
+        .mh-icon-btn svg { width: 16px; height: 16px; }
+        .mh-badge {
+            position: absolute; top: -4px; right: -4px;
+            min-width: 15px; height: 15px; padding: 0 3px;
+            background: #ff4b4b; color: #fff;
+            font-size: 8.5px; font-weight: 800;
+            border-radius: 20px; border: 2px solid var(--surface);
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        .sidebar-content::-webkit-scrollbar { width: 4px; }
+        .sidebar-content::-webkit-scrollbar-track { background: transparent; }
+        .sidebar-content::-webkit-scrollbar-thumb { background: transparent; border-radius: 4px; }
+        .sidebar-content:hover::-webkit-scrollbar-thumb { background: var(--border); }
+
+        .mobile-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.35);
+            backdrop-filter: blur(2px);
+            z-index: 35;
+            display: none;
+        }
+        .mobile-overlay.show {
+            display: block;
+        }
+
+        .sidebar-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+            scrollbar-width: thin;
+            scrollbar-color: transparent transparent;
+            position: relative;
+        }
+        .sidebar-content:hover { scrollbar-color: var(--border) transparent; }
+
+        .sidebar-fixed:not(.collapsed) .sidebar-content {
+            mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
+            -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
+        }
+
+        .sb-link-danger { color: var(--text-faint); }
+        .sb-link-danger:hover { background: #fdf1f1; color: #d64545; transform: none; }
+        html.dark .sb-link-danger:hover { background: rgba(214,69,69,.12); }
+
+        .tp-toasts {
+            position: fixed; top: 80px; right: 22px;
+            z-index: 500; display: flex; flex-direction: column; gap: 10px;
+            max-width: 380px; pointer-events: none;
+        }
+        .tp-toast {
+            display: flex; align-items: flex-start; gap: 12px;
+            padding: 12px 16px;
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 14px;
+            box-shadow: 0 12px 32px rgba(0,0,0,.14);
+            font-size: 13px; font-weight: 700; color: var(--text-main);
+            line-height: 1.5;
+            animation: tp-toast-in .35s cubic-bezier(.2,.8,.3,1.05);
+            pointer-events: auto;
+        }
+        .tp-toast--success { border-color: rgba(58,140,0,.4); }
+        .tp-toast--error   { border-color: rgba(224,81,81,.4); }
+        .tp-toast--warning { border-color: rgba(197,112,0,.4); }
+        .tp-toast--info    { border-color: rgba(124,106,255,.4); }
+        .tp-toast__dot {
+            width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+            margin-top: 6px;
+        }
+        .tp-toast--success .tp-toast__dot { background: #3a8c00; }
+        .tp-toast--error   .tp-toast__dot { background: #e05151; }
+        .tp-toast--warning .tp-toast__dot { background: #c57000; }
+        .tp-toast--info    .tp-toast__dot { background: #7c6aff; }
+        @keyframes tp-toast-in {
+            from { opacity: 0; transform: translateX(20px); }
+            to   { opacity: 1; transform: translateX(0); }
+        }
+        @media (max-width: 1023px) {
+            .tp-toasts { top: 66px; right: 12px; left: 12px; max-width: none; }
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<form style="display:none">{% csrf_token %}</form>
+
+<div class="mobile-header lg:hidden fixed top-0 left-0 right-0 h-14 bg-white dark:bg-[#1b1c26] border-b border-sb-border flex items-center justify-between px-3 z-50" style="box-shadow:0 1px 4px rgba(0,0,0,.06)">
+    <div class="flex items-center gap-1">
+        <button id="mobileMenuBtn" class="p-2" style="color:var(--text-main)" aria-label="Открыть меню">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <a href="/" class="flex items-center gap-2" style="text-decoration:none">
+            <div class="logo-icon" style="width:30px;height:30px;border-radius:8px;box-shadow:none">
+                <img src="{% static 'img/logo.jpeg' %}" alt="Hinivet">
+            </div>
+            <span style="font-weight:900;font-size:15px;color:var(--text-main)">Hinivet</span>
+        </a>
+    </div>
+
+    <div class="flex items-center gap-2">
+        <button class="mh-icon-btn" type="button" aria-label="Поиск" onclick="if(window.gsOpenSearch)gsOpenSearch()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </button>
+        <button class="mh-icon-btn js-theme-toggle" type="button" aria-label="Сменить тему">
+            <svg class="js-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+            <svg class="js-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        </button>
+        <button type="button" id="mobileNotifBtn" class="mh-icon-btn" aria-label="Уведомления">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+            {% if unread_notifications_count %}<span class="mh-badge js-notif-badge">{{ unread_notifications_count }}</span>{% endif %}
+        </button>
+        <a href="{% url 'teachers:settings' %}" class="avatar" style="width:32px;height:32px">
+            {% if request.user.avatar %}
+            <img src="{{ request.user.avatar.url }}" alt="Аватар">
+            {% else %}
+            <div class="avatar-placeholder" style="font-size:13px">
+                {% if request.user.first_name %}{{ request.user.first_name|slice:":1" }}{% else %}?{% endif %}
+            </div>
+            {% endif %}
+        </a>
+    </div>
+</div>
+
+<div id="mobileOverlay" class="mobile-overlay"></div>
+
+<div id="sidebar" class="sidebar-fixed">
+    <div class="sb-logo hidden lg:block">
+        <a href="/" class="logo-link">
+            <div class="logo-icon">
+                <img src="{% static 'img/logo.jpeg' %}" alt="Hinivet">
+            </div>
+            <div>
+                <div style="font-weight:900;font-size:15px;color:var(--text-main);line-height:1.2">Hinivet</div>
+                <div style="font-size:11px;color:var(--text-muted);font-weight:600">Панель преподавателя</div>
+            </div>
+        </a>
+    </div>
+
+    <div class="sb-user-card">
+        <a href="{% url 'teachers:settings' %}" class="sb-user-link" title="Открыть настройки">
+            <div class="sb-avatar-ring" {% if active_frame_css %}style="background: {{ active_frame_css }}; animation: none"{% endif %}>
+                <div class="avatar">
+                    {% if request.user.avatar %}
+                    <img src="{{ request.user.avatar.url }}" alt="Аватар">
+                    {% elif request.user.first_name %}
+                    <div class="avatar-placeholder">
+                        {{ request.user.first_name|slice:":1" }}{{ request.user.last_name|slice:":1" }}
+                    </div>
+                    {% else %}
+                    <div class="avatar-placeholder">?</div>
+                    {% endif %}
+                </div>
+                <div class="role-badge">
+                    <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/></svg>
+                </div>
+            </div>
+            <div style="min-width:0">
+                <div class="sb-user-name">
+                    {% if request.user.first_name %}{{ request.user.first_name }} {{ request.user.last_name }}{% else %}{{ request.user.username }}{% endif %}
+                </div>
+                <div class="sb-user-role">
+                    Преподаватель
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                </div>
+            </div>
+        </a>
+
+        <div class="sb-mini-stats">
+            <div class="sb-mini-stat" title="Курсов">
+                <div class="sb-mini-stat__value">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#7c6aff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
+                    {{ teacher_courses_count|default:"0" }}
+                </div>
+                <div class="sb-mini-stat__label">курсов</div>
+            </div>
+            <div class="sb-mini-stat" title="Студентов">
+                <div class="sb-mini-stat__value">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#1c7dbf" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                    {{ teacher_students_count|default:"0" }}
+                </div>
+                <div class="sb-mini-stat__label">студентов</div>
+            </div>
+            <div class="sb-mini-stat" title="На проверке">
+                <div class="sb-mini-stat__value">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#c57000" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                    {{ pending_reviews_count|default:"0" }}
+                </div>
+                <div class="sb-mini-stat__label">проверить</div>
+            </div>
+        </div>
+    </div>
+
+    <a href="{% url 'events:list' %}"
+       class="sb-events-cta {% if request.resolver_match.namespace == 'events' %}active{% endif %}"
+       title="Ивенты платформы"
+       style="display:flex;align-items:center;gap:10px;margin:10px 12px 2px;padding:10px 12px;border-radius:13px;
+              text-decoration:none;color:#fff;font-size:13px;font-weight:800;position:relative;overflow:hidden;
+              background:linear-gradient(135deg,#332305,#6b4a06);border:1px solid #57430f;
+              box-shadow:0 4px 14px -6px rgba(242,169,30,.5);transition:transform .15s, box-shadow .15s;"
+       onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 6px 18px -6px rgba(242,169,30,.7)';"
+       onmouseout="this.style.transform='';this.style.boxShadow='0 4px 14px -6px rgba(242,169,30,.5)';">
+        <span style="flex-shrink:0;width:28px;height:28px;border-radius:9px;background:rgba(255,200,60,.2);
+                     display:flex;align-items:center;justify-content:center;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffd76e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+        </span>
+        <span style="flex:1;min-width:0;">
+            Ивенты
+            <span style="display:block;font-size:10px;font-weight:700;color:#d8c9a3;">Арена чемпионатов</span>
+        </span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#ffd76e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><polyline points="9 18 15 12 9 6"/></svg>
+    </a>
+
+    <div class="sidebar-content">
+        <nav class="sb-nav">
+            <div class="sb-section"><span class="sb-section__label">Меню</span></div>
+
+            <a href="{% url 'teachers:dashboard' %}" class="sb-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" title="Главная">
+                <div class="sb-icon si-blue">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1c7dbf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+                </div>
+                Главная
+            </a>
+
+            <a href="{% url 'teachers:course_list' %}" class="sb-link {% if 'course' in request.resolver_match.url_name and 'progress' not in request.resolver_match.url_name %}active{% endif %}" title="Мои курсы">
+                <div class="sb-icon si-purple">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7c6aff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+                </div>
+                Мои курсы
+            </a>
+
+            <a href="{% url 'private_courses:review_dashboard' %}" class="sb-link {% if 'review' in request.resolver_match.url_name %}active{% endif %}" title="Проверка заданий">
+                <div class="sb-icon si-green">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3a8c00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                </div>
+                Проверка заданий
+                {% if pending_reviews_count %}
+                <span class="sb-pill" style="background:#ff9600">{{ pending_reviews_count }}</span>
+                {% endif %}
+            </a>
+
+            <a href="{% url 'chats:chat_list' %}" class="sb-link {% if 'chat' in request.resolver_match.url_name %}active{% endif %}" title="Чаты">
+                <div class="sb-icon si-mint">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0e9f7e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+                </div>
+                Чаты
+            </a>
+
+            <a href="{% url 'boards:teacher_boards' %}" class="sb-link {% if request.resolver_match.namespace == 'boards' %}active{% endif %}" title="Интерактивные доски">
+                <div class="sb-icon si-orange">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c57000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>
+                </div>
+                Доски
+            </a>
+
+            <a href="{% url 'schedule:my' %}" class="sb-link {% if request.resolver_match.namespace == 'schedule' %}active{% endif %}" title="Моё расписание">
+                <div class="sb-icon si-blue">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1c7dbf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
+                </div>
+                Моё расписание
+            </a>
+
+            <div class="sb-section"><span class="sb-section__label">Контент</span></div>
+
+            <a href="{% url 'teachers:library' %}" class="sb-link {% if request.resolver_match.url_name == 'library' or 'module' in request.resolver_match.url_name or 'lesson' in request.resolver_match.url_name or 'exercise' in request.resolver_match.url_name or 'test' in request.resolver_match.url_name or 'video' in request.resolver_match.url_name or 'material' in request.resolver_match.url_name %}active{% endif %}" title="Моя библиотека">
+                <div class="sb-icon si-pink">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#b0309a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                </div>
+                Моя библиотека
+            </a>
+
+            <div class="sb-section"><span class="sb-section__label">Аналитика</span></div>
+
+            <a href="{% url 'teachers:course_progress_select' %}" class="sb-link {% if 'progress' in request.resolver_match.url_name %}active{% endif %}" title="Прогресс студентов">
+                <div class="sb-icon si-yellow">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9a7000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+                </div>
+                Прогресс студентов
+            </a>
+
+            <a href="{% url 'teachers:analytics' %}" class="sb-link {% if 'analytics' in request.resolver_match.url_name %}active{% endif %}" title="Общая статистика">
+                <div class="sb-icon si-orange">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c57000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                </div>
+                Общая статистика
+            </a>
+
+            <div class="sb-section"><span class="sb-section__label">Аккаунт</span></div>
+
+            <a href="{% url 'teachers:settings' %}" class="sb-link {% if 'settings' in request.resolver_match.url_name %}active{% endif %}" title="Настройки">
+                <div class="sb-icon si-gray">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+                </div>
+                Настройки
+            </a>
+
+        </nav>
+    </div>
+
+    <div class="sidebar-footer">
+        <a href="{% url 'users:logout' %}" class="sb-link sb-link-danger" title="Выйти">
+            <div class="sb-icon si-gray">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            </div>
+            Выйти
+        </a>
+    </div>
+</div>
+
+<header id="topbar" class="topbar hidden lg:flex">
+    <div class="topbar__title">{% block page_title %}Главная{% endblock %}</div>
+
+    {% include 'includes/global_search.html' %}
+
+    <div class="topbar__right">
+        <button class="topbar__icon-btn js-theme-toggle" type="button" title="Сменить тему" aria-label="Сменить тему">
+            <svg class="js-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+            <svg class="js-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        </button>
+
+        <div class="topbar__notif">
+            <button id="notifBtn" class="topbar__icon-btn" type="button" title="Уведомления" aria-label="Уведомления">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+                {% if unread_notifications_count %}<span class="topbar__badge js-notif-badge">{{ unread_notifications_count }}</span>{% endif %}
+            </button>
+            <div id="notifDropdown" class="topbar__dropdown notif-widget" style="display:none">
+                <div class="notif-widget__head">
+                    <span>Уведомления</span>
+                    <div class="notif-widget__actions">
+                        <button type="button" id="notifMarkAllBtn" class="notif-widget__mark-all">Прочитать все</button>
+                        <button type="button" id="notifDeleteAllBtn" class="notif-widget__mark-all notif-widget__mark-all--danger">Удалить все</button>
+                    </div>
+                </div>
+                <div id="notifList" class="notif-widget__list">
+                    <div class="topbar__dropdown-empty">Загрузка…</div>
+                </div>
+                <button type="button" id="notifLoadMoreBtn" class="topbar__dropdown-foot" style="display:none;width:100%;border:none;background:transparent;cursor:pointer">Показать ещё</button>
+            </div>
+        </div>
+
+        <button id="sidebarCollapseBtn" class="topbar__icon-btn" type="button" title="Свернуть меню" aria-label="Свернуть меню">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="10" y1="4" x2="10" y2="20"/><path d="M6.5 9l-2 3 2 3"/></svg>
+        </button>
+    </div>
+</header>
+
+<div class="main-content">
+    <div class="p-5 lg:p-8">
+        {% if messages %}
+        <div class="tp-toasts">
+            {% for message in messages %}
+            <div class="tp-toast tp-toast--{% if message.tags %}{{ message.tags }}{% else %}info{% endif %}">
+                <span class="tp-toast__dot"></span>
+                <span class="tp-toast__text">{{ message }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% block content %}{% endblock %}
+    </div>
+</div>
+
+<script>
+    const btn = document.getElementById('mobileMenuBtn');
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('mobileOverlay');
+
+    if (btn) {
+        btn.addEventListener('click', () => {
+            sidebar.classList.toggle('open');
+            overlay.classList.toggle('show');
+            document.body.style.overflow = sidebar.classList.contains('open') ? 'hidden' : '';
+        });
+    }
+
+    if (overlay) {
+        overlay.addEventListener('click', () => {
+            sidebar.classList.remove('open');
+            overlay.classList.remove('show');
+            document.body.style.overflow = '';
+        });
+    }
+
+    if (sidebar) {
+        sidebar.querySelectorAll('a').forEach(link => {
+            link.addEventListener('click', () => {
+                if (window.innerWidth < 1024) {
+                    sidebar.classList.remove('open');
+                    if (overlay) overlay.classList.remove('show');
+                    document.body.style.overflow = '';
+                }
+            });
+        });
+    }
+
+    (function () {
+        const buttons = document.querySelectorAll('.js-theme-toggle');
+        function syncIcons() {
+            const isDark = document.documentElement.classList.contains('dark');
+            document.querySelectorAll('.js-icon-sun').forEach(el => el.style.display = isDark ? 'none' : 'block');
+            document.querySelectorAll('.js-icon-moon').forEach(el => el.style.display = isDark ? 'block' : 'none');
+        }
+        syncIcons();
+        buttons.forEach(b => b.addEventListener('click', () => {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('hinivet-theme', isDark ? 'dark' : 'light');
+            syncIcons();
+        }));
+    })();
+
+    (function () {
+        const notifBtn = document.getElementById('notifBtn');
+        const mobileNotifBtn = document.getElementById('mobileNotifBtn');
+        const dropdown = document.getElementById('notifDropdown');
+        const list = document.getElementById('notifList');
+        const markAllBtn = document.getElementById('notifMarkAllBtn');
+        const deleteAllBtn = document.getElementById('notifDeleteAllBtn');
+        const loadMoreBtn = document.getElementById('notifLoadMoreBtn');
+        if (!dropdown || !list) return;
+
+        let loaded = false;
+        let nextPage = null;
+
+        function getCookie(name) {
+            const m = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+            return m ? decodeURIComponent(m.pop()) : '';
+        }
+        const csrftoken = getCookie('csrftoken');
+
+        function escapeHtml(s) {
+            const d = document.createElement('div');
+            d.textContent = s || '';
+            return d.innerHTML;
+        }
+
+        function iconFor(type) {
+            const icons = {
+                info: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
+                success: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+                warning: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+                error: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>'
+            };
+            return icons[type] || icons.info;
+        }
+
+        function renderItem(n) {
+            const el = document.createElement('div');
+            el.className = 'notif-item' + (n.is_read ? '' : ' unread');
+            el.dataset.id = n.id;
+            el.dataset.link = n.link || '';
+            el.innerHTML =
+                '<div class="notif-item__icon notif-item__icon--' + n.type + '">' + iconFor(n.type) + '</div>' +
+                '<div style="flex:1;min-width:0">' +
+                    '<p class="notif-item__title">' + escapeHtml(n.title) + '</p>' +
+                    '<p class="notif-item__msg">' + escapeHtml(n.message) + '</p>' +
+                    '<div class="notif-item__time">' + n.created_at + '</div>' +
+                '</div>' +
+                (n.is_read ? '' : '<div class="notif-item__dot" aria-hidden="true"></div>') +
+                '<button type="button" class="notif-item__del" title="Удалить" aria-label="Удалить">×</button>';
+
+            el.addEventListener('click', (e) => {
+                if (e.target.closest('.notif-item__del')) return;
+                onItemClick(el, n);
+            });
+            el.querySelector('.notif-item__del').addEventListener('click', (e) => {
+                e.stopPropagation();
+                deleteOne(el, n);
+            });
+            return el;
+        }
+
+        function updateBadges(count) {
+            document.querySelectorAll('.js-notif-badge').forEach(b => {
+                if (count > 0) { b.textContent = count; b.style.display = ''; }
+                else { b.style.display = 'none'; }
+            });
+        }
+
+        function fetchPage(page) {
+            const url = '{% url "teachers:api_notifications_list" %}' + (page ? ('?page=' + page) : '');
+            return fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(r => r.json())
+                .then(data => {
+                    if (!data.success) return;
+                    if (!page || page === 1) list.innerHTML = '';
+                    if (data.notifications.length === 0 && (!page || page === 1)) {
+                        list.innerHTML = '<div class="topbar__dropdown-empty">Уведомлений пока нет</div>';
+                    } else {
+                        data.notifications.forEach(n => list.appendChild(renderItem(n)));
+                    }
+                    nextPage = data.has_next ? data.next_page : null;
+                    loadMoreBtn.style.display = nextPage ? 'block' : 'none';
+                    updateBadges(data.unread_count);
+                    loaded = true;
+                })
+                .catch(() => {
+                    list.innerHTML = '<div class="topbar__dropdown-empty">Не удалось загрузить уведомления</div>';
+                });
+        }
+
+        function onItemClick(el, n) {
+            if (!n.is_read) {
+                fetch("{% url 'teachers:notification_mark_read' 0 %}".replace('/0/', '/' + n.id + '/'), {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': csrftoken, 'X-Requested-With': 'XMLHttpRequest' }
+                }).then(() => {
+                    el.classList.remove('unread');
+                    const dot = el.querySelector('.notif-item__dot');
+                    if (dot) dot.remove();
+                    n.is_read = true;
+                    const badge = document.querySelector('.js-notif-badge');
+                    if (badge) {
+                        const val = Math.max(0, (parseInt(badge.textContent, 10) || 1) - 1);
+                        updateBadges(val);
+                    }
+                });
+            }
+            if (n.link) window.location.href = n.link;
+        }
+
+        function deleteOne(el, n) {
+            fetch("{% url 'teachers:notification_delete' 0 %}".replace('/0/', '/' + n.id + '/'), {
+                method: 'POST',
+                headers: { 'X-CSRFToken': csrftoken, 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (!data || !data.success) return;
+                el.style.transition = 'opacity .15s, transform .15s';
+                el.style.opacity = '0';
+                el.style.transform = 'translateX(20px)';
+                setTimeout(() => {
+                    el.remove();
+                    if (!list.querySelector('.notif-item')) {
+                        list.innerHTML = '<div class="topbar__dropdown-empty">Уведомлений пока нет</div>';
+                    }
+                }, 150);
+            })
+            .catch(() => {});
+        }
+
+        const dropdownHome = dropdown.parentNode;
+
+        function toggle(mobile) {
+            const isOpen = dropdown.style.display === 'block';
+            if (isOpen) {
+                dropdown.style.display = 'none';
+                dropdown.classList.remove('mobile-open');
+                return;
+            }
+            if (mobile) {
+                if (dropdown.parentNode !== document.body) document.body.appendChild(dropdown);
+            } else {
+                if (dropdown.parentNode !== dropdownHome) dropdownHome.appendChild(dropdown);
+            }
+            dropdown.style.display = 'block';
+            dropdown.classList.toggle('mobile-open', !!mobile);
+            if (!loaded) fetchPage(1);
+        }
+
+        if (notifBtn) notifBtn.addEventListener('click', (e) => { e.stopPropagation(); toggle(false); });
+        if (mobileNotifBtn) mobileNotifBtn.addEventListener('click', (e) => { e.stopPropagation(); toggle(true); });
+
+        if (markAllBtn) markAllBtn.addEventListener('click', () => {
+            fetch('{% url "teachers:api_notifications_mark_all_read" %}', {
+                method: 'POST',
+                headers: { 'X-CSRFToken': csrftoken, 'X-Requested-With': 'XMLHttpRequest' }
+            }).then(r => r.json()).then(data => {
+                if (data.success) {
+                    list.querySelectorAll('.notif-item.unread').forEach(el => {
+                        el.classList.remove('unread');
+                        const dot = el.querySelector('.notif-item__dot');
+                        if (dot) dot.remove();
+                    });
+                    updateBadges(0);
+                }
+            });
+        });
+
+        if (deleteAllBtn) deleteAllBtn.addEventListener('click', () => {
+            if (!confirm('Удалить все уведомления? Это действие необратимо.')) return;
+            fetch("{% url 'teachers:notifications_delete_all' %}", {
+                method: 'POST',
+                headers: { 'X-CSRFToken': csrftoken, 'X-Requested-With': 'XMLHttpRequest' }
+            }).then(r => r.json()).then(data => {
+                if (!data || !data.success) return;
+                list.innerHTML = '<div class="topbar__dropdown-empty">Уведомлений пока нет</div>';
+                updateBadges(0);
+            }).catch(() => {});
+        });
+
+        if (loadMoreBtn) loadMoreBtn.addEventListener('click', () => {
+            if (nextPage) fetchPage(nextPage);
+        });
+
+        document.addEventListener('click', (e) => {
+            if (dropdown.style.display === 'block' && !dropdown.contains(e.target)
+                && e.target !== notifBtn && e.target !== mobileNotifBtn
+                && !(notifBtn && notifBtn.contains(e.target)) && !(mobileNotifBtn && mobileNotifBtn.contains(e.target))) {
+                dropdown.style.display = 'none';
+                dropdown.classList.remove('mobile-open');
+            }
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') { dropdown.style.display = 'none'; dropdown.classList.remove('mobile-open'); }
+        });
+    })();
+
+    (function () {
+        const collapseBtn = document.getElementById('sidebarCollapseBtn');
+        const topbarEl = document.getElementById('topbar');
+        const mainEl = document.querySelector('.main-content');
+        if (!sidebar || !collapseBtn) return;
+
+        function setCollapsed(collapsed) {
+            sidebar.classList.toggle('collapsed', collapsed);
+            if (topbarEl) topbarEl.classList.toggle('collapsed', collapsed);
+            if (mainEl) mainEl.classList.toggle('collapsed', collapsed);
+            localStorage.setItem('hinivet-teacher-sidebar-collapsed', collapsed ? '1' : '0');
+        }
+
+        if (window.innerWidth >= 1024 && localStorage.getItem('hinivet-teacher-sidebar-collapsed') === '1') {
+            setCollapsed(true);
+        }
+
+        collapseBtn.addEventListener('click', () => {
+            setCollapsed(!sidebar.classList.contains('collapsed'));
+        });
+    })();
+
+    (function () {
+        document.querySelectorAll('.tp-toast').forEach(function (t, i) {
+            setTimeout(function () {
+                t.style.transition = 'opacity .35s, transform .35s';
+                t.style.opacity = '0';
+                t.style.transform = 'translateX(20px)';
+                setTimeout(function () { t.remove(); }, 400);
+            }, 4500 + i * 250);
+        });
+    })();
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

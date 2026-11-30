@@ -1,0 +1,560 @@
+{% extends 'students/sidebar_student.html' %}
+
+{% block title %}Мои курсы - Hinivet{% endblock %}
+
+{% block extra_css %}
+<style>
+  
+    .courses-header {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 22px 24px;
+        margin-bottom: 20px;
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+    }
+    .courses-header::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, #7c6aff, #9c8dff, #b3a6ff);
+    }
+    .courses-header__title {
+        font-size: 24px;
+        font-weight: 900;
+        color: var(--text-main);
+        line-height: 1.2;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    .courses-header__icon {
+        width: 40px; height: 40px;
+        border-radius: 12px;
+        background: var(--accent-softer, #f0edff);
+        display: flex; align-items: center; justify-content: center;
+        flex-shrink: 0;
+    }
+    .courses-header__sub {
+        font-size: 13px;
+        color: var(--text-muted);
+        font-weight: 600;
+        margin-top: 3px;
+    }
+    .courses-count-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--accent-soft, rgba(124,106,255,.12));
+        color: var(--accent);
+        font-size: 12px;
+        font-weight: 800;
+        padding: 4px 12px;
+        border-radius: 20px;
+        vertical-align: middle;
+    }
+
+   
+    .filter-group {
+        display: inline-flex;
+        gap: 4px;
+        background: var(--surface-2, var(--track));
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 4px;
+    }
+    .filter-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 16px;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 800;
+        text-decoration: none;
+        color: var(--text-muted);
+        transition: background .15s, color .15s, box-shadow .15s;
+        white-space: nowrap;
+    }
+    .filter-btn:hover { color: var(--accent); }
+    .filter-btn.active {
+        background: var(--accent);
+        color: #fff;
+        box-shadow: 0 3px 10px rgba(124,106,255,.35);
+    }
+
+  
+    .course-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        transition: transform .18s cubic-bezier(.4,0,.2,1), box-shadow .18s ease, border-color .18s ease;
+    }
+    .course-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 30px rgba(124,106,255,.16);
+        border-color: rgba(124,106,255,.4);
+    }
+
+    .course-cover {
+        position: relative;
+        height: 148px;
+        overflow: hidden;
+        flex-shrink: 0;
+    }
+    .course-cover img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform .35s ease;
+    }
+    .course-card:hover .course-cover img { transform: scale(1.05); }
+
+    .course-cover--placeholder {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background:
+            radial-gradient(circle at 80% 15%, rgba(255,255,255,.25), transparent 45%),
+            radial-gradient(circle at 12% 90%, rgba(255,200,0,.16), transparent 40%),
+            linear-gradient(120deg, #7c6aff 0%, #9c8dff 55%, #b3a6ff 100%);
+    }
+    .course-cover--placeholder::after {
+        content: '';
+        position: absolute; inset: 0;
+        background-image: radial-gradient(rgba(255,255,255,.14) 1.5px, transparent 1.5px);
+        background-size: 22px 22px;
+        opacity: .5;
+    }
+    .course-cover--placeholder svg { position: relative; z-index: 1; }
+
+    
+    .status-badge {
+        position: absolute;
+        top: 12px; right: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 11px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 800;
+        backdrop-filter: blur(4px);
+        box-shadow: 0 2px 8px rgba(0,0,0,.12);
+    }
+    .badge-active { background: rgba(230,244,253,.95); color: #1c7dbf; }
+    .badge-done   { background: rgba(234,248,230,.95); color: #3a8c00; }
+    .badge-paused { background: rgba(255,251,230,.95); color: #9a7000; }
+
+    .badge-dot {
+        width: 7px; height: 7px;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+    .badge-active .badge-dot {
+        background: #1c7dbf;
+        animation: badgePulse 1.8s ease-in-out infinite;
+    }
+    .badge-done .badge-dot { background: #3a8c00; }
+    .badge-paused .badge-dot { background: #9a7000; }
+
+    @keyframes badgePulse {
+        0%,100% { box-shadow: 0 0 0 0 rgba(28,125,191,.45); }
+        50%     { box-shadow: 0 0 0 4px rgba(28,125,191,0); }
+    }
+
+  
+    .course-body {
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        gap: 12px;
+    }
+    .course-title {
+        font-size: 15px;
+        font-weight: 800;
+        color: var(--text-main);
+        line-height: 1.35;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        min-height: 40px;
+    }
+
+   
+    .progress-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 6px;
+    }
+    .progress-label {
+        font-size: 11px;
+        font-weight: 800;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: .05em;
+    }
+    .progress-value { font-size: 12px; font-weight: 800; color: var(--accent); }
+    .progress-track {
+        height: 8px;
+        background: var(--track);
+        border-radius: 8px;
+        overflow: hidden;
+    }
+    .progress-fill {
+        height: 100%;
+        border-radius: 8px;
+        background: linear-gradient(90deg, #7c6aff, #9c8dff);
+        position: relative;
+        overflow: hidden;
+        transition: width .6s cubic-bezier(.4,0,.2,1);
+    }
+    .progress-fill::after {
+        content: '';
+        position: absolute; top: 0; left: -100%;
+        width: 100%; height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,.5), transparent);
+        animation: progressShine 2.5s infinite;
+    }
+    .progress-fill--done { background: linear-gradient(90deg, #3a8c00, #5cb520); }
+    @keyframes progressShine { 100% { left: 100%; } }
+
+   
+    .course-meta-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--text-faint, var(--text-muted));
+    }
+    .course-meta-row svg { flex-shrink: 0; }
+
+  
+    .btn-continue {
+        margin-top: auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        width: 100%;
+        background: var(--accent);
+        color: #fff;
+        font-weight: 800;
+        font-size: 13px;
+        padding: 11px 0;
+        border-radius: 12px;
+        text-decoration: none;
+        transition: background .15s, transform .1s, box-shadow .15s;
+        box-shadow: 0 4px 12px rgba(124,106,255,.25);
+    }
+    .btn-continue:hover {
+        background: #6657e8;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 16px rgba(124,106,255,.38);
+    }
+    .btn-continue:active { transform: translateY(0); }
+    .btn-continue svg { transition: transform .15s; }
+    .btn-continue:hover svg { transform: translateX(3px); }
+
+    .btn-continue--repeat {
+        background: var(--surface);
+        color: var(--accent);
+        border: 1.5px solid var(--accent);
+        box-shadow: none;
+    }
+    .btn-continue--repeat:hover {
+        background: var(--accent-softer, #f0edff);
+        color: var(--accent);
+        box-shadow: none;
+    }
+
+
+    .empty-state {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        padding: 64px 24px;
+        text-align: center;
+    }
+    .empty-icon {
+        width: 88px; height: 88px;
+        border-radius: 50%;
+        background: var(--accent-softer, #f0edff);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 22px;
+        position: relative;
+    }
+    .empty-icon::after {
+        content: '';
+        position: absolute;
+        inset: -8px;
+        border-radius: 50%;
+        border: 2px dashed var(--border);
+        animation: emptySpin 24s linear infinite;
+    }
+    @keyframes emptySpin { 100% { transform: rotate(360deg); } }
+
+    .empty-title {
+        font-size: 18px;
+        font-weight: 900;
+        color: var(--text-main);
+        margin-bottom: 8px;
+    }
+    .empty-sub {
+        font-size: 14px;
+        color: var(--text-muted);
+        font-weight: 600;
+        margin-bottom: 26px;
+        max-width: 380px;
+        margin-left: auto;
+        margin-right: auto;
+        line-height: 1.5;
+    }
+    .btn-empty-primary {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        background: var(--accent);
+        color: #fff;
+        font-weight: 800;
+        font-size: 13px;
+        padding: 11px 24px;
+        border-radius: 12px;
+        text-decoration: none;
+        transition: background .15s, transform .1s, box-shadow .15s;
+        box-shadow: 0 4px 12px rgba(124,106,255,.30);
+    }
+    .btn-empty-primary:hover { background: #6657e8; transform: translateY(-1px); }
+    .btn-empty-secondary {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        background: var(--surface);
+        color: var(--text-secondary, var(--text-main));
+        border: 1.5px solid var(--border);
+        font-weight: 800;
+        font-size: 13px;
+        padding: 11px 24px;
+        border-radius: 12px;
+        text-decoration: none;
+        transition: background .15s, color .15s, border-color .15s;
+    }
+    .btn-empty-secondary:hover {
+        background: var(--accent-softer, #f0edff);
+        color: var(--accent);
+        border-color: var(--accent);
+    }
+
+   
+    .pagination-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 38px; height: 38px;
+        border-radius: 10px;
+        font-weight: 800;
+        font-size: 14px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--text-secondary, var(--text-main));
+        text-decoration: none;
+        transition: background .15s, color .15s, border-color .15s;
+    }
+    .pagination-btn:hover {
+        background: var(--accent-softer, #f0edff);
+        color: var(--accent);
+        border-color: var(--accent);
+    }
+    .pagination-current {
+        display: inline-flex;
+        align-items: center;
+        padding: 0 16px;
+        height: 38px;
+        border-radius: 10px;
+        font-weight: 800;
+        font-size: 13px;
+        background: var(--accent);
+        color: #fff;
+        box-shadow: 0 3px 10px rgba(124,106,255,.30);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto">
+
+  
+    <div class="courses-header">
+        <div style="display:flex;align-items:center;gap:14px;min-width:0">
+            <div class="courses-header__icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7c6aff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/>
+                    <path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/>
+                </svg>
+            </div>
+            <div style="min-width:0">
+                <h1 class="courses-header__title">
+                    Мои курсы
+                    {% if enrollments %}
+                    <span class="courses-count-chip">{{ enrollments.paginator.count }}</span>
+                    {% endif %}
+                </h1>
+                <p class="courses-header__sub">Продолжай обучение — твои курсы в одном месте</p>
+            </div>
+        </div>
+
+       
+        <div class="filter-group">
+            <a href="{% url 'students:my_courses' %}"
+               class="filter-btn {% if not status_filter %}active{% endif %}">Все</a>
+            <a href="?status=active"
+               class="filter-btn {% if status_filter == 'active' %}active{% endif %}">В процессе</a>
+            <a href="?status=completed"
+               class="filter-btn {% if status_filter == 'completed' %}active{% endif %}">Завершённые</a>
+        </div>
+    </div>
+
+    {% if enrollments %}
+  
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        {% for enrollment in enrollments %}
+        <div class="course-card">
+
+           
+            <div class="course-cover {% if not enrollment.course.image %}course-cover--placeholder{% endif %}">
+                {% if enrollment.course.image %}
+                <img src="{{ enrollment.course.image.url }}" alt="{{ enrollment.course.title }}">
+                {% else %}
+                <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/>
+                    <path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/>
+                </svg>
+                {% endif %}
+
+              
+                <span class="status-badge {% if enrollment.status == 'completed' %}badge-done{% elif enrollment.status == 'paused' %}badge-paused{% else %}badge-active{% endif %}">
+                    <span class="badge-dot"></span>
+                    {% if enrollment.status == 'completed' %}Завершён
+                    {% elif enrollment.status == 'paused' %}На паузе
+                    {% else %}В процессе{% endif %}
+                </span>
+            </div>
+
+          
+            <div class="course-body">
+                <h3 class="course-title">{{ enrollment.course.title }}</h3>
+
+               
+                <div>
+                    <div class="progress-head">
+                        <span class="progress-label">Прогресс</span>
+                        <span class="progress-value">{{ enrollment.progress_percent }}%</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill {% if enrollment.status == 'completed' %}progress-fill--done{% endif %}"
+                             style="width:{{ enrollment.progress_percent }}%"></div>
+                    </div>
+                </div>
+
+               
+                {% if enrollment.last_accessed %}
+                <div class="course-meta-row">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/>
+                        <polyline points="12 6 12 12 16 14"/>
+                    </svg>
+                    Последний вход: {{ enrollment.last_accessed|timesince }} назад
+                </div>
+                {% endif %}
+
+            
+                {% if enrollment.status == 'completed' %}
+                <a href="{% url 'students:course_learn' enrollment.course.pk %}" class="btn-continue btn-continue--repeat">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="1 4 1 10 7 10"/>
+                        <path d="M3.51 15a9 9 0 102.13-9.36L1 10"/>
+                    </svg>
+                    Повторить курс
+                </a>
+                {% else %}
+                <a href="{% url 'students:course_learn' enrollment.course.pk %}" class="btn-continue">
+                    Продолжить
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="5" y1="12" x2="19" y2="12"/>
+                        <polyline points="12 5 19 12 12 19"/>
+                    </svg>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+   
+    {% if enrollments.has_other_pages %}
+    <div class="flex justify-center items-center gap-2 mt-8">
+        {% if enrollments.has_previous %}
+        <a href="?page={{ enrollments.previous_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}" class="pagination-btn" aria-label="Предыдущая страница">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </a>
+        {% endif %}
+        <span class="pagination-current">{{ enrollments.number }} / {{ enrollments.paginator.num_pages }}</span>
+        {% if enrollments.has_next %}
+        <a href="?page={{ enrollments.next_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}" class="pagination-btn" aria-label="Следующая страница">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% else %}
+
+    <div class="empty-state">
+        <div class="empty-icon">
+            <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#7c6aff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/>
+                <path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/>
+            </svg>
+        </div>
+        <h3 class="empty-title">
+            {% if status_filter %}Нет курсов с таким статусом{% else %}Ты ещё не записан на курсы{% endif %}
+        </h3>
+        <p class="empty-sub">
+            {% if status_filter %}Попробуй другой фильтр или запишись на новый курс из каталога{% else %}Выбери курс из каталога или введи код доступа, который дал преподаватель{% endif %}
+        </p>
+        <div class="flex flex-wrap justify-center gap-3">
+            <a href="{% url 'students:course_catalog' %}" class="btn-empty-primary">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"/>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                Каталог курсов
+            </a>
+            <a href="{% url 'students:course_join_by_code' %}" class="btn-empty-secondary">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>
+                </svg>
+                Ввести код
+            </a>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

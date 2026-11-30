@@ -1,0 +1,544 @@
+{% extends parent_template %}
+
+{% block page_title %}Арена{% endblock %}
+{% block title %}{{ event.title }} — Арена{% endblock %}
+
+{% block content %}
+<div class="eva">
+  <style>
+    .eva { --gold:#f2a91e; --gold-dark:#d98f0a; --ink:var(--text-main,#16213a); --muted:var(--text-muted,#8a94a6);
+           --line:var(--border,#e8ecf3); --ok:#1e9e5a; --bad:#d43a3a;
+           --qa:#e21b3c; --qb-c:#1368ce; --qc:#d89e00; --qd:#26890c;
+           max-width:1080px; margin:0 auto; padding:1.25rem 1rem 3rem;
+           color:var(--ink); font-family:'Nunito',sans-serif; }
+    .eva * { box-sizing:border-box; font-family:inherit; }
+    .eva .hidden { display:none !important; }
+    .eva .card { background:var(--surface,#fff); border:1px solid var(--line); border-radius:18px;
+                 padding:20px; box-shadow:0 1px 2px rgba(16,24,40,.04); }
+    .eva .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px;
+                font-size:13px; font-weight:800; padding:10px 18px; border-radius:11px;
+                border:none; cursor:pointer; text-decoration:none; transition:all .15s ease; }
+    .eva .btn-gold { background:var(--gold); color:#181203; box-shadow:0 3px 12px rgba(242,169,30,.35); }
+    .eva .btn-gold:hover { background:var(--gold-dark); transform:translateY(-1px); }
+
+  
+    .eva .stage { position:relative; overflow:hidden; border-radius:22px; padding:26px;
+      min-height:500px; display:flex; flex-direction:column; color:#fff;
+      background:
+        radial-gradient(ellipse 90% 60% at 50% -10%, rgba(242,169,30,.28), transparent 60%),
+        linear-gradient(165deg,#15161d,#1d1f2b 55%,#242233);
+      border:1px solid #3a3320; box-shadow:0 22px 54px -18px rgba(0,0,0,.7); }
+    .eva .stage-inner { position:relative; z-index:1; flex:1; display:flex; flex-direction:column; }
+    .eva .stage-inner > div:not(.hidden) { flex:1; display:flex; flex-direction:column; justify-content:center; }
+    .eva .float-shape { position:absolute; opacity:.1; pointer-events:none; animation:eva-float 7s ease-in-out infinite; }
+    @keyframes eva-float { 0%,100%{transform:translateY(0) rotate(0)} 50%{transform:translateY(-16px) rotate(12deg)} }
+
+  
+    .eva .hud { display:flex; gap:10px; margin-bottom:16px; }
+    .eva .hud-tile { flex:1; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12);
+      border-radius:13px; padding:9px 12px; text-align:center; }
+    .eva .hud-label { font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.08em; opacity:.65; margin:0 0 2px; }
+    .eva .hud-val { font-size:17px; font-weight:900; font-variant-numeric:tabular-nums; margin:0; }
+
+   
+    .eva .timer { width:60px; height:60px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+      font-size:21px; font-weight:900; font-variant-numeric:tabular-nums; flex-shrink:0;
+      background:rgba(255,255,255,.1); border:3px solid rgba(255,255,255,.3); transition:border-color .3s, color .3s; }
+    .eva .timer.warn { border-color:var(--gold); color:var(--gold); animation:eva-pulse .9s ease infinite; }
+    .eva .timer.danger { border-color:#ff5c5c; color:#ff5c5c; animation:eva-pulse .45s ease infinite; }
+    @keyframes eva-pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.08)} }
+
+   
+    .eva .opt-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    @media (max-width:640px){ .eva .opt-grid { grid-template-columns:1fr; } }
+    .eva .opt-btn { display:flex; align-items:center; gap:11px; padding:16px; border-radius:14px; border:none;
+      color:#fff; font-size:15px; font-weight:800; cursor:pointer; text-align:left;
+      box-shadow:0 5px 0 rgba(0,0,0,.3); transition:transform .1s, box-shadow .1s, opacity .2s;
+      animation:eva-pop .35s cubic-bezier(.34,1.5,.64,1) backwards; position:relative; overflow:hidden; }
+    @keyframes eva-pop { from { opacity:0; transform:scale(.9) translateY(8px); } to { opacity:1; transform:none; } }
+    .eva .opt-btn:not(:disabled):hover { transform:translateY(-2px); }
+    .eva .opt-btn:not(:disabled):active { transform:translateY(3px); box-shadow:0 2px 0 rgba(0,0,0,.3); }
+    .eva .opt-btn:disabled { cursor:default; }
+    .eva .opt-btn.picked { outline:3px solid #fff; }
+    .eva .opt-btn.dim { opacity:.35; }
+    .eva .opt-btn.correct { outline:3px solid #fff; box-shadow:0 0 24px rgba(46,204,113,.6); }
+    .eva .opt-shape { flex-shrink:0; width:30px; height:30px; border-radius:9px; background:rgba(0,0,0,.22);
+      display:flex; align-items:center; justify-content:center; }
+
+  
+    .eva .streak { display:inline-flex; align-items:center; gap:7px; font-size:12.5px; font-weight:900;
+      background:rgba(255,155,60,.16); border:1px solid rgba(255,155,60,.4); color:#ffb96e;
+      border-radius:99px; padding:6px 14px; }
+    .eva .streak.hot { animation:eva-pulse .7s ease infinite; }
+
+   
+    .eva .verdict { text-align:center; }
+    .eva .verdict .big { font-size:26px; font-weight:900; margin:0 0 6px; }
+    .eva .points-fly { font-size:44px; font-weight:900; font-variant-numeric:tabular-nums;
+      background:linear-gradient(180deg,#fff,#ffd76e); -webkit-background-clip:text; background-clip:text; color:transparent; }
+
+   
+    .eva .ep-drum { text-align:center; padding:48px 0; }
+    .eva .ep-drum .dots span { display:inline-block; width:11px; height:11px; border-radius:50%;
+      background:#fff; opacity:.35; margin:0 5px; animation:eva-drum .8s ease infinite; }
+    .eva .ep-drum .dots span:nth-child(2) { animation-delay:.14s; }
+    .eva .ep-drum .dots span:nth-child(3) { animation-delay:.28s; }
+    @keyframes eva-drum { 0%,100%{transform:translateY(0);opacity:.35} 50%{transform:translateY(-10px);opacity:1} }
+    .eva .epic-podium { display:flex; align-items:flex-end; justify-content:center; gap:16px; margin:14px 0 10px; min-height:265px; }
+    .eva .ep-col { width:150px; max-width:31%; text-align:center; opacity:0; transform:translateY(34px) scale(.92);
+      transition:opacity .5s ease, transform .65s cubic-bezier(.34,1.45,.64,1); }
+    .eva .ep-col.show { opacity:1; transform:translateY(0) scale(1); }
+    .eva .ep-crown { font-size:32px; line-height:1; margin-bottom:4px; opacity:0;
+      transform:translateY(-30px) scale(.3) rotate(-18deg); transition:all .55s cubic-bezier(.34,1.7,.64,1) .4s; }
+    .eva .ep-col.show .ep-crown { opacity:1; transform:translateY(0) scale(1) rotate(0); }
+    .eva .ep-ava { width:48px; height:48px; border-radius:50%; margin:0 auto 6px; display:flex; align-items:center;
+      justify-content:center; font-weight:900; font-size:19px; background:rgba(255,255,255,.18); border:2px solid rgba(255,255,255,.4); object-fit:cover; }
+    .eva .ep-col.win .ep-ava { border-color:#ffd233; box-shadow:0 0 0 4px rgba(255,210,51,.3), 0 0 28px rgba(255,210,51,.55);
+      animation:eva-glow 1.8s ease infinite; }
+    @keyframes eva-glow { 0%,100%{box-shadow:0 0 0 4px rgba(255,210,51,.3),0 0 28px rgba(255,210,51,.55)} 50%{box-shadow:0 0 0 6px rgba(255,210,51,.45),0 0 40px rgba(255,210,51,.8)} }
+    .eva .ep-name { font-size:13.5px; font-weight:900; margin:0 0 2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .eva .ep-pts { font-size:12.5px; font-weight:800; opacity:.8; margin:0; font-variant-numeric:tabular-nums; }
+    .eva .ep-bar { border-radius:14px 14px 0 0; margin:8px auto 0; width:100%; height:0; position:relative; overflow:hidden;
+      display:flex; align-items:flex-start; justify-content:center; padding-top:11px; font-size:25px; font-weight:900;
+      transition:height .8s cubic-bezier(.22,1.2,.36,1); box-shadow:0 -6px 22px rgba(0,0,0,.25) inset; }
+    .eva .ep-bar::after { content:''; position:absolute; inset:0;
+      background:linear-gradient(115deg,transparent 32%,rgba(255,255,255,.4) 50%,transparent 68%); transform:translateX(-130%); }
+    .eva .ep-col.show .ep-bar::after { animation:eva-shine 1.5s ease .75s; }
+    @keyframes eva-shine { to { transform:translateX(130%); } }
+
+    .eva .lb-row { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:11px;
+      background:rgba(255,255,255,.07); margin-bottom:7px; animation:eva-pop .3s cubic-bezier(.34,1.5,.64,1) backwards; }
+    .eva .lb-row.me { background:rgba(242,169,30,.2); outline:2px solid rgba(242,169,30,.55); }
+    .eva .lb-medal { width:26px; text-align:center; font-size:15px; }
+    .eva .lb-ava { width:26px; height:26px; border-radius:50%; flex-shrink:0; background:rgba(255,255,255,.16);
+      display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:900; object-fit:cover; }
+
+    .eva .confetti-bit { position:absolute; top:-12px; width:9px; height:9px; z-index:5; pointer-events:none;
+      animation:eva-fall linear forwards; }
+    @keyframes eva-fall { to { transform:translateY(620px) rotate(660deg); opacity:0; } }
+
+   
+    .eva .arch-row { display:flex; align-items:center; gap:11px; padding:10px 14px; border-radius:12px;
+      border:1px solid var(--line); margin-bottom:8px; background:var(--surface,#fff); }
+    .eva .arch-row.me { border-color:var(--gold); background:#fdf8ea; }
+    .eva .arch-ava { width:30px; height:30px; border-radius:50%; flex-shrink:0; background:var(--surface-2,#eef1f6);
+      display:inline-flex; align-items:center; justify-content:center; font-size:12.5px; font-weight:900; color:var(--muted); object-fit:cover; }
+  </style>
+
+  <a href="{% url 'events:list' %}"
+     style="display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:800;color:var(--muted);text-decoration:none;margin-bottom:12px;">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    Ко всем ивентам
+  </a>
+
+  <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px;">
+    <div>
+      <h1 style="font-size:22px;font-weight:900;margin:0 0 4px;">{{ event.title }}</h1>
+      <p style="font-size:12.5px;color:var(--muted);font-weight:700;margin:0;">
+        {{ event.scheduled_at|date:"d.m.Y H:i" }}{% if event.prize_note %} · На кону: {{ event.prize_note }}{% endif %}
+      </p>
+    </div>
+    {% if event.status != 'finished' %}
+    <span id="connBadge" style="font-size:12px;font-weight:800;padding:6px 13px;border-radius:99px;background:var(--surface-2,#f1f3f9);border:1px solid var(--line);color:var(--muted);">Подключение…</span>
+    {% endif %}
+  </div>
+
+  {% if event.status == 'finished' %}
+ 
+  <div class="card" style="margin-bottom:14px;">
+    <h2 style="font-size:15px;font-weight:900;margin:0 0 4px;">Итоги чемпионата</h2>
+    <p style="font-size:12.5px;color:var(--muted);font-weight:600;margin:0 0 14px;">
+      Завершён {{ event.finished_at|date:"d.m.Y H:i" }} · участников: {{ event.participants_count }}
+    </p>
+    {% if my_participation %}
+    <div style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:13px;background:#fdf8ea;border:1px solid #f0dfae;margin-bottom:16px;">
+      {% if my_participation.rank == 1 %}<span style="font-size:22px;">🥇</span>
+      {% elif my_participation.rank == 2 %}<span style="font-size:22px;">🥈</span>
+      {% elif my_participation.rank == 3 %}<span style="font-size:22px;">🥉</span>
+      {% else %}
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      {% endif %}
+      <span style="font-size:13.5px;font-weight:900;">Ваш результат: место {{ my_participation.rank }}, {{ my_participation.score }} баллов, верных ответов — {{ my_participation.correct_count }}</span>
+    </div>
+    {% endif %}
+    {% for p in top_participants %}
+    <div class="arch-row {% if my_participation and p.pk == my_participation.pk %}me{% endif %}">
+      <span style="width:28px;text-align:center;font-size:14px;font-weight:900;{% if p.rank <= 3 %}font-size:16px;{% else %}color:var(--muted);{% endif %}">
+        {% if p.rank == 1 %}🥇{% elif p.rank == 2 %}🥈{% elif p.rank == 3 %}🥉{% else %}{{ p.rank }}{% endif %}
+      </span>
+      {% if p.user.avatar %}
+      <img class="arch-ava" src="{{ p.user.avatar.url }}" alt="">
+      {% else %}
+      <span class="arch-ava">{{ p.user.first_name|default:p.user.username|first|upper }}</span>
+      {% endif %}
+      <span style="flex:1;font-size:13.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+        {{ p.user.get_full_name|default:p.user.username }}
+      </span>
+      <span style="font-size:11.5px;font-weight:700;color:var(--muted);">верных: {{ p.correct_count }}</span>
+      <span style="font-size:14px;font-weight:900;">{{ p.score }}</span>
+    </div>
+    {% empty %}
+    <p style="font-size:13px;color:var(--muted);font-weight:600;">Участников не было.</p>
+    {% endfor %}
+  </div>
+
+  {% else %}
+
+  <div class="stage">
+    <svg class="float-shape" style="top:26px;left:24px;animation-delay:0s;" width="34" height="34" viewBox="0 0 24 24" fill="#ffd76e"><polygon points="12 3 22 21 2 21"/></svg>
+    <svg class="float-shape" style="top:62px;right:36px;animation-delay:1.6s;" width="28" height="28" viewBox="0 0 24 24" fill="#ffd76e"><polygon points="12 2 22 12 12 22 2 12"/></svg>
+    <svg class="float-shape" style="bottom:72px;left:46px;animation-delay:3.1s;" width="26" height="26" viewBox="0 0 24 24" fill="#ffd76e"><circle cx="12" cy="12" r="9"/></svg>
+    <svg class="float-shape" style="bottom:36px;right:62px;animation-delay:4.5s;" width="30" height="30" viewBox="0 0 24 24" fill="#ffd76e"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+
+    <div class="stage-inner">
+ 
+      <div id="pJoin">
+        <div style="text-align:center;">
+          <p style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.12em;color:#ffd76e;margin:0 0 8px;">Арена открыта</p>
+          <p style="font-size:24px;font-weight:900;margin:0 0 6px;">{{ event.title }}</p>
+          <p style="font-size:13px;font-weight:700;opacity:.75;margin:0 0 22px;max-width:420px;margin-left:auto;margin-right:auto;">
+            Один чемпионат для всей платформы. Отвечайте быстрее — баллов больше. Итоги сохраняются навсегда.
+          </p>
+          <button id="joinBtn" class="btn btn-gold" style="font-size:14px;padding:13px 30px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            Участвовать
+          </button>
+        </div>
+      </div>
+
+    
+      <div id="pLobby" class="hidden">
+        <div style="text-align:center;">
+          <p style="font-size:22px;font-weight:900;margin:0 0 4px;">Вы в игре!</p>
+          <p style="font-size:13px;opacity:.75;font-weight:700;margin:0 0 20px;">Ждём старта от организатора…</p>
+          <p style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;opacity:.55;margin:0 0 4px;">Участников на арене</p>
+          <p style="font-size:52px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;margin:0;background:linear-gradient(180deg,#fff,#ffd76e);-webkit-background-clip:text;background-clip:text;color:transparent;"><span id="lobbyCount">1</span></p>
+        </div>
+      </div>
+
+     
+      <div id="pQuestion" class="hidden">
+        <div class="hud">
+          <div class="hud-tile"><p class="hud-label">Мои баллы</p><p class="hud-val" id="hudScore">0</p></div>
+          <div class="hud-tile"><p class="hud-label">Серия</p><p class="hud-val" id="hudStreak">—</p></div>
+          <div class="hud-tile"><p class="hud-label">Вопрос</p><p class="hud-val" id="hudQ">—</p></div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap;">
+          <span id="qCounter" style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#ffd76e;"></span>
+          <div id="qTimer" class="timer">—</div>
+        </div>
+        <p id="qText" style="font-size:19px;font-weight:900;margin:0 0 16px;"></p>
+        <div id="qOptions" class="opt-grid"></div>
+      </div>
+
+      <div id="pVerdict" class="hidden">
+        <div class="verdict">
+          <div id="vWait">
+            <p class="big">Ответ принят!</p>
+            <p style="font-size:13px;font-weight:700;opacity:.75;margin:0;">Ждём остальных участников…</p>
+          </div>
+          <div id="vResult" class="hidden">
+            <p class="big" id="vTitle"></p>
+            <p class="points-fly hidden" id="vPoints">+0</p>
+            <p style="font-size:13px;font-weight:700;opacity:.75;margin:8px 0 0;" id="vSub"></p>
+            <div style="margin-top:14px;" id="vStreakWrap" class="hidden">
+              <span class="streak" id="vStreak">🔥 Серия: <span id="vStreakNum">0</span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      
+      <div id="pFinale" class="hidden">
+        <p style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;opacity:.65;margin:0 0 4px;text-align:center;">Итоги чемпионата</p>
+        <div id="lbDrum" class="ep-drum">
+          <p style="font-size:20px;font-weight:900;margin:0 0 14px;">Барабанная дробь…</p>
+          <div class="dots"><span></span><span></span><span></span></div>
+        </div>
+        <div id="lbPodium" class="epic-podium hidden"></div>
+        <p id="myPlace" class="hidden" style="text-align:center;font-size:17px;font-weight:900;margin:0 0 14px;"></p>
+        <div id="lbList"></div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+{% if event.status != 'finished' %}
+<script>
+(function () {
+  'use strict';
+  const EVENT_ID = {{ event.pk }};
+  const ALREADY_JOINED = {% if my_participation %}true{% else %}false{% endif %};
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  function avaHtml(p, cls) {
+    if (p && p.avatar) {
+      return `<img class="${cls}" src="${esc(p.avatar)}" alt="" style="object-fit:cover;" onerror="this.outerHTML='<span class=&quot;${cls}&quot;>${esc((p.name || '?').charAt(0).toUpperCase())}</span>'">`;
+    }
+    return `<span class="${cls}">${esc((p && p.name || '?').charAt(0).toUpperCase())}</span>`;
+  }
+
+  const COLORS = ['#e21b3c', '#1368ce', '#d89e00', '#26890c'];
+  const SHAPES = [
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><polygon points="12 3 22 21 2 21"/></svg>',
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><polygon points="12 2 22 12 12 22 2 12"/></svg>',
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="12" r="9"/></svg>',
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>',
+  ];
+  const CHEERS = ['Космос!', 'Огонь!', 'Так держать!', 'Невероятно!', 'Мастерски!'];
+
+  let joined = ALREADY_JOINED;
+  let myScore = 0;
+  let myStreak = 0;
+  let myPick = -1;
+  let lastPoints = 0;
+  let qTimerInterval = null;
+
+  function showPane(id) {
+    ['pJoin', 'pLobby', 'pQuestion', 'pVerdict', 'pFinale'].forEach((p) => {
+      const el = $(p);
+      if (el) el.classList.toggle('hidden', p !== id);
+    });
+  }
+
+  function confetti(dur = 2600) {
+    const stage = document.querySelector('.eva .stage');
+    const colors = ['#ffd233', '#f2a91e', '#e21b3c', '#1368ce', '#2ecc71', '#fff'];
+    for (let i = 0; i < 90; i++) {
+      const bit = document.createElement('div');
+      bit.className = 'confetti-bit';
+      bit.style.left = `${Math.random() * 100}%`;
+      bit.style.background = colors[Math.floor(Math.random() * colors.length)];
+      bit.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+      bit.style.animationDuration = `${1.6 + Math.random() * 1.6}s`;
+      bit.style.animationDelay = `${Math.random() * 0.7}s`;
+      stage.appendChild(bit);
+      setTimeout(() => bit.remove(), dur + 1500);
+    }
+  }
+
+  function animateNumber(el, to, dur = 900) {
+    const from = 0;
+    const start = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / dur);
+      const eased = 1 - Math.pow(1 - t, 3);
+      el.textContent = `+${Math.round(from + (to - from) * eased).toLocaleString('ru-RU')}`;
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  function renderHud() {
+    $('hudScore').textContent = myScore.toLocaleString('ru-RU');
+    $('hudStreak').textContent = myStreak >= 2 ? `x${myStreak}` : '—';
+  }
+
+
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  let ws = null;
+
+  function connect() {
+    ws = new WebSocket(`${proto}://${location.host}/ws/events/${EVENT_ID}/`);
+    ws.onopen = () => {
+      const b = $('connBadge');
+      if (b) { b.textContent = 'На связи'; b.style.color = 'var(--ok)'; }
+      if (joined) ws.send(JSON.stringify({ action: 'join' }));
+    };
+    ws.onclose = () => {
+      const b = $('connBadge');
+      if (b) { b.textContent = 'Переподключение…'; b.style.color = 'var(--muted)'; }
+      setTimeout(connect, 2500);
+    };
+    ws.onmessage = (e) => {
+      let msg;
+      try { msg = JSON.parse(e.data); } catch (err) { return; }
+      const d = msg.data || {};
+      switch (msg.type) {
+        case 'state': onState(d); break;
+        case 'joined': joined = true; showPane('pLobby'); $('lobbyCount').textContent = d.count; break;
+        case 'lobby_update': if ($('lobbyCount')) $('lobbyCount').textContent = d.count; break;
+        case 'event_started': if (joined) showPane('pLobby'); break;
+        case 'question_start': if (joined) onQuestion(d); break;
+        case 'answer_accepted': onAccepted(d); break;
+        case 'question_reveal': if (joined) onReveal(d); break;
+        case 'event_leaderboard':
+        case 'event_ended': if (joined) onFinale(d); break;
+      }
+    };
+  }
+  function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
+
+  function onState(d) {
+    if (d.joined) joined = true;
+    if (joined && d.status === 'live' && d.current_question) {
+      onQuestion(d.current_question, d.current_question.remaining);
+    } else if (joined) {
+      showPane('pLobby');
+      $('lobbyCount').textContent = d.count || 1;
+    }
+  }
+
+
+  function onQuestion(d, remainingOverride) {
+    myPick = -1;
+    showPane('pQuestion');
+    $('qCounter').textContent = `Вопрос ${d.index + 1} из ${d.total}`;
+    $('hudQ').textContent = `${d.index + 1} / ${d.total}`;
+    renderHud();
+    $('qText').textContent = d.text;
+    $('qOptions').innerHTML = d.options.map((o, i) => `
+      <button type="button" class="opt-btn" style="background:${COLORS[i]};animation-delay:${i * 90}ms;" data-idx="${i}">
+        <span class="opt-shape">${SHAPES[i]}</span>
+        <span style="flex:1;min-width:0;">${esc(o.text)}</span>
+      </button>`).join('');
+    startTimer(remainingOverride != null ? remainingOverride : d.time_limit);
+  }
+
+  function startTimer(seconds) {
+    clearInterval(qTimerInterval);
+    let left = Math.ceil(seconds);
+    const el = $('qTimer');
+    const tick = () => {
+      el.textContent = Math.max(0, left);
+      el.classList.toggle('warn', left <= 10 && left > 5);
+      el.classList.toggle('danger', left <= 5 && left > 0);
+      if (left <= 0) {
+        clearInterval(qTimerInterval);
+        [...document.querySelectorAll('#qOptions .opt-btn')].forEach((b) => { b.disabled = true; });
+      }
+      left -= 1;
+    };
+    tick();
+    qTimerInterval = setInterval(tick, 1000);
+  }
+
+  $('qOptions') && $('qOptions').addEventListener('click', (e) => {
+    const btn = e.target.closest('.opt-btn');
+    if (!btn || btn.disabled || myPick >= 0) return;
+    myPick = parseInt(btn.dataset.idx, 10);
+    [...document.querySelectorAll('#qOptions .opt-btn')].forEach((b) => { b.disabled = true; });
+    btn.classList.add('picked');
+    send({ action: 'answer', option_index: myPick });
+    setTimeout(() => {
+      showPane('pVerdict');
+      $('vWait').classList.remove('hidden');
+      $('vResult').classList.add('hidden');
+    }, 350);
+  });
+
+  function onAccepted(d) {
+    lastPoints = d.points;
+    myScore = d.score;
+    if (d.is_correct) myStreak += 1; else myStreak = 0;
+    renderHud();
+  
+  }
+
+  function onReveal(d) {
+    clearInterval(qTimerInterval);
+    const isCorrect = myPick >= 0 && myPick === d.correct_index;
+    showPane('pVerdict');
+    $('vWait').classList.add('hidden');
+    $('vResult').classList.remove('hidden');
+    if (myPick < 0) {
+      $('vTitle').textContent = 'Время вышло';
+      $('vTitle').style.color = '#ffb96e';
+      $('vPoints').classList.add('hidden');
+      $('vSub').textContent = 'Вы не успели ответить. Следующий вопрос — ваш шанс!';
+      $('vStreakWrap').classList.add('hidden');
+    } else if (isCorrect) {
+      $('vTitle').textContent = CHEERS[Math.floor(Math.random() * CHEERS.length)];
+      $('vTitle').style.color = '#7dffb0';
+      $('vPoints').classList.remove('hidden');
+      animateNumber($('vPoints'), lastPoints);
+      $('vSub').textContent = `Всего баллов: ${myScore.toLocaleString('ru-RU')}`;
+      confetti(2000);
+      if (myStreak >= 2) {
+        $('vStreakWrap').classList.remove('hidden');
+        $('vStreakNum').textContent = myStreak;
+        $('vStreak').classList.toggle('hot', myStreak >= 3);
+      } else {
+        $('vStreakWrap').classList.add('hidden');
+      }
+    } else {
+      $('vTitle').textContent = 'Не в этот раз';
+      $('vTitle').style.color = '#ff8d8d';
+      $('vPoints').classList.add('hidden');
+      $('vSub').textContent = `Всего баллов: ${myScore.toLocaleString('ru-RU')}. Серия сброшена — начните новую!`;
+      $('vStreakWrap').classList.add('hidden');
+    }
+  }
+
+
+  function onFinale(d) {
+    clearInterval(qTimerInterval);
+    const MEDALS = ['🥇', '🥈', '🥉'];
+    const top3 = (d.top || []).slice(0, 3);
+    const byRank = (r) => top3.find((p) => p.rank === r);
+    const podiumCfg = [
+      { r: 2, h: 96, c: 'linear-gradient(180deg,#c9d1e0,#8e9bb4)' },
+      { r: 1, h: 138, c: 'linear-gradient(180deg,#ffd233,#e8a13c)' },
+      { r: 3, h: 68, c: 'linear-gradient(180deg,#e0a877,#c98d5c)' },
+    ];
+    $('lbPodium').innerHTML = podiumCfg.map((cfg) => {
+      const p = byRank(cfg.r);
+      if (!p) return `<div class="ep-col" data-rank="${cfg.r}"></div>`;
+      return `<div class="ep-col ${p.rank === 1 ? 'win' : ''}" data-rank="${p.rank}">
+        ${p.rank === 1 ? '<div class="ep-crown">👑</div>' : ''}
+        ${avaHtml(p, 'ep-ava')}
+        <p class="ep-name">${esc(p.name)}</p>
+        <p class="ep-pts">${p.score.toLocaleString('ru-RU')}</p>
+        <div class="ep-bar" data-h="${cfg.h}" style="background:${cfg.c};">${MEDALS[p.rank - 1] || p.rank}</div>
+      </div>`;
+    }).join('');
+    $('lbList').innerHTML = '';
+    $('lbDrum').classList.remove('hidden');
+    $('lbPodium').classList.add('hidden');
+    $('myPlace').classList.add('hidden');
+    showPane('pFinale');
+
+    const mine = d.mine;
+    const revealPlace = (rank) => {
+      const col = document.querySelector(`#lbPodium .ep-col[data-rank="${rank}"]`);
+      if (!col || !col.children.length) return;
+      col.classList.add('show');
+      const bar = col.querySelector('.ep-bar');
+      if (bar) requestAnimationFrame(() => { bar.style.height = `${bar.dataset.h}px`; });
+      if (rank === 1) confetti();
+    };
+    const T = 1600;
+    setTimeout(() => { $('lbDrum').classList.add('hidden'); $('lbPodium').classList.remove('hidden'); }, T - 100);
+    setTimeout(() => revealPlace(3), T);
+    setTimeout(() => revealPlace(2), T + 1500);
+    setTimeout(() => revealPlace(1), T + 3000);
+    setTimeout(() => {
+      if (mine) {
+        $('myPlace').classList.remove('hidden');
+        $('myPlace').innerHTML = mine.rank <= 3
+          ? `${MEDALS[mine.rank - 1]} Ваше место: ${mine.rank} из ${d.total} · ${mine.score.toLocaleString('ru-RU')} баллов`
+          : `Ваше место: ${mine.rank} из ${d.total} · ${mine.score.toLocaleString('ru-RU')} баллов`;
+        if (mine.rank <= 3) confetti(3000);
+      }
+      $('lbList').innerHTML = (d.top || []).map((p, i) => `
+        <div class="lb-row ${mine && p.rank === mine.rank ? 'me' : ''}" style="animation-delay:${Math.min(i * 60, 600)}ms;">
+          <span class="lb-medal">${MEDALS[p.rank - 1] || `<span style="font-size:12px;font-weight:900;opacity:.7;">${p.rank}</span>`}</span>
+          ${avaHtml(p, 'lb-ava')}
+          <span style="flex:1;font-size:13.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(p.name)}</span>
+          <span style="font-size:14px;font-weight:900;">${p.score.toLocaleString('ru-RU')}</span>
+        </div>`).join('');
+    }, T + 4200);
+  }
+
+ 
+  $('joinBtn') && $('joinBtn').addEventListener('click', () => send({ action: 'join' }));
+
+  connect();
+})();
+</script>
+{% endif %}
+{% endblock %}

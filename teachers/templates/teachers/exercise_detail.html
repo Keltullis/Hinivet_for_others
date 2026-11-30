@@ -1,0 +1,294 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+{% load static %}
+
+{% block title %}{{ exercise.title }}{% endblock %}
+{% block page_title %}{{ exercise.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .ed-wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+
+    .ed-back {
+        display: inline-flex; align-items: center; gap: 6px;
+        font-size: 13px; font-weight: 700; color: var(--text-muted);
+        text-decoration: none; transition: color .15s;
+    }
+    .ed-back:hover { color: var(--accent); }
+
+    .ed-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .ed-type-badge {
+        display: inline-flex; align-items: center; gap: 6px;
+        background: var(--accent-soft); color: var(--accent);
+        font-size: 11px; font-weight: 800; padding: 4px 12px; border-radius: 20px; margin-bottom: 8px;
+    }
+    .ed-title { font-size: 24px; font-weight: 900; color: var(--text-main); margin: 0; line-height: 1.2; }
+    .ed-desc { font-size: 14px; font-weight: 600; color: var(--text-muted); margin: 6px 0 0; max-width: 60ch; }
+    .ed-desc.empty { color: var(--text-faint); font-style: italic; }
+
+    .ed-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .ed-btn {
+        display: inline-flex; align-items: center; gap: 8px;
+        padding: 10px 18px; border-radius: 12px;
+        font-size: 13px; font-weight: 800; text-decoration: none;
+        border: 1.5px solid transparent; cursor: pointer;
+        transition: background .15s, color .15s, border-color .15s, box-shadow .15s;
+        font-family: 'Nunito', sans-serif;
+    }
+    .ed-btn--primary { background: var(--accent); color: #fff; }
+    .ed-btn--primary:hover { background: #6657e8; box-shadow: 0 4px 14px rgba(124,106,255,.3); }
+    .ed-btn--ghost { background: var(--surface); color: var(--text-secondary); border-color: var(--border); }
+    .ed-btn--ghost:hover { border-color: var(--accent); color: var(--accent); }
+    .ed-btn--danger { background: var(--danger-soft); color: var(--danger-text); }
+    .ed-btn--danger:hover { background: #ffe0e0; }
+
+    .ed-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    @media (max-width: 900px) { .ed-stats { grid-template-columns: repeat(2, 1fr); } }
+    .ed-stat {
+        display: flex; align-items: center; gap: 12px;
+        background: var(--surface); border: 1px solid var(--border);
+        border-radius: 14px; padding: 14px 16px;
+    }
+    .ed-stat__icon {
+        width: 40px; height: 40px; border-radius: 11px; flex-shrink: 0;
+        display: flex; align-items: center; justify-content: center;
+    }
+    .ed-stat__lbl { font-size: 11px; font-weight: 700; color: var(--text-muted); }
+    .ed-stat__val { font-size: 15px; font-weight: 800; color: var(--text-main); margin-top: 1px; }
+
+    .ed-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+    .ed-card__head {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        padding: 16px 20px; border-bottom: 1px solid var(--border);
+    }
+    .ed-card__title { font-size: 15px; font-weight: 800; color: var(--text-main); }
+    .ed-count {
+        font-size: 11px; font-weight: 800; color: var(--accent);
+        background: var(--accent-soft); padding: 3px 10px; border-radius: 20px;
+    }
+
+    .ed-item {
+        display: flex; align-items: flex-start; gap: 14px;
+        padding: 14px 20px; border-bottom: 1px solid var(--border);
+    }
+    .ed-item:last-child { border-bottom: none; }
+    .ed-item__num {
+        width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
+        background: var(--accent-soft); color: var(--accent);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 12px; font-weight: 800;
+    }
+    .ed-item__body { flex: 1; min-width: 0; }
+    .ed-item__main { font-size: 14px; font-weight: 800; color: var(--text-main); word-break: break-word; }
+    .ed-item__sub { font-size: 13px; font-weight: 600; color: var(--text-muted); margin-top: 3px; }
+    .ed-item__row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .ed-arrow { color: var(--text-faint); }
+    .ed-tag {
+        display: inline-flex; align-items: center; gap: 5px;
+        font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 20px; margin-top: 6px;
+    }
+    .ed-tag--ok { background: var(--ok-soft); color: var(--ok-text); }
+    .ed-tag--warn { background: var(--warn-soft); color: var(--warn-text); }
+    .ed-tag--blue { background: var(--blue-soft); color: var(--blue-text); }
+    .ed-tag + .ed-tag { margin-left: 6px; }
+    .ed-ipa { font-family: monospace; font-size: 12px; color: var(--text-muted); }
+    .ed-answers { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+    .ed-answers li { font-size: 13px; font-weight: 600; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
+    .ed-answers li.correct { color: var(--ok-text); font-weight: 800; }
+    .ed-answers .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--border); flex-shrink: 0; }
+    .ed-answers li.correct .dot { background: var(--ok-text); }
+
+    .ed-empty { text-align: center; padding: 48px 20px; }
+    .ed-empty__icon {
+        width: 56px; height: 56px; border-radius: 50%; margin: 0 auto 12px;
+        background: var(--surface-2); display: flex; align-items: center; justify-content: center;
+    }
+    .ed-empty p { font-size: 14px; font-weight: 700; color: var(--text-muted); margin: 0 0 16px; }
+
+    .ed-lesson {
+        display: flex; align-items: center; gap: 14px;
+        background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px 20px;
+    }
+    .ed-lesson__icon {
+        width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
+        background: var(--blue-soft); display: flex; align-items: center; justify-content: center;
+    }
+    .ed-lesson__title { font-size: 14px; font-weight: 800; color: var(--text-main); }
+    .ed-lesson__sub { font-size: 12px; font-weight: 600; color: var(--text-muted); margin-top: 2px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ed-wrap">
+
+    <div>
+        <a href="{% url 'teachers:library' %}?tab=exercises" class="ed-back">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            К моей библиотеке
+        </a>
+    </div>
+
+    <div class="ed-head">
+        <div>
+            <div class="ed-type-badge">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                {{ exercise.get_exercise_type_display }}
+            </div>
+            <h1 class="ed-title">{{ exercise.title }}</h1>
+            {% if exercise.description %}
+            <p class="ed-desc">{{ exercise.description }}</p>
+            {% else %}
+            <p class="ed-desc empty">Описание не добавлено</p>
+            {% endif %}
+        </div>
+        <div class="ed-actions">
+            <a href="{% url 'teachers:exercise_edit' exercise.pk %}" class="ed-btn ed-btn--primary">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                Редактировать
+            </a>
+            <a href="{% url 'teachers:exercise_delete' exercise.pk %}" class="ed-btn ed-btn--danger">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+                Удалить
+            </a>
+        </div>
+    </div>
+
+    <div class="ed-stats">
+        <div class="ed-stat">
+            <div class="ed-stat__icon" style="background:var(--accent-soft)">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            </div>
+            <div>
+                <div class="ed-stat__lbl">Элементов</div>
+                <div class="ed-stat__val">{{ items|length }}</div>
+            </div>
+        </div>
+        <div class="ed-stat">
+            <div class="ed-stat__icon" style="background:var(--warn-soft)">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--warn-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </div>
+            <div>
+                <div class="ed-stat__lbl">Баллы</div>
+                <div class="ed-stat__val">{{ exercise.points }} XP</div>
+            </div>
+        </div>
+        <div class="ed-stat">
+            <div class="ed-stat__icon" style="background:var(--blue-soft)">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+            <div>
+                <div class="ed-stat__lbl">Лимит времени</div>
+                <div class="ed-stat__val">{% if exercise.time_limit %}{{ exercise.time_limit }} мин{% else %}Без лимита{% endif %}</div>
+            </div>
+        </div>
+        <div class="ed-stat">
+            <div class="ed-stat__icon" style="background:var(--pink-soft)">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--pink-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            </div>
+            <div>
+                <div class="ed-stat__lbl">Создано</div>
+                <div class="ed-stat__val">{{ exercise.created_at|date:"d.m.Y, H:i" }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="ed-card">
+        <div class="ed-card__head">
+            <div class="ed-card__title">Содержимое упражнения</div>
+            <span class="ed-count">{{ items|length }} элемент{{ items|length|pluralize:",а,ов" }}</span>
+        </div>
+
+        {% if items %}
+        <div>
+            {% for item in items %}
+            <div class="ed-item">
+                <div class="ed-item__num">{{ forloop.counter }}</div>
+                <div class="ed-item__body">
+
+                    {% if exercise.exercise_type == 'flashcards' %}
+                        <div class="ed-item__row">
+                            <span class="ed-item__main">{{ item.front }}</span>
+                            <span class="ed-arrow">&rarr;</span>
+                            <span class="ed-item__main" style="color:var(--accent)">{{ item.back }}</span>
+                        </div>
+                        {% if item.example %}<div class="ed-item__sub">Пример: {{ item.example }}</div>{% endif %}
+
+                    {% elif exercise.exercise_type == 'matching' %}
+                        <div class="ed-item__row">
+                            <span class="ed-item__main">{{ item.left }}</span>
+                            <span class="ed-arrow">&harr;</span>
+                            <span class="ed-item__main" style="color:var(--accent)">{{ item.right }}</span>
+                        </div>
+
+                    {% elif exercise.exercise_type == 'word_scramble' %}
+                        <div class="ed-item__main">{{ item.word }}</div>
+                        {% if item.hint %}<div class="ed-item__sub">Подсказка: {{ item.hint }}</div>{% endif %}
+
+                    {% elif exercise.exercise_type == 'sentence_builder' %}
+                        <div class="ed-item__main">{{ item.text }}</div>
+                        {% if item.translation %}<div class="ed-item__sub">{{ item.translation }}</div>{% endif %}
+                        {% if item.hint %}<span class="ed-tag ed-tag--warn">Подсказка: {{ item.hint }}</span>{% endif %}
+
+                    {% elif exercise.exercise_type == 'fill_blanks' %}
+                        <div class="ed-item__main">{{ item.text }}</div>
+                        <span class="ed-tag ed-tag--ok">
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                            Ответ: {{ item.answer|default:"не задан" }}
+                        </span>
+
+                    {% elif exercise.exercise_type == 'listening' %}
+                        <div class="ed-item__main">{{ item.text }}</div>
+                        {% if item.type == 'true_false' %}
+                            <span class="ed-tag ed-tag--blue">Правда / Ложь</span>
+                        {% elif item.answers %}
+                            <ul class="ed-answers">
+                                {% for a in item.answers %}
+                                <li class="{% if a.correct %}correct{% endif %}"><span class="dot"></span>{{ a.text }}</li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+
+                    {% elif exercise.exercise_type == 'speaking' %}
+                        <div class="ed-item__row">
+                            <span class="ed-item__main">{{ item.text }}</span>
+                            {% if item.ipa %}<span class="ed-ipa">{{ item.ipa }}</span>{% endif %}
+                        </div>
+                        {% if item.translation %}<div class="ed-item__sub">{{ item.translation }}</div>{% endif %}
+                        {% if item.hint %}<span class="ed-tag ed-tag--warn">{{ item.hint }}</span>{% endif %}
+
+                    {% else %}
+                        <div class="ed-item__main">{{ item }}</div>
+                    {% endif %}
+
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="ed-empty">
+            <div class="ed-empty__icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--text-faint)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11L2 12v6a2 2 0 002 2h16a2 2 0 002-2v-6l-3.45-6.89A2 2 0 0016.76 4H7.24a2 2 0 00-1.79 1.11z"/></svg>
+            </div>
+            <p>В этом упражнении пока нет элементов</p>
+            <a href="{% url 'teachers:exercise_edit' exercise.pk %}" class="ed-btn ed-btn--primary">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Добавить элементы
+            </a>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if exercise.lesson %}
+    <div class="ed-lesson">
+        <div class="ed-lesson__icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--blue-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        </div>
+        <div style="flex:1;min-width:0">
+            <div class="ed-lesson__title">Привязано к уроку: {{ exercise.lesson.title }}</div>
+            {% if exercise.lesson.module %}<div class="ed-lesson__sub">{{ exercise.lesson.module.title }}</div>{% endif %}
+        </div>
+        <a href="{% url 'teachers:lesson_edit' exercise.lesson.pk %}" class="ed-btn ed-btn--ghost">Редактировать урок</a>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

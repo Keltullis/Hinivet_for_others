@@ -1,0 +1,692 @@
+{% extends 'students/sidebar_student.html' %}
+{% load static %}
+
+{% block title %}Мой словарь - Hinivet{% endblock %}
+
+{% block extra_css %}
+<style>
+    .vocab-header {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 22px 24px;
+        margin-bottom: 20px;
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+    }
+    .vocab-header::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, var(--accent), #9c8dff, #b3a6ff);
+    }
+    .vocab-header__title {
+        font-size: 24px;
+        font-weight: 900;
+        color: var(--text-main);
+        line-height: 1.2;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+    .vocab-header__icon {
+        width: 40px; height: 40px;
+        border-radius: 12px;
+        background: var(--accent-soft);
+        display: flex; align-items: center; justify-content: center;
+        flex-shrink: 0;
+    }
+    .vocab-header__sub {
+        font-size: 13px;
+        color: var(--text-muted);
+        font-weight: 600;
+        margin-top: 3px;
+    }
+    .vocab-count-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-size: 12px;
+        font-weight: 800;
+        padding: 4px 12px;
+        border-radius: 20px;
+        vertical-align: middle;
+    }
+
+    .btn-review {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--accent);
+        color: #fff;
+        font-weight: 800;
+        font-size: 14px;
+        padding: 12px 22px;
+        border-radius: 14px;
+        text-decoration: none;
+        transition: background .15s, transform .1s, box-shadow .15s;
+        box-shadow: 0 4px 12px rgba(124,106,255,.30);
+        white-space: nowrap;
+    }
+    .btn-review:hover {
+        background: #6657e8;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 16px rgba(124,106,255,.42);
+    }
+    .btn-review:active { transform: translateY(0); }
+    .btn-review svg { transition: transform .3s; }
+    .btn-review:hover svg { transform: rotate(-180deg); }
+    .btn-review__due {
+        background: var(--surface);
+        color: var(--accent);
+        font-size: 12px;
+        font-weight: 900;
+        padding: 1px 9px;
+        border-radius: 20px;
+        line-height: 1.5;
+        animation: duePulse 2s ease-in-out infinite;
+    }
+    @keyframes duePulse {
+        0%,100% { box-shadow: 0 0 0 0 rgba(255,255,255,.5); }
+        50%     { box-shadow: 0 0 0 5px rgba(255,255,255,0); }
+    }
+
+    .stat-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 16px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        transition: transform .15s, box-shadow .15s, border-color .15s;
+    }
+    .stat-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(0,0,0,.06);
+    }
+    .stat-card__icon {
+        width: 42px; height: 42px;
+        border-radius: 12px;
+        display: flex; align-items: center; justify-content: center;
+        flex-shrink: 0;
+    }
+    .stat-card__icon--total   { background: var(--accent-soft);   color: var(--accent); }
+    .stat-card__icon--learned { background: rgba(58,140,0,.12);   color: #3a8c00; }
+    .stat-card__icon--learning{ background: rgba(28,125,191,.12); color: #1c7dbf; }
+    .stat-card__icon--due     { background: rgba(255,150,0,.14);  color: #d97b00; }
+    .stat-card__icon--percent { background: rgba(255,150,0,.14);  color: #d97b00; }
+    .stat-card__value {
+        font-size: 22px;
+        font-weight: 900;
+        color: var(--text-main);
+        line-height: 1.1;
+    }
+    .stat-card__label {
+        font-size: 11px;
+        font-weight: 800;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: .04em;
+        margin-top: 2px;
+    }
+
+    .vocab-progress-panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 16px 18px;
+        margin-bottom: 20px;
+    }
+    .vocab-progress-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+        gap: 10px;
+    }
+    .vocab-progress-label {
+        font-size: 12px;
+        font-weight: 800;
+        color: var(--text-main);
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+    }
+    .vocab-progress-value { font-size: 12px; font-weight: 900; color: #3a8c00; }
+    .vocab-progress-track {
+        height: 10px;
+        background: var(--track);
+        border-radius: 8px;
+        overflow: hidden;
+    }
+    .vocab-progress-fill {
+        height: 100%;
+        border-radius: 8px;
+        background: linear-gradient(90deg, #3a8c00, #5cb520);
+        position: relative;
+        overflow: hidden;
+        transition: width .6s cubic-bezier(.4,0,.2,1);
+    }
+    .vocab-progress-fill::after {
+        content: '';
+        position: absolute; top: 0; left: -100%;
+        width: 100%; height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,.5), transparent);
+        animation: vocabShine 2.5s infinite;
+    }
+    @keyframes vocabShine { 100% { left: 100%; } }
+
+    .vocab-search-wrap { position: relative; flex: 1; min-width: 220px; }
+    .vocab-search-wrap svg {
+        position: absolute;
+        left: 15px; top: 50%;
+        transform: translateY(-50%);
+        color: var(--text-muted);
+        pointer-events: none;
+        transition: color .15s;
+    }
+    .vocab-search-wrap:focus-within svg { color: var(--accent); }
+    .vocab-search-input {
+        width: 100%;
+        padding: 12px 16px 12px 44px;
+        background: var(--surface);
+        border: 1.5px solid var(--border);
+        border-radius: 14px;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-main);
+        outline: none;
+        transition: border-color .15s, box-shadow .15s;
+    }
+    .vocab-search-input::placeholder { color: var(--text-muted); font-weight: 500; }
+    .vocab-search-input:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .filter-group {
+        display: inline-flex;
+        gap: 4px;
+        background: var(--surface-2, var(--track));
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 4px;
+        flex-wrap: wrap;
+    }
+    .filter-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 14px;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 800;
+        text-decoration: none;
+        color: var(--text-muted);
+        transition: background .15s, color .15s, box-shadow .15s;
+        white-space: nowrap;
+    }
+    .filter-btn:hover { color: var(--accent); }
+    .filter-btn.active {
+        background: var(--accent);
+        color: #fff;
+        box-shadow: 0 3px 10px rgba(124,106,255,.35);
+    }
+    .filter-btn.active--green {
+        background: #3a8c00;
+        box-shadow: 0 3px 10px rgba(58,140,0,.35);
+    }
+    .filter-btn.active--green:hover { color: #fff; }
+    .filter-btn__count {
+        font-size: 10px;
+        font-weight: 900;
+        padding: 1px 6px;
+        border-radius: 8px;
+        background: var(--accent-soft);
+        color: var(--accent);
+    }
+    .filter-btn.active .filter-btn__count {
+        background: rgba(255,255,255,.25);
+        color: #fff;
+    }
+
+    .word-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 16px;
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        position: relative;
+        overflow: hidden;
+        transition: transform .16s cubic-bezier(.4,0,.2,1), box-shadow .16s, border-color .16s;
+    }
+    .word-card::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; bottom: 0;
+        width: 4px;
+        border-radius: 0 4px 4px 0;
+        background: var(--border);
+        transition: background .16s;
+    }
+    .word-card--learning::before { background: #1c7dbf; }
+    .word-card--due::before      { background: #ff9600; }
+    .word-card--learned::before  { background: #3a8c00; }
+    .word-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 26px rgba(124,106,255,.13);
+        border-color: rgba(124,106,255,.35);
+    }
+
+    .word-avatar {
+        width: 54px; height: 54px;
+        border-radius: 14px;
+        object-fit: cover;
+        flex-shrink: 0;
+    }
+    .word-avatar--letter {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 900;
+        font-size: 20px;
+    }
+    .word-avatar--learning { background: rgba(28,125,191,.12); color: #1c7dbf; }
+    .word-avatar--due      { background: rgba(255,150,0,.14);  color: #d97b00; }
+    .word-avatar--learned  { background: rgba(58,140,0,.12);   color: #3a8c00; }
+    .word-avatar--new      { background: var(--accent-soft);   color: var(--accent); }
+
+    .word-main {
+        font-size: 16px;
+        font-weight: 900;
+        color: var(--text-main);
+    }
+    .word-transcription {
+        font-size: 12px;
+        color: var(--text-muted);
+        font-weight: 600;
+    }
+    .word-pos {
+        font-size: 10px;
+        font-weight: 800;
+        color: var(--accent);
+        background: var(--accent-soft);
+        padding: 2px 8px;
+        border-radius: 6px;
+        text-transform: lowercase;
+    }
+    .word-translation {
+        font-size: 14px;
+        color: var(--text-secondary);
+        font-weight: 700;
+        margin-top: 3px;
+    }
+    .word-example {
+        font-size: 12px;
+        color: var(--text-muted);
+        font-weight: 600;
+        font-style: italic;
+        margin-top: 5px;
+        line-height: 1.45;
+        padding-left: 10px;
+        border-left: 2px solid var(--border);
+    }
+
+    .word-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11px;
+        font-weight: 800;
+        padding: 3px 10px;
+        border-radius: 20px;
+    }
+    .word-status--learning { background: rgba(28,125,191,.10); color: #1c7dbf; }
+    .word-status--due      { background: rgba(255,150,0,.12);  color: #c57000; }
+    .word-status--learned  { background: rgba(58,140,0,.10);   color: #3a8c00; }
+    .word-status--new      { background: var(--accent-soft);   color: var(--accent); }
+    .word-status .status-dot {
+        width: 6px; height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+        flex-shrink: 0;
+    }
+    .word-status--due .status-dot { animation: dueDot 1.8s ease-in-out infinite; }
+    @keyframes dueDot {
+        0%,100% { box-shadow: 0 0 0 0 rgba(255,150,0,.45); }
+        50%     { box-shadow: 0 0 0 4px rgba(255,150,0,0); }
+    }
+
+    .word-accuracy {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11px;
+        color: var(--text-muted);
+        font-weight: 700;
+    }
+    .word-accuracy svg { flex-shrink: 0; }
+
+    .word-delete {
+        background: none;
+        border: none;
+        cursor: pointer;
+        color: var(--text-muted);
+        padding: 7px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: .55;
+        transition: opacity .15s, color .15s, background .15s;
+        flex-shrink: 0;
+    }
+    .word-card:hover .word-delete { opacity: 1; }
+    .word-delete:hover {
+        color: var(--danger-text);
+        background: var(--danger-soft);
+    }
+
+    .empty-state {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        padding: 64px 24px;
+        text-align: center;
+    }
+    .empty-icon {
+        width: 88px; height: 88px;
+        border-radius: 50%;
+        background: var(--accent-soft);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 22px;
+        position: relative;
+    }
+    .empty-icon::after {
+        content: '';
+        position: absolute;
+        inset: -8px;
+        border-radius: 50%;
+        border: 2px dashed var(--border);
+        animation: emptySpin 24s linear infinite;
+    }
+    @keyframes emptySpin { 100% { transform: rotate(360deg); } }
+    .empty-title {
+        font-size: 18px;
+        font-weight: 900;
+        color: var(--text-main);
+        margin-bottom: 8px;
+    }
+    .empty-sub {
+        font-size: 14px;
+        color: var(--text-muted);
+        font-weight: 600;
+        max-width: 400px;
+        margin: 0 auto;
+        line-height: 1.5;
+    }
+
+    .pagination-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 38px; height: 38px;
+        border-radius: 10px;
+        font-weight: 800;
+        font-size: 14px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--text-secondary);
+        text-decoration: none;
+        transition: background .15s, color .15s, border-color .15s;
+    }
+    .pagination-btn:hover {
+        background: var(--accent-softer);
+        color: var(--accent);
+        border-color: var(--accent);
+    }
+    .pagination-current {
+        display: inline-flex;
+        align-items: center;
+        padding: 0 16px;
+        height: 38px;
+        border-radius: 10px;
+        font-weight: 800;
+        font-size: 13px;
+        background: var(--accent);
+        color: #fff;
+        box-shadow: 0 3px 10px rgba(124,106,255,.30);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto">
+
+    <div class="vocab-header">
+        <div style="display:flex;align-items:center;gap:14px;min-width:0">
+            <div class="vocab-header__icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 19.5A2.5 2.5 0 016.5 17H20"/>
+                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/>
+                </svg>
+            </div>
+            <div style="min-width:0">
+                <h1 class="vocab-header__title">
+                    Мой словарь
+                    {% if vocab_stats.total %}
+                    <span class="vocab-count-chip">{{ vocab_stats.total }}</span>
+                    {% endif %}
+                </h1>
+                <p class="vocab-header__sub">Все слова из ваших упражнений в одном месте</p>
+            </div>
+        </div>
+
+        <a href="{% url 'vocabulary:review' %}" class="btn-review">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10"/>
+                <path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/>
+            </svg>
+            Повторять
+            {% if vocab_stats.due %}<span class="btn-review__due">{{ vocab_stats.due }}</span>{% endif %}
+        </a>
+    </div>
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+        <div class="stat-card">
+            <div class="stat-card__icon stat-card__icon--total">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 19.5A2.5 2.5 0 016.5 17H20"/>
+                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/>
+                </svg>
+            </div>
+            <div>
+                <div class="stat-card__value">{{ vocab_stats.total }}</div>
+                <div class="stat-card__label">Всего слов</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-card__icon stat-card__icon--learned">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"/>
+                </svg>
+            </div>
+            <div>
+                <div class="stat-card__value" style="color:#3a8c00">{{ vocab_stats.learned }}</div>
+                <div class="stat-card__label">Выучено</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-card__icon stat-card__icon--learning">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"/>
+                    <polyline points="12 6 12 12 16 14"/>
+                </svg>
+            </div>
+            <div>
+                <div class="stat-card__value" style="color:#1c7dbf">{{ vocab_stats.in_progress }}</div>
+                <div class="stat-card__label">В изучении</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-card__icon stat-card__icon--percent">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+                    <polyline points="17 6 23 6 23 12"/>
+                </svg>
+            </div>
+            <div>
+                <div class="stat-card__value" style="color:#d97b00">{{ vocab_stats.progress_percent }}%</div>
+                <div class="stat-card__label">Прогресс</div>
+            </div>
+        </div>
+    </div>
+
+    {% if vocab_stats.total %}
+    <div class="vocab-progress-panel">
+        <div class="vocab-progress-head">
+            <span class="vocab-progress-label">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#3a8c00" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                Выучено {{ vocab_stats.learned }} из {{ vocab_stats.total }}
+            </span>
+            <span class="vocab-progress-value">{{ vocab_stats.progress_percent }}%</span>
+        </div>
+        <div class="vocab-progress-track">
+            <div class="vocab-progress-fill" style="width:{{ vocab_stats.progress_percent }}%"></div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="flex flex-col lg:flex-row lg:items-center gap-3 mb-5">
+        <form method="get" class="vocab-search-wrap">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/>
+                <path d="M21 21l-4.35-4.35"/>
+            </svg>
+            <input type="text" name="search" value="{{ search }}"
+                   placeholder="Поиск по слову или переводу..."
+                   class="vocab-search-input" aria-label="Поиск по словарю">
+            {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
+        </form>
+
+        <div class="filter-group">
+            <a href="?{% if search %}search={{ search }}{% endif %}"
+               class="filter-btn {% if not status_filter %}active{% endif %}">Все</a>
+            <a href="?status=learning{% if search %}&search={{ search }}{% endif %}"
+               class="filter-btn {% if status_filter == 'learning' %}active{% endif %}">Изучаемые</a>
+            <a href="?status=due{% if search %}&search={{ search }}{% endif %}"
+               class="filter-btn {% if status_filter == 'due' %}active{% endif %}">
+                На повторении
+                {% if vocab_stats.due %}<span class="filter-btn__count">{{ vocab_stats.due }}</span>{% endif %}
+            </a>
+            <a href="?status=learned{% if search %}&search={{ search }}{% endif %}"
+               class="filter-btn {% if status_filter == 'learned' %}active active--green{% endif %}">Выученные</a>
+        </div>
+    </div>
+
+    {% if user_words %}
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        {% for uw in user_words %}
+        <div class="word-card {% if uw.status == 'learned' %}word-card--learned{% elif uw.status == 'due' %}word-card--due{% elif uw.status == 'learning' %}word-card--learning{% endif %}">
+
+            {% if uw.word.image %}
+            <img src="{{ uw.word.image.url }}" alt="{{ uw.word.word }}" class="word-avatar">
+            {% else %}
+            <div class="word-avatar word-avatar--letter {% if uw.status == 'learned' %}word-avatar--learned{% elif uw.status == 'due' %}word-avatar--due{% elif uw.status == 'learning' %}word-avatar--learning{% else %}word-avatar--new{% endif %}">
+                {{ uw.word.word|slice:":1"|upper }}
+            </div>
+            {% endif %}
+
+            <div class="flex-1" style="min-width:0">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="word-main">{{ uw.word.word }}</span>
+                    {% if uw.word.transcription %}<span class="word-transcription">{{ uw.word.transcription }}</span>{% endif %}
+                    {% if uw.word.get_part_of_speech_short %}<span class="word-pos">{{ uw.word.get_part_of_speech_short }}</span>{% endif %}
+                </div>
+                <div class="word-translation">{{ uw.word.translation }}</div>
+                {% if uw.word.example %}<div class="word-example">{{ uw.word.example }}</div>{% endif %}
+
+                <div class="flex items-center gap-3 flex-wrap" style="margin-top:9px">
+                    <span class="word-status {% if uw.status == 'learned' %}word-status--learned{% elif uw.status == 'due' %}word-status--due{% elif uw.status == 'learning' %}word-status--learning{% else %}word-status--new{% endif %}">
+                        <span class="status-dot"></span>
+                        {{ uw.get_status_display }}
+                    </span>
+                    {% if uw.correct_count or uw.wrong_count %}
+                    <span class="word-accuracy">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"/>
+                            <circle cx="12" cy="12" r="6"/>
+                            <circle cx="12" cy="12" r="2"/>
+                        </svg>
+                        точность {{ uw.accuracy }}%
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <form method="post" action="{% url 'vocabulary:delete_user_word' uw.pk %}" onsubmit="return confirm('Удалить слово из словаря?')">
+                {% csrf_token %}
+                <button type="submit" class="word-delete" title="Удалить" aria-label="Удалить слово {{ uw.word.word }}">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="3 6 5 6 21 6"/>
+                        <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+                    </svg>
+                </button>
+            </form>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <div class="flex justify-center items-center gap-2 mt-8">
+        {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if search %}&search={{ search }}{% endif %}"
+           class="pagination-btn" aria-label="Предыдущая страница">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </a>
+        {% endif %}
+        <span class="pagination-current">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if search %}&search={{ search }}{% endif %}"
+           class="pagination-btn" aria-label="Следующая страница">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5A2.5 2.5 0 016.5 17H20"/>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/>
+            </svg>
+        </div>
+        <h3 class="empty-title">
+            {% if search or status_filter %}Ничего не найдено{% else %}Словарь пуст{% endif %}
+        </h3>
+        <p class="empty-sub">
+            {% if search or status_filter %}Попробуйте изменить запрос или сбросить фильтр.{% else %}Проходите упражнения — слова из них будут добавляться сюда автоматически.{% endif %}
+        </p>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

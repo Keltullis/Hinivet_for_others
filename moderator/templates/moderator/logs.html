@@ -1,0 +1,89 @@
+{% extends 'moderator/base.html' %}
+
+{% block title %}Журнал{% endblock %}
+
+{% block content %}
+<h1 class="mod-page-title">Журнал аудита</h1>
+<p class="mod-page-sub">
+  Каждое действие в панели и каждая попытка доступа фиксируются автоматически.
+  {% if denied_count %}<span style="color:var(--bad);font-weight:700">Отклонённых попыток входа: {{ denied_count }}.</span>{% endif %}
+</p>
+
+<div style="display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap">
+  <a href="{% url 'moderator:logs' %}?tab=actions" class="mod-btn {% if tab != 'actions' %}mod-btn-outline{% endif %}">Действия модераторов</a>
+  <a href="{% url 'moderator:logs' %}?tab=access" class="mod-btn {% if tab != 'access' %}mod-btn-outline{% endif %}">Попытки доступа</a>
+</div>
+
+{% if tab == 'actions' %}
+<div class="mod-card">
+  <form method="get" style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap">
+    <input type="hidden" name="tab" value="actions">
+    <select name="action" class="mod-select" onchange="this.form.submit()">
+      <option value="">Все действия</option>
+      {% for value, label in action_choices %}
+      <option value="{{ value }}" {% if value == action_filter %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </form>
+
+  <table class="mod-table">
+    <tr><th>Время</th><th>Кто</th><th>Действие</th><th>Объект</th><th>Детали</th><th>IP</th></tr>
+    {% for log in page %}
+    <tr>
+      <td class="muted" style="font-size:12px;white-space:nowrap">{{ log.created_at|date:"d.m.Y H:i:s" }}</td>
+      <td style="font-weight:700">{{ log.actor|default:"—" }}</td>
+      <td><span class="badge {% if 'delete' in log.action or 'block' == log.action|slice:'5:' %}badge-red{% elif 'password' in log.action %}badge-yellow{% else %}badge-blue{% endif %}">{{ log.get_action_display }}</span></td>
+      <td>{{ log.target_repr|truncatechars:50 }}</td>
+      <td class="muted" style="font-size:12px">{{ log.details|truncatechars:60|default:"—" }}</td>
+      <td class="muted" style="font-size:12px">{{ log.ip_address|default:"—" }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6" class="muted">Записей пока нет.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% else %}
+<div class="mod-card">
+  <div style="margin-bottom:14px">
+    <a href="{% url 'moderator:logs' %}?tab=access{% if not denied_only %}&denied=1{% endif %}"
+       class="mod-btn {% if not denied_only %}mod-btn-outline{% endif %}" style="{% if denied_only %}background:#3a1520;color:var(--bad){% endif %}">
+      Только отказы
+    </a>
+  </div>
+
+  <table class="mod-table">
+    <tr><th>Время</th><th>Пользователь</th><th>IP-адрес</th><th>Страница</th><th>Браузер</th><th>Итог</th></tr>
+    {% for log in page %}
+    <tr>
+      <td class="muted" style="font-size:12px;white-space:nowrap">{{ log.created_at|date:"d.m.Y H:i:s" }}</td>
+      <td style="font-weight:700">
+        {% if log.user %}<a href="{% url 'moderator:user_detail' log.user.pk %}" style="color:var(--accent)">{{ log.username_attempted }}</a>
+        {% else %}{{ log.username_attempted|default:"аноним" }}{% endif %}
+      </td>
+      <td>{{ log.ip_address|default:"—" }}</td>
+      <td class="muted" style="font-size:12px">{{ log.path|truncatechars:35 }}</td>
+      <td class="muted" style="font-size:11px">{{ log.user_agent|truncatechars:45 }}</td>
+      <td>
+        {% if log.was_allowed %}<span class="badge badge-green">Доступ</span>
+        {% else %}<span class="badge badge-red">Отказ</span>{% endif %}
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6" class="muted">Записей пока нет.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+
+{% if page.paginator.num_pages > 1 %}
+<div class="pagination">
+  {% if page.has_previous %}
+  <a href="?tab={{ tab }}&page={{ page.previous_page_number }}{% if action_filter %}&action={{ action_filter }}{% endif %}{% if denied_only %}&denied=1{% endif %}">&larr;</a>
+  {% endif %}
+  <span class="cur">{{ page.number }} / {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}
+  <a href="?tab={{ tab }}&page={{ page.next_page_number }}{% if action_filter %}&action={{ action_filter }}{% endif %}{% if denied_only %}&denied=1{% endif %}">&rarr;</a>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

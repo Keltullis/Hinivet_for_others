@@ -1,0 +1,386 @@
+{% extends 'teachers/sidebar_teacher.html' %}
+
+{% block page_title %}{% if material %}Редактировать материал{% else %}Загрузить материал{% endif %}{% endblock %}
+
+{% block content %}
+<div style="max-width:640px; margin:0 auto; padding:1.5rem 0;">
+
+  {% include 'teachers/_builder_context_bar.html' %}
+
+  <div style="background:var(--surface); border:1px solid var(--border); border-radius:16px; overflow:hidden;">
+
+    <div style="padding:1.25rem 1.5rem; border-bottom:1px solid var(--border);">
+      <h1 style="font-size:17px; font-weight:800; color:var(--text-main); margin:0 0 4px;">
+        {% if material %}Редактировать материал{% else %}Загрузка нового материала{% endif %}
+      </h1>
+      <p style="font-size:12px; color:var(--text-muted); margin:0;">
+        Поддерживаются форматы: PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, JPG, PNG, ZIP, RAR, MP3, MP4
+      </p>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" style="padding:1.5rem; display:flex; flex-direction:column; gap:1.1rem;" id="materialForm">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+      <div style="background:var(--danger-soft); border:1px solid var(--danger-soft); border-radius:10px; padding:12px 16px;">
+        {% for error in form.non_field_errors %}
+        <p style="color:var(--danger-text); font-size:13px; margin:0;">{{ error }}</p>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div>
+        <label for="{{ form.category.id_for_label }}" style="display:block; font-size:13px; font-weight:700; color:var(--text-main); margin-bottom:6px;">
+          Категория <span style="color:var(--danger-text);">*</span>
+        </label>
+        {{ form.category }}
+        {% if form.category.errors %}
+        <p style="color:var(--danger-text); font-size:11px; margin:4px 0 0;">{{ form.category.errors.0 }}</p>
+        {% endif %}
+      </div>
+
+      <div>
+        <label for="{{ form.title.id_for_label }}" style="display:block; font-size:13px; font-weight:700; color:var(--text-main); margin-bottom:6px;">
+          Название материала <span style="color:var(--danger-text);">*</span>
+        </label>
+        {{ form.title }}
+        {% if form.title.errors %}
+        <p style="color:var(--danger-text); font-size:11px; margin:4px 0 0;">{{ form.title.errors.0 }}</p>
+        {% endif %}
+      </div>
+
+      <div>
+        <label for="{{ form.description.id_for_label }}" style="display:block; font-size:13px; font-weight:700; color:var(--text-main); margin-bottom:6px;">
+          Описание
+        </label>
+        {{ form.description }}
+        <p style="font-size:11px; color:var(--text-faint); margin:4px 0 0;">Краткое описание материала (необязательно)</p>
+        {% if form.description.errors %}
+        <p style="color:var(--danger-text); font-size:11px; margin:4px 0 0;">{{ form.description.errors.0 }}</p>
+        {% endif %}
+      </div>
+
+      <div>
+        <label style="display:block; font-size:13px; font-weight:700; color:var(--text-main); margin-bottom:6px;">
+          Файл <span style="color:var(--danger-text);">*</span>
+        </label>
+        <div id="uploadArea" style="border:2px dashed var(--border); border-radius:12px; padding:2rem 1rem; text-align:center; cursor:pointer; transition:border-color .15s, background .15s;">
+          {{ form.file }}
+          <div id="uploadPlaceholder">
+            <div style="width:48px; height:48px; border-radius:12px; background:var(--accent-soft); display:flex; align-items:center; justify-content:center; margin:0 auto 12px;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </div>
+            <p style="font-size:13px; color:var(--text-secondary); margin:0 0 4px; font-weight:700;">Перетащите файл или нажмите для выбора</p>
+            <p style="font-size:11px; color:var(--text-faint); margin:0;">PDF-файлы больше 100 МБ будут сжаты автоматически</p>
+          </div>
+          <div id="selectedFile" style="display:none; align-items:center; justify-content:center; gap:10px;">
+            <div style="width:36px; height:36px; border-radius:8px; background:var(--ok-soft); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--ok-text)" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </div>
+            <span id="selectedFileName" style="font-size:13px; font-weight:700; color:var(--text-main);"></span>
+            <button type="button" id="clearFile" style="width:26px; height:26px; border-radius:6px; background:var(--danger-soft); border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--danger-text)" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+        </div>
+        <p id="fileSizeInfo" style="font-size:12px; color:var(--text-muted); margin:8px 0 0; display:none;"></p>
+        {% if material and material.file %}
+        <p style="font-size:12px; color:var(--text-muted); margin:6px 0 0; display:flex; align-items:center; gap:5px;">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Текущий файл: {{ material.file.name|cut:"teacher_materials/" }}
+        </p>
+        {% endif %}
+        {% if form.file.errors %}
+        <p style="color:var(--danger-text); font-size:11px; margin:4px 0 0;">{{ form.file.errors.0 }}</p>
+        {% endif %}
+      </div>
+
+      <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+        {{ form.is_published }}
+        <span style="font-size:13px; font-weight:700; color:var(--text-main);">Опубликовать сразу после загрузки</span>
+      </label>
+
+      <div style="display:flex; gap:10px; padding-top:0.5rem;">
+        <button type="submit" id="submitBtn" style="flex:1; padding:10px 18px; background:var(--accent); color:white; border:none; border-radius:10px; font-size:13px; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; font-family:inherit;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          {% if material %}Сохранить{% else %}Загрузить{% endif %}
+        </button>
+        {% if material %}
+        <a href="{% url 'teachers:material_category_detail' material.category.slug %}" style="padding:10px 18px; background:var(--track); color:var(--text-secondary); border-radius:10px; font-size:13px; font-weight:700; text-decoration:none; display:flex; align-items:center;">Отмена</a>
+        {% else %}
+        <a href="{% url 'teachers:material_list' %}" style="padding:10px 18px; background:var(--track); color:var(--text-secondary); border-radius:10px; font-size:13px; font-weight:700; text-decoration:none; display:flex; align-items:center;">Отмена</a>
+        {% endif %}
+      </div>
+
+    </form>
+  </div>
+</div>
+
+<dialog id="compressDialog" style="border:none; padding:0; background:transparent; max-width:480px; width:92vw; border-radius:20px;">
+  <div id="compressInner" style="background:#ffffff; border:1px solid #e5e5ee; border-radius:20px; padding:26px; box-shadow:0 24px 60px rgba(0,0,0,.4);">
+    <h3 style="margin:0 0 8px; font-size:17px; font-weight:900; color:#1a1a2e;">Сжатие PDF</h3>
+    <p id="compressStage" style="margin:0 0 18px; font-size:13px; font-weight:600; color:#8a9bb0;">Подготовка…</p>
+
+    <div style="height:10px; background:#f0f0f5; border-radius:10px; overflow:hidden; margin-bottom:12px;">
+      <div id="compressBar" style="height:100%; width:0%; border-radius:10px; background:linear-gradient(90deg,#7c6aff,#9c8dff); transition:width .25s;"></div>
+    </div>
+
+    <p id="compressStats" style="margin:0 0 20px; font-size:12px; font-weight:700; color:#8a9bb0; text-align:center;"></p>
+
+    <div style="display:flex; gap:10px; justify-content:flex-end;">
+      <button type="button" id="compressCancelBtn" style="padding:10px 20px; border-radius:11px; font-size:13px; font-weight:800; border:1.5px solid #e5e5ee; background:#f2f2f7; color:#4a5568; cursor:pointer; font-family:inherit;">Отмена</button>
+    </div>
+  </div>
+</dialog>
+
+<style>
+  html.dark #compressInner {
+    background: #1b1c26 !important;
+    border-color: #2c2d3a !important;
+  }
+  html.dark #compressInner h3 { color: #edeef4 !important; }
+  #compressDialog::backdrop { background: rgba(11,7,18,.82); }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  if (window.pdfjsLib) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+  }
+
+  const uploadArea = document.getElementById('uploadArea');
+  const fileInput = document.getElementById('{{ form.file.id_for_label }}');
+  const placeholder = document.getElementById('uploadPlaceholder');
+  const selectedFile = document.getElementById('selectedFile');
+  const selectedFileName = document.getElementById('selectedFileName');
+  const clearBtn = document.getElementById('clearFile');
+  const fileSizeInfo = document.getElementById('fileSizeInfo');
+  const form = document.getElementById('materialForm');
+  const submitBtn = document.getElementById('submitBtn');
+
+  const dialog = document.getElementById('compressDialog');
+  const stageEl = document.getElementById('compressStage');
+  const barEl = document.getElementById('compressBar');
+  const statsEl = document.getElementById('compressStats');
+  const cancelBtn = document.getElementById('compressCancelBtn');
+
+  let currentFile = null;
+  let compressCancelled = false;
+  let formSubmitting = false;
+
+  const COMPRESS_THRESHOLD_MB = 100;
+  const RENDER_SCALE = 1.5;
+  const JPEG_QUALITY = 0.7;
+
+  function formatSize(bytes) {
+    if (!bytes) return '0 B';
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' КБ';
+    if (bytes < 1024 * 1024 * 1024) return (bytes / 1024 / 1024).toFixed(1) + ' МБ';
+    return (bytes / 1024 / 1024 / 1024).toFixed(2) + ' ГБ';
+  }
+
+  function showFile(name, size) {
+    placeholder.style.display = 'none';
+    selectedFile.style.display = 'flex';
+    selectedFileName.textContent = name;
+    fileSizeInfo.style.display = 'block';
+    fileSizeInfo.textContent = 'Размер файла: ' + formatSize(size);
+  }
+
+  function clearFile() {
+    fileInput.value = '';
+    placeholder.style.display = 'block';
+    selectedFile.style.display = 'none';
+    fileSizeInfo.style.display = 'none';
+    fileSizeInfo.textContent = '';
+    currentFile = null;
+  }
+
+  if (fileInput) {
+    fileInput.addEventListener('change', async function () {
+      if (this.files.length === 0) { clearFile(); return; }
+      const file = this.files[0];
+      currentFile = file;
+      showFile(file.name, file.size);
+
+      const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+      const sizeMB = file.size / 1024 / 1024;
+
+      if (isPdf && sizeMB > COMPRESS_THRESHOLD_MB) {
+        await runCompression(file);
+      }
+    });
+  }
+
+  if (clearBtn) {
+    clearBtn.addEventListener('click', function (e) { e.stopPropagation(); clearFile(); });
+  }
+
+  if (uploadArea) {
+    uploadArea.addEventListener('click', function () { fileInput.click(); });
+    uploadArea.addEventListener('dragover', function (e) { e.preventDefault(); uploadArea.classList.add('drag-over'); });
+    uploadArea.addEventListener('dragleave', function () { uploadArea.classList.remove('drag-over'); });
+    uploadArea.addEventListener('drop', async function (e) {
+      e.preventDefault();
+      uploadArea.classList.remove('drag-over');
+      if (e.dataTransfer.files.length > 0) {
+        fileInput.files = e.dataTransfer.files;
+        const file = e.dataTransfer.files[0];
+        currentFile = file;
+        showFile(file.name, file.size);
+        const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+        if (isPdf && file.size / 1024 / 1024 > COMPRESS_THRESHOLD_MB) {
+          await runCompression(file);
+        }
+      }
+    });
+  }
+
+  if (cancelBtn) {
+    cancelBtn.addEventListener('click', function () {
+      compressCancelled = true;
+      if (dialog.open) dialog.close();
+    });
+  }
+
+  if (dialog) {
+    dialog.addEventListener('cancel', function (e) {
+      e.preventDefault();
+      compressCancelled = true;
+      if (dialog.open) dialog.close();
+    });
+  }
+
+  async function runCompression(file) {
+    compressCancelled = false;
+
+    if (!window.pdfjsLib || !window.PDFLib) {
+      alert('Не удалось загрузить библиотеки для сжатия PDF. Файл будет загружен как есть.');
+      return;
+    }
+
+    if (!dialog.open) dialog.showModal();
+    stageEl.textContent = 'Чтение PDF…';
+    barEl.style.width = '0%';
+    statsEl.textContent = 'Исходный размер: ' + formatSize(file.size);
+
+    try {
+      const buffer = await file.arrayBuffer();
+      const pdfjsDoc = await pdfjsLib.getDocument({ data: buffer }).promise;
+      const totalPages = pdfjsDoc.numPages;
+
+      const outDoc = await PDFLib.PDFDocument.create();
+
+      for (let i = 1; i <= totalPages; i++) {
+        if (compressCancelled) throw new Error('cancelled');
+
+        stageEl.textContent = 'Обработка страницы ' + i + ' из ' + totalPages + '…';
+        barEl.style.width = Math.round((i / totalPages) * 100) + '%';
+
+        const page = await pdfjsDoc.getPage(i);
+        const viewport = page.getViewport({ scale: RENDER_SCALE });
+
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.floor(viewport.width);
+        canvas.height = Math.floor(viewport.height);
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+
+        const jpegBlob = await new Promise((resolve) => {
+          canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY);
+        });
+
+        const jpegBytes = new Uint8Array(await jpegBlob.arrayBuffer());
+        const jpegImage = await outDoc.embedJpg(jpegBytes);
+
+        const pdfPage = outDoc.addPage([jpegImage.width, jpegImage.height]);
+        pdfPage.drawImage(jpegImage, {
+          x: 0, y: 0,
+          width: jpegImage.width,
+          height: jpegImage.height
+        });
+
+        canvas.width = 0;
+        canvas.height = 0;
+      }
+
+      stageEl.textContent = 'Сохранение результата…';
+      const compressedBytes = await outDoc.save();
+      const compressedBlob = new Blob([compressedBytes], { type: 'application/pdf' });
+      const compressedFile = new File([compressedBlob], file.name, {
+        type: 'application/pdf',
+        lastModified: Date.now()
+      });
+
+      try {
+        const dt = new DataTransfer();
+        dt.items.add(compressedFile);
+        fileInput.files = dt.files;
+      } catch (e) {
+        const newInput = document.createElement('input');
+        newInput.type = 'file';
+        newInput.name = fileInput.name;
+        newInput.id = fileInput.id;
+        newInput.style.display = 'none';
+        try {
+          const dt = new DataTransfer();
+          dt.items.add(compressedFile);
+          newInput.files = dt.files;
+        } catch (err) {}
+        fileInput.parentNode.replaceChild(newInput, fileInput);
+      }
+
+      const savings = Math.round((1 - compressedFile.size / file.size) * 100);
+      showFile(file.name + ' (сжато)', compressedFile.size);
+      fileSizeInfo.textContent = 'Исходный: ' + formatSize(file.size) + ' → сжатый: ' + formatSize(compressedFile.size) + ' (−' + savings + '%)';
+
+      stageEl.textContent = 'Готово!';
+      barEl.style.width = '100%';
+      statsEl.textContent = 'Уменьшено на ' + savings + '%';
+      setTimeout(function () {
+        if (dialog.open) dialog.close();
+      }, 700);
+
+    } catch (err) {
+      if (String(err.message || err).indexOf('cancelled') !== -1) {
+        stageEl.textContent = 'Отменено';
+      } else {
+        console.error('Compression failed:', err);
+        stageEl.textContent = 'Не удалось сжать';
+        statsEl.textContent = 'Файл будет отправлен как есть';
+      }
+      setTimeout(function () {
+        if (dialog.open) dialog.close();
+      }, 1200);
+    }
+  }
+
+  if (form) {
+    form.addEventListener('submit', function (e) {
+      if (formSubmitting) return;
+      if (!fileInput.files || fileInput.files.length === 0) return;
+
+      const file = fileInput.files[0];
+      const sizeMB = file.size / 1024 / 1024;
+
+      if (sizeMB > 200) {
+        e.preventDefault();
+        alert('Файл слишком большой для загрузки (' + formatSize(file.size) + '). Максимум 200 МБ.');
+        return;
+      }
+
+      formSubmitting = true;
+      submitBtn.disabled = true;
+      submitBtn.style.opacity = '0.6';
+      submitBtn.innerHTML = 'Отправка…';
+    });
+  }
+});
+</script>
+{% endblock %}

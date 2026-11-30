@@ -1,0 +1,101 @@
+{% extends 'students/sidebar_student.html' %}
+{% load static %}
+
+{% block title %}Результаты теста{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+  
+    <div class="card-duo p-8 text-center mb-6">
+        <div class="w-24 h-24 rounded-full {% if attempt.is_passed %}bg-duo-green/20{% else %}bg-duo-red/20{% endif %} flex items-center justify-center mx-auto mb-6">
+            <i class="fas {% if attempt.is_passed %}fa-trophy{% else %}fa-sad-tear{% endif %} text-5xl {% if attempt.is_passed %}text-duo-green{% else %}text-duo-red{% endif %}"></i>
+        </div>
+        
+        <h1 class="text-3xl font-bold text-white mb-2">{{ attempt.test.title }}</h1>
+        
+        <div class="text-6xl font-bold {% if attempt.is_passed %}text-duo-green{% else %}text-duo-red{% endif %} mb-4">
+            {{ attempt.percentage }}%
+        </div>
+        
+        <p class="text-duo-gray mb-6">
+            {% if attempt.is_passed %}
+            Поздравляем! Вы успешно сдали тест!
+            {% else %}
+            К сожалению, вы не набрали проходной балл. Попробуйте еще раз!
+            {% endif %}
+        </p>
+        
+        <div class="grid grid-cols-2 gap-4 mb-6">
+            <div class="bg-duo-bg rounded-xl p-4">
+                <p class="text-duo-gray text-sm">Правильных ответов</p>
+                <p class="text-white text-2xl font-bold">{{ attempt.score }} / {{ attempt.max_score }}</p>
+            </div>
+            <div class="bg-duo-bg rounded-xl p-4">
+                <p class="text-duo-gray text-sm">Время выполнения</p>
+                <p class="text-white text-2xl font-bold">{{ attempt.time_spent|default:"--" }} сек</p>
+            </div>
+        </div>
+        
+        <div class="flex gap-3">
+            {% if attempt.enrollment and attempt.enrollment.course %}
+            <a href="{% url 'students:course_learn' attempt.enrollment.course.id %}" class="flex-1 btn-duo py-3 rounded-xl text-center font-bold">
+                <i class="fas fa-arrow-left mr-2"></i>К курсу
+            </a>
+            {% endif %}
+            <a href="{% url 'students:course_catalog' %}" class="flex-1 bg-duo-card py-3 rounded-xl text-center font-bold hover:bg-duo-card/80 transition">
+                <i class="fas fa-book mr-2"></i>К списку курсов
+            </a>
+        </div>
+    </div>
+    
+   
+    {% if show_correct %}
+    <div class="card-duo p-6">
+        <h2 class="text-xl font-bold text-white mb-4">Детальный разбор</h2>
+        <div class="space-y-4">
+            {% for answer in answers %}
+            <div class="p-4 rounded-xl {% if answer.is_correct %}bg-duo-green/10 border border-duo-green/30{% else %}bg-duo-red/10 border border-duo-red/30{% endif %}">
+                <div class="flex items-start gap-3">
+                    <div class="w-8 h-8 rounded-full {% if answer.is_correct %}bg-duo-green/20 text-duo-green{% else %}bg-duo-red/20 text-duo-red{% endif %} flex items-center justify-center flex-shrink-0">
+                        <i class="fas {% if answer.is_correct %}fa-check{% else %}fa-times{% endif %}"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-white font-medium mb-2">{{ answer.question.question_text }}</p>
+                        <p class="text-duo-gray text-sm">
+                            <span class="font-semibold">Ваш ответ:</span> 
+                            {% if answer.question.question_type == 'text' %}
+                                "{{ answer.text_answer|default:"(не указан)" }}"
+                            {% else %}
+                                {% for ans in answer.question.answers.all %}
+                                    {% if ans.pk in answer.selected_answers %}
+                                        "{{ ans.answer_text }}"{% if not forloop.last %}, {% endif %}
+                                    {% endif %}
+                                {% empty %}
+                                    (не выбран)
+                                {% endfor %}
+                            {% endif %}
+                        </p>
+                        {% if not answer.is_correct and answer.question.question_type != 'text' %}
+                        <p class="text-duo-green text-sm mt-1">
+                            <span class="font-semibold">Правильный ответ:</span> 
+                            {% for ans in answer.question.answers.all %}
+                                {% if ans.is_correct %}
+                                    "{{ ans.answer_text }}"{% if not forloop.last %}, {% endif %}
+                                {% endif %}
+                            {% endfor %}
+                        </p>
+                        {% endif %}
+                    </div>
+                    <div class="text-right">
+                        <p class="font-bold {% if answer.is_correct %}text-duo-green{% else %}text-duo-red{% endif %}">
+                            {{ answer.question.points }} баллов
+                        </p>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
